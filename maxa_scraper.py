@@ -164,7 +164,7 @@ def fetch(url):
         return {"error": str(e)}
 
 print("  Nacitam maxa.cz ...")
-driver.get("https://maxa.cz")
+driver.get("https://www.maxa.cz/archiv-vysledku/denni")
 time.sleep(5)
 try:
     btn = wait.until(EC.element_to_be_clickable((By.XPATH,
@@ -176,7 +176,7 @@ try:
     time.sleep(3)
 except: print("  Cookies nenalezeny")
 
-BASE = "https://maxa.cz"
+BASE = "https://www.maxa.cz/rest/maxa/v4/statistics/draws/grouped"
 today = datetime.today()
 MAX_DRAWS = 25000
 MAX_YEARS = 1 if os.environ.get("CLOUD_FAST") == "1" else 30
@@ -268,3 +268,81 @@ data_out = {
         "date_from": all_draws[0]["date"] if all_draws else "",
         "date_to": all_draws[-1]["date"] if all_draws else "",
         "numbers_range": "1-49",
+        "lottery": "Maxa / Korunka (Tipsport)",
+        "recent_n": RECENT_N
+    },
+    "stats": {
+        "frequency_all": freq,
+        "frequency_50": freq_window(all_draws[-50:]),
+        "frequency_200": freq_window(all_draws[-200:]),
+        "frequency_500": freq_window(all_draws[-500:]),
+        "gap_since_last": gap,
+        "avg_period": avg_period
+    },
+    "recent": [
+        {
+            "seq": d["seq"],
+            "date": d["date"],
+            "time": d["time"],
+            "numbers": d["numbers"],
+            "sum": d["sum"],
+            "even": d["even"],
+            "odd": d["odd"]
+        }
+        for d in recent
+    ],
+    "history": {
+        "draws": [d["numbers"] for d in all_draws],
+        "dates": [d["date"] for d in all_draws],
+        "times": [d["time"] for d in all_draws],
+        "sums": [d["sum"] for d in all_draws],
+        "evens": [d["even"] for d in all_draws],
+        "seqs": [d["seq"] for d in all_draws]
+    },
+    "last_draw": all_draws[-1] if all_draws else None,
+    "last_5_draws": [
+        {"date": d["date"], "time": d["time"], "numbers": d["numbers"]}
+        for d in all_draws[-5:]
+    ] if all_draws else []
+}
+
+def uloz_json(cesta, data, popis):
+    try:
+        with open(cesta, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        return True
+    except Exception:
+        traceback.print_exc()
+        return False
+
+FULL_JSON = OUT_DIR / "maxa_full_chronological.json"
+full_out = {
+    "count": found,
+    "downloaded": today.strftime("%Y-%m-%d %H:%M"),
+    "order": "chronological_ascending",
+    "draws": [d["numbers"] for d in all_draws],
+    "dates": [d["date"] for d in all_draws],
+    "times": [d["time"] for d in all_draws]
+}
+
+RECENT_JSON = OUT_DIR / "maxa_recent.json"
+recent_out = {
+    "count": len(recent),
+    "total_available": found,
+    "downloaded": today.strftime("%Y-%m-%d %H:%M"),
+    "order": "chronological_ascending",
+    "draws": [d["numbers"] for d in recent],
+    "dates": [d["date"] for d in recent],
+    "times": [d["time"] for d in recent]
+}
+
+vysledky_ukladani = {
+    "data.json": uloz_json(DATA_JSON, data_out, "hlavni soubor"),
+    "maxa_stats.json": uloz_json(STATS_JSON, freq, "cetnosti"),
+    "maxa_full_chronological.json": uloz_json(FULL_JSON, full_out, "kompletni chronologicka historie") if os.environ.get("CLOUD_FAST") != "1" else True,
+    "maxa_recent.json": uloz_json(RECENT_JSON, recent_out, "posledni tahy")
+}
+
+if not all(vysledky_ukladani.values()):
+    sys.exit(1)
+print("Scraper uspesne dokoncen.")
