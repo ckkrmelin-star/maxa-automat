@@ -1,9 +1,9 @@
 name: Maxa Automaticky Vypocet
 
 on:
-  schedule:
-    # Spouští se denně ve 14:25 a 18:25 SEČ (13:25 a 17:25 UTC)
-    - cron: '25 13,17 * * *'
+  push:
+    paths:
+      - 'maxa_recent.json'
   workflow_dispatch: # Ruční spuštění tlačítkem
 
 permissions:
@@ -22,22 +22,16 @@ jobs:
           python-version: '3.11'
 
       - name: Instalace knihoven
-        run: pip install -r requirements.txt
+        run: pip install supabase
 
-      - name: 1. Stažení nových tahů (Scraper)
-        env:
-          CLOUD_FAST: "1"
-        run: xvfb-run --auto-servernum python maxa_scraper.py --output-dir . --recent 50
-
-
-      - name: 2. Výpočet 40 statistik a odeslání do Supabase
+      - name: Výpočet 40 statistik a odeslání do Supabase
         env:
           CLOUD_AUTO: "1"
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
         run: python vypocet.py
 
-      - name: 3. Uložení aktualizované historie tahů na GitHub
+      - name: Uložení aktualizované historie tahů na GitHub
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
