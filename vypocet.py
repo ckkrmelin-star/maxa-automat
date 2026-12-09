@@ -12068,7 +12068,35 @@ else:
     if supa_url and supa_key:
         from supabase import create_client
         sb = create_client(supa_url, supa_key)
-        hlasovani_pro_mobil = [{'cislo': c, 'hlasu': h, 'body': b, 'analyzy': [a[0] for a in an]} for c, h, b, an in _agr[:12]] if '_agr' in locals() and _agr else []
-        payload = {'cas_vypoctu': datetime.now().strftime('%d.%m.%Y %H:%M'), 'celkem_tahu': total_draws, 'posledni_tah': valid_draws[-1], 'posledni_odpoledne': posledni_odpoledne_cisla, 'posledni_vecer': posledni_vecer_cisla, 'bod_zlomu': bod_zlomu, 'hlasovani_top': hlasovani_pro_mobil, 'doporucena_osmicka_vse': {'cisla': e_all, 'trojice': t_all, 'dvojice': p_all, 'solo': s_all}, 'finalni_desitka': {'cisla': super_desitka, 'trojice': super_triplet, 'dvojice': super_pairs, 'solo': super_solo}, 'statistiky': {'chi2_p': round(chi2_p, 4), 'nejdelsi_mezery': [{'cislo': r['cislo'], 'mezera': r['aktualni_gap'], 'rekord': r['max_gap']} for r in sorted(tabulka_nejdelsi_gap, key=lambda x: -x['aktualni_gap'])[:10]], 'historie_5': [{'datum': valid_dates[-i], 'cas': valid_times[-i], 'cisla': valid_draws[-i]} for i in range(1, min(6, len(valid_draws) + 1))]}}
+        hlasovani_pro_mobil = [{'cislo': c, 'hlasu': h, 'body': b, 'analyzy': [a[0] for a in an]} for c, h, b, an in _agr[:52]] if '_agr' in locals() and _agr else []
+        markov_top = {}
+        if 'vsechny_prechody_markov' in locals() and usechny_prechody_markov:
+            for (a, b), cnt in vsechny_prechody_markov:
+                markov_top.setdefault(str(a), []).append({'cislo': b, 'pocet': cnt})
+            for k_m in markov_top: markov_top[k_m] = markov_top[k_m][:3]
+        payload = {
+            'cas_vypoctu': datetime.now().strftime('%d.%m.%Y %H:%M'),
+            'celkem_tahu': total_draws,
+            'posledni_tah': valid_draws[-1],
+            'posledni_odpoledne': posledni_odpoledne_cisla,
+            'posledni_vecer': posledni_vecer_cisla,
+            'bod_zlomu': bod_zlomu,
+            'hlasovani_top': hlasovani_pro_mobil,
+            'horizonty': {
+                'h200': {'cisla': e_200, 'trojice': t_200, 'dvojice': p_200, 'solo': s_200},
+                'h1000': {'cisla': e_1000, 'trojice': t_1000, 'dvojice': p_1000, 'solo': s_1000},
+                'all': {'cisla': e_all, 'trojice': t_all, 'dvojice': p_all, 'solo': s_all}
+            },
+            'finalni_desitka': {'cisla': super_desitka, 'trojice': super_triplet, 'dvojice': super_pairs, 'solo': super_solo},
+            'zuzeni_desitky': {str(k): v for k, v in podmnoziny_desitky.items()},
+            'markov_naslednici': markov_top,
+            'statistiky': {
+                'chi2_p': round(chi2_p, 4),
+                'hot_8': [{'cisla': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:8]],
+                'cold_8': [{'cisla': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-8:][::-1]],
+                'nejdelsi_mezery': [{'cislo': r['cislo'], 'mezera': r['aktualni_gap'], 'rekord': r['max_gap']} for r in sorted(tabulka_nejdelsi_gap, key=lambda x: -x['aktualni_gap'])[:15]],
+                'historie_10': [{'datum': valid_dates[-i], 'cas': valid_times[-i], 'cisla': valid_draws[-i]} for i in range(1, min(11, len(valid_draws) + 1))]
+            }
+        }
         sb.table('predikce').insert({'data': payload}).execute()
-        print('[CLOUD] USPECH! Vysledky odeslany do databaze Supabase!')
+        print('[CLOUD] USPECH! Rozsirena data v2.0 odeslana do Supabase!')
