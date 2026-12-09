@@ -27,7 +27,8 @@ jobs:
       - name: 1. Stažení nových tahů (Scraper)
         env:
           CLOUD_FAST: "1"
-        run: python maxa_scraper.py --output-dir . --recent 50
+        run: xvfb-run --auto-servernum python maxa_scraper.py --output-dir . --recent 50
+
 
       - name: 2. Výpočet 40 statistik a odeslání do Supabase
         env:
