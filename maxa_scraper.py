@@ -48,17 +48,23 @@ except ImportError as e:
     print("  CHYBA: pip install selenium webdriver-manager"); sys.exit(1)
 
 opts = Options()
-opts.add_argument("--headless=new")
+if os.environ.get("CLOUD_FAST") != "1":
+    opts.add_argument("--headless=new")
 opts.add_argument("--disable-gpu")
 opts.add_argument("--no-sandbox")
 opts.add_argument("--disable-dev-shm-usage")
+opts.add_argument("--disable-blink-features=AutomationControlled")
 opts.add_argument("--window-size=1920,1080")
-opts.add_argument("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36")
-opts.add_experimental_option("excludeSwitches", ["enable-logging"])
+opts.add_argument("--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36")
+opts.add_experimental_option("excludeSwitches", ["enable-logging", "enable-automation"])
+opts.add_experimental_option("useAutomationExtension", False)
 
 try:
     service = Service(ChromeDriverManager().install())
     driver = webdriver.Chrome(service=service, options=opts)
+    driver.execute_cdp_cmd("Page.addScriptToEvaluateOnNewDocument", {
+        "source": "Object.defineProperty(navigator, 'webdriver', {get: () => undefined})"
+    })
     wait = WebDriverWait(driver, 15)
     print("  Chrome OK")
 except Exception as e:
@@ -165,7 +171,7 @@ def fetch(url):
 
 print("  Nacitam maxa.cz ...")
 driver.get("https://www.maxa.cz/archiv-vysledku/denni")
-time.sleep(5)
+time.sleep(6)
 try:
     btn = wait.until(EC.element_to_be_clickable((By.XPATH,
         "//button[contains(text(),'CHVÁLIT')] | //button[contains(text(),'ROZUM')] | "
