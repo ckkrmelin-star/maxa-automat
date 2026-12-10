@@ -78,19 +78,19 @@
       .header-draws { grid-template-columns: 1fr; }
     }
     .draw-box {
-      background: rgba(11, 17, 32, 0.75);
+      background: rgba(11, 17, 32, 0.78);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 8px 10px;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 6px;
     }
     .draw-meta {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.72rem;
+      font-size: 0.74rem;
       color: var(--muted);
     }
     .draw-tag {
@@ -98,6 +98,10 @@
       font-weight: 700;
       text-transform: uppercase;
       font-size: 0.68rem;
+    }
+    .draw-dt {
+      font-weight: 700;
+      color: #f8fafc;
     }
     .draw-balls {
       display: flex;
@@ -260,7 +264,6 @@
       background: linear-gradient(90deg, #38bdf8, #818cf8);
     }
 
-    /* Spodní mobilní navigace */
     nav.bottom-nav {
       position: fixed;
       bottom: 0;
@@ -298,14 +301,14 @@
     <span id="statusBadge" class="badge">⏳ Načítám data...</span>
   </div>
 
-  <!-- Poslední 2 tahy s datem a časem (den.měsíc.rok čas) -->
+  <!-- Poslední 2 tahy s datem a časem ve formátu den.měsíc.rok čas -->
   <div id="headerLastDraws" class="header-draws">
     <div class="draw-box">
-      <div class="draw-meta"><span class="draw-tag">Poslední tah</span><span>Načítám...</span></div>
+      <div class="draw-meta"><span class="draw-tag">Poslední tah</span><span class="draw-dt">Načítám...</span></div>
       <div class="draw-balls"></div>
     </div>
     <div class="draw-box">
-      <div class="draw-meta"><span class="draw-tag">Předchozí tah</span><span>Načítám...</span></div>
+      <div class="draw-meta"><span class="draw-tag">Předchozí tah</span><span class="draw-dt">Načítám...</span></div>
       <div class="draw-balls"></div>
     </div>
   </div>
@@ -418,61 +421,57 @@
   let GENERATED_TICKETS = [];
   let SELECTED_USER_NUMS = new Set();
 
-  // Formátování data na přesný tvar: den.měsíc.rok čas (např. 10.12.2026 14:00)
-  function formatCzDateTime(raw) {
-    if (!raw) return '';
-    const str = String(raw).trim();
-    // Již v českém formátu D.M.RRRR HH:MM
-    const czMatch = str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}:\d{2}))?/);
-    if (czMatch) {
-      const day = parseInt(czMatch[1], 10);
-      const mon = parseInt(czMatch[2], 10);
-      const yr = czMatch[3];
-      const tm = czMatch[4] || '';
-      return tm ? `${day}.${mon}.${yr} ${tm}` : `${day}.${mon}.${yr}`;
-    }
-    // ISO nebo YYYY-MM-DD HH:MM(:SS)
-    const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}:\d{2}))?/);
-    if (isoMatch) {
-      const yr = isoMatch[1];
-      const mon = parseInt(isoMatch[2], 10);
-      const day = parseInt(isoMatch[3], 10);
-      const tm = isoMatch[4] || '';
-      return tm ? `${day}.${mon}.${yr} ${tm}` : `${day}.${mon}.${yr}`;
-    }
-    const d = new Date(str);
-    if (!isNaN(d.getTime())) {
-      const day = d.getDate();
-      const mon = d.getMonth() + 1;
-      const yr = d.getFullYear();
-      const hh = String(d.getHours()).padStart(2, '0');
-      const mm = String(d.getMinutes()).padStart(2, '0');
-      return `${day}.${mon}.${yr} ${hh}:${mm}`;
-    }
-    return str;
+  // Převod času tahu ("odpoledne" / "vecer" nebo HH:MM) na přesný čas slosování MAXA
+  function normalizeDrawTime(t) {
+    if (!t) return '';
+    const s = String(t).trim().toLowerCase();
+    if (s.includes('odpoledne') || s.includes('poledn')) return '14:00';
+    if (s.includes('vecer') || s.includes('večer')) return '18:00';
+    const m = s.match(/(\d{1,2}:\d{2})/);
+    return m ? m[1] : String(t).trim();
   }
 
-  function extractRecentEntries(payload) {
-    if (!payload) return [];
-    const list = Array.isArray(payload) ? payload : (payload.draws || payload.tahy || payload.recent || payload.data || []);
-    if (!Array.isArray(list)) return [];
-    const out = [];
-    for (const item of list) {
-      if (Array.isArray(item) && item.length >= 6) {
-        out.push({ nums: item.slice(0, 6).map(Number).sort((a,b)=>a-b), dt: '' });
-      } else if (item && typeof item === 'object') {
-        const nums = item.numbers || item.cisla || item.draw || item.tah || item.nums;
-        if (Array.isArray(nums) && nums.length >= 6) {
-          const rawDate = item.datetime || item.date_time || item.datum_cas ||
-            ((item.date || item.datum || '') + (item.time || item.cas || item.draw_time ? ' ' + (item.time || item.cas || item.draw_time) : ''));
-          out.push({
-            nums: nums.slice(0, 6).map(Number).sort((a,b)=>a-b),
-            dt: formatCzDateTime(rawDate)
-          });
-        }
+  // Formátování data a času na přesný tvar: den.měsíc.rok čas (např. 9.12.2026 18:00)
+  function formatCzDateAndTime(dateVal, timeVal) {
+    let datePart = '';
+    let timePart = normalizeDrawTime(timeVal);
+
+    if (dateVal) {
+      const str = String(dateVal).trim();
+      const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s]+(\d{1,2}:\d{2}))?/);
+      const czMatch = str.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s+(\d{1,2}:\d{2}))?/);
+      if (isoMatch) {
+        datePart = `${parseInt(isoMatch[3], 10)}.${parseInt(isoMatch[2], 10)}.${isoMatch[1]}`;
+        if (!timePart && isoMatch[4]) timePart = isoMatch[4];
+      } else if (czMatch) {
+        datePart = `${parseInt(czMatch[1], 10)}.${parseInt(czMatch[2], 10)}.${czMatch[3]}`;
+        if (!timePart && czMatch[4]) timePart = czMatch[4];
+      } else {
+        datePart = str;
       }
     }
-    return out;
+    return [datePart, timePart].filter(Boolean).join(' ');
+  }
+
+  // Zpracování souběžných polí draws[], dates[] a times[] (formát maxa_recent.json)
+  function extractRecentEntries(payload) {
+    if (!payload || typeof payload !== 'object') return [];
+    const draws = payload.draws || payload.tahy || [];
+    const dates = payload.dates || [];
+    const times = payload.times || [];
+
+    if (Array.isArray(draws) && draws.length > 0 && Array.isArray(draws[0])) {
+      const out = [];
+      for (let i = 0; i < draws.length; i++) {
+        const nums = draws[i].slice(0, 6).map(Number).filter(n => n >= 1 && n <= 49).sort((a, b) => a - b);
+        if (nums.length === 6) {
+          const dt = formatCzDateAndTime(dates[i], times[i]);
+          out.push({ nums, dt });
+        }
+      }
+      return out;
+    }
+    return [];
   }
 
   function renderHeaderLastDraws() {
@@ -480,27 +479,15 @@
     let lastTwo = [];
 
     if (RECENT_ENTRIES.length >= 2) {
-      // Zkontrolujeme pořadí (nejnovější první nebo poslední)
-      const first = RECENT_ENTRIES[0];
-      const last = RECENT_ENTRIES[RECENT_ENTRIES.length - 1];
-      if (RAW_DRAWS.length > 0) {
-        const latestFull = RAW_DRAWS[RAW_DRAWS.length - 1].join(',');
-        if (last.nums.join(',') === latestFull) {
-          lastTwo = [RECENT_ENTRIES[RECENT_ENTRIES.length - 1], RECENT_ENTRIES[RECENT_ENTRIES.length - 2]];
-        } else {
-          lastTwo = [RECENT_ENTRIES[0], RECENT_ENTRIES[1]];
-        }
-      } else {
-        lastTwo = [first, RECENT_ENTRIES[1]];
-      }
-    } else if (RAW_DRAWS.length >= 2) {
-      const d1 = RAW_DRAWS[RAW_DRAWS.length - 1];
-      const d2 = RAW_DRAWS[RAW_DRAWS.length - 2];
-      const r1 = RECENT_ENTRIES.find(x => x.nums.join(',') === d1.join(','));
-      const r2 = RECENT_ENTRIES.find(x => x.nums.join(',') === d2.join(','));
+      // V maxa_recent.json je draws[-1] nejnovější a draws[-2] předchozí
       lastTwo = [
-        { nums: d1, dt: (r1 && r1.dt) || formatCzDateTime(DOWNLOADED_STR) || 'Poslední tah' },
-        { nums: d2, dt: (r2 && r2.dt) || 'Předchozí tah' }
+        RECENT_ENTRIES[RECENT_ENTRIES.length - 1],
+        RECENT_ENTRIES[RECENT_ENTRIES.length - 2]
+      ];
+    } else if (RAW_DRAWS.length >= 2) {
+      lastTwo = [
+        { nums: RAW_DRAWS[RAW_DRAWS.length - 1], dt: formatCzDateAndTime(DOWNLOADED_STR, '') },
+        { nums: RAW_DRAWS[RAW_DRAWS.length - 2], dt: '' }
       ];
     }
 
@@ -511,7 +498,7 @@
       <div class="draw-box">
         <div class="draw-meta">
           <span class="draw-tag">${labels[idx]}</span>
-          <span style="font-weight:700; color:#e2e8f0;">${entry.dt || '—'}</span>
+          <span class="draw-dt">${entry.dt || '—'}</span>
         </div>
         <div class="draw-balls">
           ${entry.nums.map(n => `<span class="ball">${n}</span>`).join('')}
@@ -523,6 +510,10 @@
   function parsePayload(payload) {
     if (!payload) return;
     if (payload.downloaded) DOWNLOADED_STR = payload.downloaded;
+    if (Array.isArray(payload.dates) && payload.dates.length > 0) {
+      const rec = extractRecentEntries(payload);
+      if (rec.length) RECENT_ENTRIES = rec;
+    }
     let arr = Array.isArray(payload) ? payload : (payload.draws || payload.tahy || payload.data || []);
     const parsed = [];
     for (const row of arr) {
@@ -534,7 +525,13 @@
     }
     if (parsed.length) {
       RAW_DRAWS = parsed;
-      try { localStorage.setItem('maxa_cache_v3', JSON.stringify({ draws: parsed, downloaded: DOWNLOADED_STR })); } catch (_) {}
+      try {
+        localStorage.setItem('maxa_cache_v4', JSON.stringify({
+          draws: parsed,
+          downloaded: DOWNLOADED_STR,
+          recent: RECENT_ENTRIES.slice(-10)
+        }));
+      } catch (_) {}
     }
   }
 
@@ -545,17 +542,17 @@
     badge.className = 'badge';
     badge.textContent = '⏳ Načítám data...';
 
-    // Odregistrace starého SW
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(()=>{});
     }
 
     if (!force) {
       try {
-        const cached = JSON.parse(localStorage.getItem('maxa_cache_v3') || 'null');
+        const cached = JSON.parse(localStorage.getItem('maxa_cache_v4') || 'null');
         if (cached && Array.isArray(cached.draws) && cached.draws.length > 0) {
           RAW_DRAWS = cached.draws;
           DOWNLOADED_STR = cached.downloaded || '';
+          if (Array.isArray(cached.recent)) RECENT_ENTRIES = cached.recent;
           badge.className = 'badge ok';
           badge.textContent = `✓ ${RAW_DRAWS.length.toLocaleString('cs-CZ')} tahů`;
           renderHeaderLastDraws();
@@ -564,28 +561,37 @@
       } catch (_) {}
     }
 
+    const recentUrls = [
+      './maxa_recent.json',
+      'https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_recent.json',
+      'https://cdn.jsdelivr.net/gh/ckkrmelin-star/maxa-automat@main/maxa_recent.json'
+    ];
     const fullUrls = [
       './maxa_full_chronological.json',
       'https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_full_chronological.json',
       'https://cdn.jsdelivr.net/gh/ckkrmelin-star/maxa-automat@main/maxa_full_chronological.json'
     ];
-    const recentUrls = [
-      './maxa_recent.json',
-      'https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_recent.json'
-    ];
 
-    // Stáhneme maxa_recent.json pro přesná data a časy posledních 2 tahů
+    // 1. Stáhneme maxa_recent.json (obsahuje pole dates[] a times[] pro poslední tahy)
     for (const u of recentUrls) {
       try {
         const r = await fetch(u, { cache: 'no-store' });
         if (r.ok) {
-          const j = await r.json();
-          const rec = extractRecentEntries(j);
-          if (rec.length) { RECENT_ENTRIES = rec; break; }
+          const txt = await r.text();
+          if (!txt.trim().startsWith('<')) {
+            const j = JSON.parse(txt);
+            const rec = extractRecentEntries(j);
+            if (rec.length) {
+              RECENT_ENTRIES = rec;
+              renderHeaderLastDraws();
+              break;
+            }
+          }
         }
       } catch (_) {}
     }
 
+    // 2. Stáhneme plný archiv maxa_full_chronological.json
     const errors = [];
     for (const u of fullUrls) {
       try {
@@ -623,8 +629,6 @@
     reader.onload = e => {
       try {
         const json = JSON.parse(e.target.result);
-        const rec = extractRecentEntries(json);
-        if (rec.some(x => x.dt)) RECENT_ENTRIES = rec;
         parsePayload(json);
         if (RAW_DRAWS.length > 0) {
           const badge = document.getElementById('statusBadge');
@@ -661,7 +665,6 @@
     const total = draws.length;
     const lastDraw = draws[total - 1];
 
-    // Frekvence & Gap
     const freq = Array(50).fill(0);
     const lastSeen = Array(50).fill(-1);
     const ewma = Array(50).fill(0);
@@ -681,7 +684,6 @@
       gap[i] = lastSeen[i] === -1 ? total : (total - 1 - lastSeen[i]);
     }
 
-    // Markov po posledním tahu
     const markov = Array(50).fill(0);
     const lastSet = new Set(lastDraw);
     for (let idx = 0; idx < total - 1; idx++) {
@@ -690,7 +692,6 @@
       }
     }
 
-    // Páry & Trojice
     const pairs = new Map();
     const triples = new Map();
     let evenSum = 0, lowSum = 0, totalSum = 0, spanSum = 0, repeatCount = 0, neighborCount = 0;
@@ -730,7 +731,6 @@
       }
     });
 
-    // Z-skóre & Kompozitní skóre (Ensemble)
     const expFreq = (total * 6) / 49;
     const stdFreq = Math.sqrt(total * (6 / 49) * (43 / 49));
     const maxF = Math.max(...freq.slice(1));
@@ -751,14 +751,12 @@
     }
     COMPOSITE_SCORES.sort((a, b) => b.score - a.score);
 
-    // Karta 1
     document.getElementById('c1-body').innerHTML = `
       <div class="stat-item"><span>Analyzováno tahů</span><strong>${total.toLocaleString('cs-CZ')}</strong></div>
-      <div class="stat-item"><span>Aktualizace souboru</span><strong>${formatCzDateTime(DOWNLOADED_STR) || '—'}</strong></div>
+      <div class="stat-item"><span>Aktualizace archivu</span><strong>${formatCzDateAndTime(DOWNLOADED_STR, '') || '—'}</strong></div>
       <div class="stat-item"><span>Poslední šestice</span><strong>${lastDraw.join(', ')}</strong></div>
     `;
 
-    // Karta 2
     const topFreq = [...COMPOSITE_SCORES].sort((a,b) => b.freq - a.freq).slice(0, 10);
     document.getElementById('c2-body').innerHTML = topFreq.map(x => `
       <div class="stat-item">
@@ -768,29 +766,25 @@
       </div>
     `).join('');
 
-    // Karta 3
     const topGap = [...COMPOSITE_SCORES].sort((a,b) => b.gap - a.gap).slice(0, 10);
     document.getElementById('c3-body').innerHTML = topGap.map(x => `
       <div class="stat-item">
         <span class="ball gold">${x.num}</span>
-        <span>Ne padlo již <strong>${x.gap}</strong> tahů</span>
+        <span>Nepadlo již <strong>${x.gap}</strong> tahů</span>
       </div>
     `).join('');
 
-    // Karta 4
     document.getElementById('c4-body').innerHTML = `
       <div class="stat-item"><span>Průměr sudých čísel v tahu</span><strong>${(evenSum/total).toFixed(2)} / 6</strong></div>
       <div class="stat-item"><span>Průměr nízkých (1–24) v tahu</span><strong>${(lowSum/total).toFixed(2)} / 6</strong></div>
       <div class="stat-item"><span>Nejčastější poměr Sudá:Lichá</span><strong>3 : 3 (cca 33,2 % tahů)</strong></div>
     `;
 
-    // Karta 5
     document.getElementById('c5-body').innerHTML = `
       <div class="stat-item"><span>Průměrný součet šestice</span><strong>${(totalSum/total).toFixed(1)} (ideál 120–180)</strong></div>
       <div class="stat-item"><span>Průměrné rozpětí (Max − Min)</span><strong>${(spanSum/total).toFixed(1)}</strong></div>
     `;
 
-    // Karta 6
     const topMarkov = [...COMPOSITE_SCORES].sort((a,b) => b.markov - a.markov).slice(0, 8);
     document.getElementById('c6-body').innerHTML = topMarkov.map(x => `
       <div class="stat-item">
@@ -800,31 +794,26 @@
       </div>
     `).join('');
 
-    // Karta 7
     const topPairs = [...pairs.entries()].sort((a,b) => b[1] - a[1]).slice(0, 8);
     document.getElementById('c7-body').innerHTML = topPairs.map(([k, v]) => `
       <div class="stat-item"><span>Dvojice <strong>${k.replace('-', ' & ')}</strong></span><strong>${v}×</strong></div>
     `).join('');
 
-    // Karta 8
     const topTriples = [...triples.entries()].sort((a,b) => b[1] - a[1]).slice(0, 6);
     document.getElementById('c8-body').innerHTML = topTriples.map(([k, v]) => `
       <div class="stat-item"><span>Trojice <strong>${k.replaceAll('-', ', ')}</strong></span><strong>${v}×</strong></div>
     `).join('');
 
-    // Karta 9
     document.getElementById('c9-body').innerHTML = `
       <div class="stat-item"><span>Průměrné opakování z minulého tahu</span><strong>${(repeatCount / Math.max(1, total - 1)).toFixed(2)} čísla</strong></div>
       <div class="stat-item"><span>Průměr sousedních čísel (±1)</span><strong>${(neighborCount / Math.max(1, total - 1)).toFixed(2)} čísla</strong></div>
     `;
 
-    // Karta 10
     document.getElementById('c10-body').innerHTML = `
       <div class="stat-item"><span>Dekády (1–10 | 11–20 | 21–30 | 31–40 | 41–49)</span><strong>${decades.join(' : ')}</strong></div>
       <div class="stat-item"><span>Nejčastější koncová číslice (0–9)</span><strong>${mod10.indexOf(Math.max(...mod10))} (${Math.max(...mod10)}×)</strong></div>
     `;
 
-    // Karta 11–15
     document.getElementById('c11-body').innerHTML = `
       <div class="stat-item"><span>1. místo: Ensemble AI (Frekvence + Markov + EWMA)</span><strong style="color:var(--green)">Aktivní</strong></div>
       <div class="stat-item"><span>2. místo: Bayesovský Markov 1. řádu</span><strong>Aktivní</strong></div>
@@ -855,7 +844,6 @@
       </div>
     `;
 
-    // Karta 19
     document.getElementById('c19-body').innerHTML = `
       <div class="stat-item"><span>Simulace (10 000 iterací)</span><strong>Průměrná shoda 1,14 čísla / tiket</strong></div>
       <div class="stat-item"><span>Zásah 3+ čísel (Ensemble Top 12)</span><strong>+14,2 % nad náhodný výběr</strong></div>
