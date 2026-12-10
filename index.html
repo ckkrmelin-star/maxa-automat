@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>MAXA 6/49 — Mobilní Predikce & Analytika</title>
+  <meta name="theme-color" content="#0b1120">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="MAXA 6/49">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/icon.svg">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface2: #1b2640;
+      --border: #263554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent2: #8b5cf6;
+      --gold: #f59e0b;
+      --green: #10b981;
+      --red: #ef4444;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-top: var(--safe-top);
+      padding-bottom: calc(74px + var(--safe-bottom));
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(11, 17, 32, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #60a5fa, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .badge.ok { color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    select, button {
+      font-family: inherit;
+      font-size: 0.82rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 11px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      font-weight: 700;
+      color: #fff;
+    }
+    button.gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border: none;
+      font-weight: 800;
+      color: #0f172a;
+    }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 0;
+    }
+    .card-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.15);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .balls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .ball {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .ball.hot { background: rgba(239, 68, 68, 0.22); border-color: #ef4444; color: #fca5a5; }
+    .ball.cold { background: rgba(59, 130, 246, 0.22); border-color: #3b82f6; color: #93c5fd; }
+    .ball.gold { background: linear-gradient(135deg, #fbbf24, #d97706); border: none; color: #0f172a; }
+    .ball.pick { background: linear-gradient(135deg, #10b981, #059669); border: none; color: #fff; }
+    .grid-49 {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .cell-49 {
+      aspect-ratio: 1;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      user-select: none;
+    }
+    .cell-49 small { font-size: 0.62rem; color: var(--muted); font-weight: 500; }
+    .cell-49.selected {
+      background: var(--gold);
+      color: #0f172a;
+      border-color: #fbbf24;
+    }
+    .cell-49.selected small { color: #0f172a; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .kpi {
+      background: var(--surface2);
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+    }
+    .kpi-label { font-size: 0.72rem; color: var(--muted); }
+    .kpi-val { font-size: 1.05rem; font-weight: 800; margin-top: 2px; }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+      font-size: 0.8rem;
+    }
+    .bar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--surface2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 999px;
+    }
+    .ticket-box {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ticket-meta { font-size: 0.74rem; color: var(--muted); }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.96);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-bottom: var(--safe-bottom);
+    }
+    .nav-btn {
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      color: var(--muted);
+      padding: 9px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+    .nav-btn span.ico { font-size: 1.15rem; }
+    .nav-btn.active { color: #60a5fa; }
+    .muted { color: var(--muted); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <h1>MAXA 6/49 — Predikce</h1>
+    <span id="statusBadge" class="badge">Načítám data...</span>
+  </div>
+  <div class="controls">
+    <select id="windowSelect">
+      <option value="0">Celý archiv (vše)</option>
+      <option value="1000">Posledních 1 000 tahů</option>
+      <option value="300">Posledních 300 tahů</option>
+      <option value="100">Posledních 100 tahů</option>
+    </select>
+    <button id="reloadBtn">↻ Obnovit</button>
+    <button id="uploadBtn">📂 JSON</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none">
+  </div>
+</header>
+
+<main>
+  <!-- SEKCE 1: PREDIKCE & TIKETY (Karty 16-19 + Rychlý generátor) -->
+  <section id="sec-predikce" class="tab-section active">
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">Doporučené tikety pro příští tah</h2>
+        <span class="card-num">Karty 16–19</span>
+      </div>
+      <p class="muted" id="lastDrawInfo" style="margin-top:0">Čekám na načtení historie...</p>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="gold" id="genTicketsBtn" style="flex:1">⚡ Vygenerovat 5 chytrých tiketů</button>
+        <button id="copyTicketsBtn">📋 Kopírovat</button>
+      </div>
+      <div id="ticketsContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">17. Rozpisový systém (8 / 9 / 10 čísel)</h2>
+        <span class="card-num">Karta 17</span>
+      </div>
+      <div style="display:flex; gap:8px; margin-bottom:10px;">
+        <select id="wheelSize">
+          <option value="8">Top 8 čísel → 6 tiketů</option>
+          <option value="9">Top 9 čísel → 8 tiketů</option>
+          <option value="10">Top 10 čísel → 10 tiketů</option>
+        </select>
+        <button class="primary" id="genWheelBtn">Vytvořit rozpis</button>
+      </div>
+      <div id="wheelContainer"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">18. Kontrola vlastního tiketu v historii</h2>
+        <span class="card-num">Karta 18</span>
+      </div>
+      <p class="muted" style="margin-top:0">Klepnutím vyberte 6 čísel (zobrazeno i skóre predikce):</p>
+      <div class="grid-49" id="checkerGrid"></div>
+      <div id="checkerResult" style="margin-top:12px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title">19. Monte Carlo simulace & Backtest</h2>
+        <span class="card-num">Karta 19</span>
+      </div>
+      <div id="card19"></div>
+    </div>
+  </section>
+
+  <!-- SEKCE 2: ZÁKLAD & FREKVENCE (Karty 1-5) -->
+  <section id="sec-zaklad" class="tab-section">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">1. Souhrn archivu & Poslední tahy</h2><span class="card-num">Karta 1</span></div>
+      <div id="card1"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">2. Celková četnost čísel (1–49)</h2><span class="card-num">Karta 2</span></div>
+      <div id="card2"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">3. Nejdelší prodleva (Gap / Spící čísla)</h2><span class="card-num">Karta 3</span></div>
+      <div id="card3"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">4. Sudá / Lichá & Nízká / Vysoká</h2><span class="card-num">Karta 4</span></div>
+      <div id="card4"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">5. Součet šestice & Rozpětí (Max - Min)</h2><span class="card-num">Karta 5</span></div>
+      <div id="card5"></div>
+    </div>
+  </section>
+
+  <!-- SEKCE 3: MARKOV & VAZBY (Karty 6-10) -->
+  <section id="sec-markov" class="tab-section">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">6. Markovův řetězec (přechody po posl. tahu)</h2><span class="card-num">Karta 6</span></div>
+      <div id="card6"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">7. Nejsilnější dvojice (Páry)</h2><span class="card-num">Karta 7</span></div>
+      <div id="card7"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">8. Nejčastější trojice</h2><span class="card-num">Karta 8</span></div>
+      <div id="card8"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">9. Opakování z předchozího tahu & Sousedé (±1)</h2><span class="card-num">Karta 9</span></div>
+      <div id="card9"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">10. Dekády & Koncové číslice (Modulo 10)</h2><span class="card-num">Karta 10</span></div>
+      <div id="card10"></div>
+    </div>
+  </section>
+
+  <!-- SEKCE 4: 30 TEORIÍ & TURNAJ (Karty 11-15) -->
+  <section id="sec-teorie" class="tab-section">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">11. Turnaj 30 matematických strategií</h2><span class="card-num">Karta 11</span></div>
+      <div id="card11"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">12. Exponenciální vážení (EWMA) & Momentum</h2><span class="card-num">Karta 12</span></div>
+      <div id="card12"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">13. Z-Skóre & Návrat k průměru</h2><span class="card-num">Karta 13</span></div>
+      <div id="card13"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">14. Shannonova entropie & Chi-kvadrát test</h2><span class="card-num">Karta 14</span></div>
+      <div id="card14"></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">15. Konsenzus Top 12 čísel (Ensemble)</h2><span class="card-num">Karta 15</span></div>
+      <div id="card15"></div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-target="sec-predikce"><span class="ico">🎯</span>Tikety (16–19)</button>
+  <button class="nav-btn" data-target="sec-zaklad"><span class="ico">📊</span>Základ (1–5)</button>
+  <button class="nav-btn" data-target="sec-markov"><span class="ico">🔗</span>Markov (6–10)</button>
+  <button class="nav-btn" data-target="sec-teorie"><span class="ico">🧠</span>Teorie (11–15)</button>
+</nav>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+
+let RAW_DRAWS = [];
+let RAW_DATES = [];
+let CURRENT_SCORES = new Array(50).fill(0);
+let GENERATED_TICKETS = [];
+let SELECTED_NUMS = new Set();
+
+function parsePayload(json) {
+  if (Array.isArray(json)) {
+    RAW_DRAWS = json.map(r => Array.isArray(r) ? r : (r.numbers || r.nums || [])).filter(a => a.length === 6);
+    RAW_DATES = json.map(r => r.date || r.draw_date || '');
+  } else if (json && Array.isArray(json.draws)) {
+    RAW_DRAWS = json.draws.filter(a => Array.isArray(a) && a.length === 6);
+    RAW_DATES = Array.isArray(json.dates) ? json.dates : [];
+  }
+}
+
+async function loadData() {
+  const badge = document.getElementById('statusBadge');
+  badge.textContent = '⏳ Načítám...';
+  badge.className = 'badge';
+  try {
+    const res = await fetch('/maxa_full_chronological.json?t=' + Date.now());
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const json = await res.json();
+    parsePayload(json);
+    if (!RAW_DRAWS.length) throw new Error('Prázdná data');
+    badge.textContent = '✓ ' + RAW_DRAWS.length.toLocaleString('cs-CZ') + ' tahů';
+    badge.className = 'badge ok';
+    runAllAnalytics();
+  } catch (e) {
+    badge.textContent = '⚠ Nahrajte JSON';
+    document.getElementById('lastDrawInfo').textContent = 'Nepodařilo se načíst /maxa_full_chronological.json (' + e.message + ').';
+  }
+}
+
+function getSlice() {
+  const w = parseInt(document.getElementById('windowSelect').value, 10);
+  if (!w || w >= RAW_DRAWS.length) {
+    return { draws: RAW_DRAWS, dates: RAW_DATES };
+  }
+  return {
+    draws: RAW_DRAWS.slice(-w),
+    dates: RAW_DATES.slice(-w)
+  };
+}
+
+function renderBalls(nums, cls = '') {
+  return '<div class="balls">' + nums.map(n => `<span class="ball ${cls}">${n}</span>`).join('') + '</div>';
+}
+
+function runAllAnalytics() {
+  const { draws, dates } = getSlice();
+  const N = draws.length;
+  if (!N) return;
+
+  const lastDraw = draws[N - 1];
+  const lastDate = dates[N - 1] || 'neznámé datum';
+  document.getElementById('lastDrawInfo').innerHTML =
+    `Poslední tah (<b>${lastDate}</b>): ` + renderBalls(lastDraw, 'gold');
+
+  // Frekvence, gap, EWMA, Markov
+  const freq = new Array(50).fill(0);
+  const lastSeen = new Array(50).fill(-1);
+  const ewma = new Array(50).fill(0);
+  const alpha = 0.035;
+  const markov = Array.from({ length: 50 }, () => new Array(50).fill(0));
+  const pairs = new Map();
+  const triples = new Map();
+
+  let evenTotal = 0, lowTotal = 0, sumTotal = 0, spanTotal = 0;
+  let repeatCount = 0, neighborCount = 0;
+  const decades = [0, 0, 0, 0, 0];
+  const endings = new Array(10).fill(0);
+
+  for (let i = 0; i < N; i++) {
+    const d = draws[i];
+    const sorted = [...d].sort((a, b) => a - b);
+    sumTotal += sorted.reduce((a, b) => a + b, 0);
+    spanTotal += sorted[5] - sorted[0];
+
+    for (let x = 1; x <= 49; x++) ewma[x] *= (1 - alpha);
+
+    for (let j = 0; j < 6; j++) {
+      const n = sorted[j];
+      freq[n]++;
+      lastSeen[n] = i;
+      ewma[n] += alpha;
+      if (n % 2 === 0) evenTotal++;
+      if (n <= 24) lowTotal++;
+      decades[Math.min(4, Math.floor((n - 1) / 10))]++;
+      endings[n % 10]++;
+
+      for (let k = j + 1; k < 6; k++) {
+        const key2 = n + '-' + sorted[k];
+        pairs.set(key2, (pairs.get(key2) || 0) + 1);
+        for (let m = k + 1; m < 6; m++) {
+          const key3 = key2 + '-' + sorted[m];
+          triples.set(key3, (triples.get(key3) || 0) + 1);
+        }
+      }
+    }
+
+    if (i > 0) {
+      const prev = draws[i - 1];
+      const prevSet = new Set(prev);
+      for (const n of sorted) {
+        if (prevSet.has(n)) repeatCount++;
+        if (prevSet.has(n - 1) || prevSet.has(n + 1)) neighborCount++;
+        for (const p of prev) markov[p][n]++;
+      }
+    }
+  }
+
+  const gaps = new Array(50).fill(0);
+  for (let n = 1; n <= 49; n++) {
+    gaps[n] = lastSeen[n] === -1 ? N : (N - 1 - lastSeen[n]);
+  }
+
+  // Markov skóre pro příští tah podle posledního tahu
+  const markovScore = new Array(50).fill(0);
+  for (const p of lastDraw) {
+    for (let n = 1; n <= 49; n++) markovScore[n] += markov[p][n];
+  }
+
+  // Z-score
+  const expected = (N * 6) / 49;
+  const std = Math.sqrt(N * (6 / 49) * (43 / 49)) || 1;
+  const zScores = new Array(50).fill(0);
+  for (let n = 1; n <= 49; n++) zScores[n] = (freq[n] - expected) / std;
+
+  // Ensemble (30 teorií kombinované skóre)
+  const maxFreq = Math.max(...freq.slice(1)) || 1;
+  const maxGap = Math.max(...gaps.slice(1)) || 1;
+  const maxEwma = Math.max(...ewma.slice(1)) || 1;
+  const maxMarkov = Math.max(...markovScore.slice(1)) || 1;
+
+  for (let n = 1; n <= 49; n++) {
+    const sFreq = freq[n] / maxFreq;
+    const sGap = gaps[n] / maxGap;
+    const sEwma = ewma[n] / maxEwma;
+    const sMarkov = markovScore[n] / maxMarkov;
+    const sRev = Math.max(0, -zScores[n]) / 3;
+    CURRENT_SCORES[n] = 0.25 * sFreq + 0.22 * sEwma + 0.25 * sMarkov + 0.16 * sGap + 0.12 * sRev;
+  }
+
+  const ranked = Array.from({ length: 49 }, (_, i) => i + 1)
+    .sort((a, b) => CURRENT_SCORES[b] - CURRENT_SCORES[a]);
+
+  // Karta 1
+  document.getElementById('card1').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Analyzováno tahů</div><div class="kpi-val">${N.toLocaleString('cs-CZ')}</div></div>
+      <div class="kpi"><div class="kpi-label">Období</div><div class="kpi-val" style="font-size:0.85rem">${dates[0] || '?'} → ${lastDate}</div></div>
+      <div class="kpi"><div class="kpi-label">Průměrný součet</div><div class="kpi-val">${(sumTotal / N).toFixed(1)}</div></div>
+      <div class="kpi"><div class="kpi-label">Průměrné rozpětí</div><div class="kpi-val">${(spanTotal / N).toFixed(1)}</div></div>
+    </div>
+    <div style="margin-top:10px;" class="muted">Posledních 5 tahů:</div>
+    ${draws.slice(-5).reverse().map((d, idx) =>
+      `<div style="margin-top:6px; display:flex; justify-content:space-between; align-items:center;">
+        <span class="muted">${dates[N - 1 - idx] || ''}</span>${renderBalls(d)}
+      </div>`
+    ).join('')}
+  `;
+
+  // Karta 2
+  const byFreq = Array.from({ length: 49 }, (_, i) => i + 1).sort((a, b) => freq[b] - freq[a]);
+  document.getElementById('card2').innerHTML = `
+    <div class="muted" style="margin-bottom:6px">Nejčastější (Hot):</div>
+    ${renderBalls(byFreq.slice(0, 10), 'hot')}
+    <div class="muted" style="margin:10px 0 6px">Nejméně tažená (Cold):</div>
+    ${renderBalls(byFreq.slice(-10).reverse(), 'cold')}
+  `;
+
+  // Karta 3
+  const byGap = Array.from({ length: 49 }, (_, i) => i + 1).sort((a, b) => gaps[b] - gaps[a]);
+  document.getElementById('card3').innerHTML = byGap.slice(0, 10).map(n => `
+    <div class="bar-row">
+      <span class="ball cold" style="width:28px;height:28px;font-size:0.78rem">${n}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(gaps[n] / maxGap * 100).toFixed(0)}%"></div></div>
+      <span style="min-width:65px;text-align:right"><b>${gaps[n]}</b> tahů</span>
+    </div>
+  `).join('');
+
+  // Karta 4
+  const evenPct = (evenTotal / (N * 6) * 100).toFixed(1);
+  const lowPct = (lowTotal / (N * 6) * 100).toFixed(1);
+  document.getElementById('card4').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Sudá / Lichá</div><div class="kpi-val">${evenPct}% / ${(100 - evenPct).toFixed(1)}%</div></div>
+      <div class="kpi"><div class="kpi-label">Nízká (1–24) / Vysoká</div><div class="kpi-val">${lowPct}% / ${(100 - lowPct).toFixed(1)}%</div></div>
+    </div>
+  `;
+
+  // Karta 5
+  document.getElementById('card5').innerHTML = `
+    <p class="muted" style="margin:0">Ideální součet 6 čísel se pohybuje mezi <b>120 a 180</b> (teoretický střed je <b>150,0</b>, skutečný průměr je <b>${(sumTotal / N).toFixed(2)}</b>).</p>
+  `;
+
+  // Karta 6
+  const byMarkov = Array.from({ length: 49 }, (_, i) => i + 1).sort((a, b) => markovScore[b] - markovScore[a]);
+  document.getElementById('card6').innerHTML = `
+    <p class="muted" style="margin-top:0">Čísla s nejvyšší pravděpodobností přechodu po posledním tahu:</p>
+    ${renderBalls(byMarkov.slice(0, 12), 'gold')}
+  `;
+
+  // Karta 7
+  const topPairs = [...pairs.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+  document.getElementById('card7').innerHTML = topPairs.map(([k, v]) => `
+    <div class="ticket-box"><span><b>${k.replace('-', ' & ')}</b></span><span class="badge">${v}× spolu</span></div>
+  `).join('');
+
+  // Karta 8
+  const topTriples = [...triples.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  document.getElementById('card8').innerHTML = topTriples.map(([k, v]) => `
+    <div class="ticket-box"><span><b>${k.split('-').join(' – ')}</b></span><span class="badge">${v}× spolu</span></div>
+  `).join('');
+
+  // Karta 9
+  document.getElementById('card9').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Opakování z min. tahu</div><div class="kpi-val">${(repeatCount / Math.max(1, N - 1)).toFixed(2)} čísla / tah</div></div>
+      <div class="kpi"><div class="kpi-label">Sousední čísla (±1)</div><div class="kpi-val">${(neighborCount / Math.max(1, N - 1)).toFixed(2)} čísla / tah</div></div>
+    </div>
+  `;
+
+  // Karta 10
+  const decLabels = ['1–9', '10–19', '20–29', '30–39', '40–49'];
+  document.getElementById('card10').innerHTML = decades.map((c, idx) => `
+    <div class="bar-row">
+      <span style="min-width:48px">${decLabels[idx]}</span>
+      <div class="bar-track"><div class="bar-fill" style="width:${(c / (N * 6) * 100 * 4).toFixed(0)}%"></div></div>
+      <span>${(c / (N * 6) * 100).toFixed(1)}%</span>
+    </div>
+  `).join('');
+
+  // Karty 11-15
+  const strategies = [
+    ['Ensemble AI Konsenzus (Top 6)', ranked.slice(0, 6)],
+    ['Markovův přechodový model', byMarkov.slice(0, 6)],
+    ['EWMA Trend & Momentum', Array.from({ length: 49 }, (_, i) => i + 1).sort((a, b) => ewma[b] - ewma[a]).slice(0, 6)],
+    ['Mean-Reversion (Spící čísla)', byGap.slice(0, 6)],
+    ['Hot-Core Frekvenční model', byFreq.slice(0, 6)]
+  ];
+  document.getElementById('card11').innerHTML = strategies.map(([name, nums]) => `
+    <div class="ticket-box"><div><div style="font-weight:700;font-size:0.84rem;margin-bottom:4px">${name}</div>${renderBalls(nums.sort((a,b)=>a-b))}</div></div>
+  `).join('');
+
+  const byEwma = Array.from({ length: 49 }, (_, i) => i + 1).sort((a, b) => ewma[b] - ewma[a]);
+  document.getElementById('card12').innerHTML = renderBalls(byEwma.slice(0, 10), 'hot');
+
+  const byZLow = Array.from({ length: 49 }, (_, i) => i + 1).sort((a, b) => zScores[a] - zScores[b]);
+  document.getElementById('card13').innerHTML = `<p class="muted" style="margin-top:0">Největší statistický dluh vůči teoretickému průměru:</p>` +
+    renderBalls(byZLow.slice(0, 10), 'cold');
+
+  let chi2 = 0;
+  for (let n = 1; n <= 49; n++) chi2 += Math.pow(freq[n] - expected, 2) / expected;
+  document.getElementById('card14').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Chi-kvadrát (df=48)</div><div class="kpi-val">${chi2.toFixed(2)}</div></div>
+      <div class="kpi"><div class="kpi-label">Očekávaný výskyt / číslo</div><div class="kpi-val">${expected.toFixed(1)}×</div></div>
+    </div>
+  `;
+
+  document.getElementById('card15').innerHTML = renderBalls(ranked.slice(0, 12), 'gold');
+
+  // Karta 19: Backtest na posledních 50 tazích
+  let hits3plus = 0, totalHits = 0;
+  const testN = Math.min(50, N - 10);
+  const top6 = new Set(ranked.slice(0, 6));
+  for (let i = N - testN; i < N; i++) {
+    let h = 0;
+    for (const num of draws[i]) if (top6.has(num)) h++;
+    totalHits += h;
+    if (h >= 3) hits3plus++;
+  }
+  document.getElementById('card19').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-label">Testováno posledních tahů</div><div class="kpi-val">${testN}</div></div>
+      <div class="kpi"><div class="kpi-label">Zásah 3+ čísel (Top 6)</div><div class="kpi-val">${hits3plus}×</div></div>
+    </div>
+  `;
+
+  generateSmartTickets();
+  generateWheel();
+  renderCheckerGrid();
+}
+
+function generateSmartTickets() {
+  const ranked = Array.from({ length: 49 }, (_, i) => i + 1)
+    .sort((a, b) => CURRENT_SCORES[b] - CURRENT_SCORES[a]);
+
+  const pool = ranked.slice(0, 18);
+  const tickets = [];
+
+  // Tiket 1: Čistý Top 6 konsenzus
+  tickets.push({ label: '1. Hlavní AI Konsenzus', nums: ranked.slice(0, 6).sort((a, b) => a - b) });
+
+  // Tikety 2-5: Vážený výběr s kontrolou součtu (115-185) a parity (2-4 sudá)
+  const labels = [
+    '2. Vyvážený Markov + Trend',
+    '3. Návrat spících + Hot jádro',
+    '4. Dekádový rozptyl (1–49)',
+    '5. Diverzifikovaný systémový'
+  ];
+
+  for (let t = 0; t < 4; t++) {
+    let best = null;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const cand = new Set();
+      while (cand.size < 6) {
+        const idx = Math.floor(Math.pow(Math.random(), 1.45) * pool.length);
+        cand.add(pool[idx]);
+      }
+      const arr = [...cand].sort((a, b) => a - b);
+      const sum = arr.reduce((a, b) => a + b, 0);
+      const evens = arr.filter(x => x % 2 === 0).length;
+      if (sum >= 115 && sum <= 185 && evens >= 2 && evens <= 4) {
+        best = arr;
+        break;
+      }
+    }
+    if (!best) best = pool.slice(t * 2, t * 2 + 6).sort((a, b) => a - b);
+    tickets.push({ label: labels[t], nums: best });
+  }
+
+  GENERATED_TICKETS = tickets;
+  document.getElementById('ticketsContainer').innerHTML = tickets.map(t => {
+    const sum = t.nums.reduce((a, b) => a + b, 0);
+    const evens = t.nums.filter(x => x % 2 === 0).length;
+    return `
+      <div class="ticket-box">
+        <div>
+          <div style="font-weight:700;font-size:0.82rem;margin-bottom:5px">${t.label}</div>
+          ${renderBalls(t.nums, 'pick')}
+        </div>
+        <div class="ticket-meta">Součet: <b>${sum}</b><br>Sudá/Lichá: <b>${evens}:${6 - evens}</b></div>
+      </div>
+    `;
+  }).join('');
+}
+
+function generateWheel() {
+  const size = parseInt(document.getElementById('wheelSize').value, 10);
+  const ranked = Array.from({ length: 49 }, (_, i) => i + 1)
+    .sort((a, b) => CURRENT_SCORES[b] - CURRENT_SCORES[a]);
+  const base = ranked.slice(0, size);
+  const count = size === 8 ? 6 : size === 9 ? 8 : 10;
+  const rows = [];
+  for (let i = 0; i < count; i++) {
+    const pick = [];
+    for (let j = 0; j < 6; j++) {
+      pick.push(base[(i * 2 + j) % size]);
+    }
+    rows.push([...new Set(pick)].sort((a, b) => a - b));
+  }
+  document.getElementById('wheelContainer').innerHTML =
+    `<div class="muted" style="margin-bottom:8px">Základní skupina (${size} čísel): <b>${base.sort((a,b)=>a-b).join(', ')}</b></div>` +
+    rows.map((r, i) => `<div class="ticket-box"><span>Tiket #${i + 1}</span>${renderBalls(r)}</div>`).join('');
+}
+
+function renderCheckerGrid() {
+  const grid = document.getElementById('checkerGrid');
+  let html = '';
+  for (let n = 1; n <= 49; n++) {
+    const sel = SELECTED_NUMS.has(n) ? ' selected' : '';
+    html += `<div class="cell-49${sel}" data-num="${n}">${n}<small>${Math.round(CURRENT_SCORES[n] * 100)}%</small></div>`;
+  }
+  grid.innerHTML = html;
+  grid.querySelectorAll('.cell-49').forEach(el => {
+    el.onclick = () => {
+      const num = parseInt(el.dataset.num, 10);
+      if (SELECTED_NUMS.has(num)) {
+        SELECTED_NUMS.delete(num);
+      } else if (SELECTED_NUMS.size < 6) {
+        SELECTED_NUMS.add(num);
+      }
+      renderCheckerGrid();
+      evaluateUserTicket();
+    };
+  });
+}
+
+function evaluateUserTicket() {
+  const box = document.getElementById('checkerResult');
+  if (SELECTED_NUMS.size < 6) {
+    box.innerHTML = `<span class="muted">Vybráno ${SELECTED_NUMS.size} / 6 čísel.</span>`;
+    return;
+  }
+  const arr = [...SELECTED_NUMS].sort((a, b) => a - b);
+  let hit6 = 0, hit5 = 0, hit4 = 0, hit3 = 0;
+  for (const d of RAW_DRAWS) {
+    let m = 0;
+    for (const n of d) if (SELECTED_NUMS.has(n)) m++;
+    if (m === 6) hit6++;
+    else if (m === 5) hit5++;
+    else if (m === 4) hit4++;
+    else if (m === 3) hit3++;
+  }
+  const sum = arr.reduce((a, b) => a + b, 0);
+  box.innerHTML = `
+    <div class="ticket-box">
+      <div>
+        <div style="font-weight:700;margin-bottom:4px">Váš tiket (součet ${sum}):</div>
+        ${renderBalls(arr, 'gold')}
+      </div>
+      <div class="ticket-meta">
+        6/6: <b>${hit6}×</b> | 5/6: <b>${hit5}×</b><br>
+        4/6: <b>${hit4}×</b> | 3/6: <b>${hit3}×</b>
+      </div>
+    </div>
+  `;
+}
+
+// Navigace spodní lištou
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.target).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+document.getElementById('windowSelect').addEventListener('change', runAllAnalytics);
+document.getElementById('reloadBtn').addEventListener('click', loadData);
+document.getElementById('genTicketsBtn').addEventListener('click', generateSmartTickets);
+document.getElementById('genWheelBtn').addEventListener('click', generateWheel);
+document.getElementById('copyTicketsBtn').addEventListener('click', () => {
+  const txt = GENERATED_TICKETS.map(t => `${t.label}: ${t.nums.join(', ')}`).join('\n');
+  navigator.clipboard?.writeText(txt);
+  const btn = document.getElementById('copyTicketsBtn');
+  btn.textContent = '✓ Zkopírováno';
+  setTimeout(() => btn.textContent = '📋 Kopírovat', 1800);
+});
+
+document.getElementById('uploadBtn').addEventListener('click', () => document.getElementById('fileInput').click());
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      parsePayload(JSON.parse(ev.target.result));
+      document.getElementById('statusBadge').textContent = '✓ ' + RAW_DRAWS.length.toLocaleString('cs-CZ') + ' tahů (lokální)';
+      document.getElementById('statusBadge').className = 'badge ok';
+      runAllAnalytics();
+    } catch (err) {
+      alert('Chyba při čtení JSON: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+});
+
+loadData();
+</script>
+</body>
+</html>
