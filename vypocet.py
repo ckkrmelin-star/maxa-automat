@@ -12070,7 +12070,7 @@ else:
         sb = create_client(supa_url, supa_key)
         hlasovani_pro_mobil = [{'cislo': c, 'hlasu': h, 'body': b, 'analyzy': [a[0] for a in an]} for c, h, b, an in _agr[:52]] if '_agr' in locals() and _agr else []
         markov_top = {}
-        if 'vsechny_prechody_markov' in locals() and usechny_prechody_markov:
+        if 'vsechny_prechody_markov' in locals() and vsechny_prechody_markov:
             for (a, b), cnt in vsechny_prechody_markov:
                 markov_top.setdefault(str(a), []).append({'cislo': b, 'pocet': cnt})
             for k_m in markov_top: markov_top[k_m] = markov_top[k_m][:3]
