@@ -139,7 +139,6 @@
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-secondary { background: #334155; }
 
-    /* PŘEPÍNAČ REŽIMŮ PRO MODEL VLNA & MOMENTUM */
     .regime-bar {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -284,7 +283,6 @@
     .pill.cold { border-color: rgba(248, 81, 73, 0.55); color: #fca5a5; }
     .pill.gold { border-color: rgba(245, 158, 11, 0.6); color: #fcd34d; }
 
-    /* TABULKA PRO KARTU 19 (KOMPLETNÍ MATICE 49 ČÍSEL) */
     .table-wrap {
       overflow-x: auto;
       max-height: 480px;
@@ -371,7 +369,6 @@
       </div>
     </header>
 
-    <!-- PŘEPÍNAČ REŽIMŮ Z VAŠEHO LOKÁLNÍHO SKRIPTU -->
     <div class="regime-bar">
       <div class="regime-btns">
         <button class="regime-btn active" data-regime="all" id="reg-all">Všechny tahy (kombinovaně)</button>
@@ -459,15 +456,36 @@
     async function fetchSupabasePrediction(baseUrl, apiKey) {
       if (!baseUrl || !apiKey) return null;
       const cleanBase = baseUrl.replace(/\/$/, "");
-      const url = `${cleanBase}/rest/v1/predikce?select=*&order=id.desc&limit=1&_cb=${Date.now()}`;
-      const res = await fetch(url, {
-        method: "GET",
-        cache: "no-store",
-        headers: { "apikey": apiKey, "Authorization": `Bearer ${apiKey}` }
-      });
-      if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
-      const rows = await res.json();
-      return (Array.isArray(rows) && rows.length > 0) ? (rows[0].data || rows[0]) : null;
+      const headers = {
+        "apikey": apiKey,
+        "Authorization": `Bearer ${apiKey}`
+      };
+
+      const queries = [
+        `${cleanBase}/rest/v1/predikce?select=*&order=created_at.desc&limit=1&_cb=${Date.now()}`,
+        `${cleanBase}/rest/v1/predikce?select=*&limit=25&_cb=${Date.now()}`
+      ];
+
+      let lastErr = null;
+      for (const qUrl of queries) {
+        try {
+          const res = await fetch(qUrl, { method: "GET", cache: "no-store", headers });
+          if (!res.ok) {
+            lastErr = new Error(`Supabase HTTP ${res.status}`);
+            continue;
+          }
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            const latestRow = rows[rows.length - 1];
+            return latestRow.data || latestRow;
+          }
+          return null;
+        } catch (e) {
+          lastErr = e;
+        }
+      }
+      if (lastErr) throw lastErr;
+      return null;
     }
 
     function buildNormalizedDraw(rawDate, rawTime, rawNums) {
@@ -559,11 +577,9 @@
           if (norm) map.set(norm.uniqueKey, norm);
         }
       }
-      // Chronologicky vzestupně (nejstarší -> nejnovější) pro přesný výpočet EMA a Markovových přechodů
       return Array.from(map.values()).sort((a, b) => a.sortKey - b.sortKey);
     }
 
-    // PŘESNÝ PŘEPIS VAŠEHO LOKÁLNÍHO ALGORITMU (spocitej_rezim) DO JAVASCRIPTU
     function computeLocalRegimeModel(tahySub, nazev) {
       const nTot = tahySub.length;
       if (nTot === 0) return null;
@@ -688,7 +704,6 @@
         });
       }
 
-      // 8 dílčích metrik (Křížový průnik)
       const metriky = [
         x => x.ema, x => x.c50, x => x.c100, x => x.c500,
         x => x.mom, x => x.hazard, x => x.repScore, x => x.gap
@@ -723,7 +738,6 @@
       const top10Vlna = new Set(byVlna.slice(0, 10).map(x => x.c));
       const shodaTop10 = byRep.slice(0, 10).map(x => x.c).filter(c => top10Vlna.has(c)).sort((a, b) => a - b);
 
-      // Doplňkové statistiky řetězce
       let evenCount = 0, lowCount = 0, sumTotal = 0, repeatSum = 0;
       const pairMap = new Map();
       tahySub.forEach((t, i) => {
@@ -748,17 +762,11 @@
       const topPairs = Array.from(pairMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
       return {
-        nazev,
-        pocet: nTot,
-        poslDatum,
-        poslCisla,
+        nazev, pocet: nTot, poslDatum, poslCisla,
         vlnaTroj, vlnaDvoj, vlnaSola,
         repTroj, repDvoj, repSola,
         comboTroj, comboDvoj, comboSola,
-        shodaTop10,
-        rows: byVlna,
-        byRep,
-        topPairs,
+        shodaTop10, rows: byVlna, byRep, topPairs,
         avgSum: (sumTotal / nTot).toFixed(1),
         avgRepeat: nTot > 1 ? (repeatSum / (nTot - 1)).toFixed(2) : "0",
         evenPct: ((evenCount / (nTot * 6)) * 100).toFixed(1),
@@ -849,6 +857,8 @@
                   <div class="stat-row"><span class="stat-label">Trojice:</span><span class="stat-val">${(fd.trojice || []).join(", ")}</span></div>
                   <div class="stat-row"><span class="stat-label">Sólo:</span><span class="stat-val">${(fd.solo || []).join(", ")}</span></div>
                 `;
+              } else {
+                bodyHtml = `<p style="color:var(--text-dim);">Supabase neobsahuje záznam <code>finalni_desitka</code>.</p>`;
               }
               break;
 
@@ -1108,7 +1118,9 @@
         }
         if (results[2].status === "fulfilled" && results[2].value) {
           latestSupabasePayload = results[2].value;
-          loadedSources.push("Supabase");
+          loadedSources.push("Supabase (OK)");
+        } else if (results[2].status === "rejected") {
+          loadedSources.push(`Supabase: ${results[2].reason.message}`);
         }
 
         const mergedChrono = mergeAllSources(fullJson, recentJson, latestSupabasePayload);
