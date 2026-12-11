@@ -319,7 +319,7 @@
           <span class="badge-count" id="totalDrawsBadge">Načítám tahy...</span>
         </h1>
         <div class="status-line" id="sourceStatus">
-          Inicializace datových zdrojů (chronological + recent + Supabase)...
+          Připojuji se k repozitáři ckkrmelin-star/maxa-automat...
         </div>
       </div>
 
@@ -348,15 +348,15 @@
 
     <!-- KONFIGURACE ZDROJŮ DAT -->
     <div class="config-panel" id="configPanel">
-      <strong>Nastavení datových zdrojů (JSON / Supabase)</strong>
+      <strong>Nastavení datových zdrojů (GitHub Raw / Supabase)</strong>
       <div class="config-grid">
         <div class="config-item">
           <label>Hlavní historie (maxa_full_chronological.json)</label>
-          <input type="text" id="cfgFullUrl" value="./maxa_full_chronological.json" />
+          <input type="text" id="cfgFullUrl" value="https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_full_chronological.json" />
         </div>
         <div class="config-item">
           <label>Nejnovější tahy (maxa_recent.json)</label>
-          <input type="text" id="cfgRecentUrl" value="./maxa_recent.json" />
+          <input type="text" id="cfgRecentUrl" value="https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_recent.json" />
         </div>
         <div class="config-item">
           <label>Supabase REST URL (volitelné, např. https://xyz.supabase.co/rest/v1/tahy)</label>
@@ -374,7 +374,6 @@
   </div>
 
   <script>
-    // Definice 19 otevřených analytických karet (připraveno k postupným úpravám)
     const CARDS_CONFIG = [
       { id: 1, title: "Nejčastější čísla (celkem)", tag: "Frekvence", desc: "Top 10 nejčastěji tažených čísel v celé historii." },
       { id: 2, title: "Nejméně tažená čísla", tag: "Frekvence", desc: "10 čísel s nejnižším výskytem v historii." },
@@ -400,25 +399,30 @@
     let allDraws = [];
     let lastValidHeaderHtml = "";
 
-    // Pomocná funkce: bezpečné stažení JSON bez mezipaměti (bypass browser & CDN cache)
+    // Bezpečné stažení JSON bez mezipaměti (s podporou fallback větve master)
     async function fetchFreshJson(url) {
       if (!url) return [];
-      const sep = url.includes("?") ? "&" : "?";
-      const bustUrl = `${url}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const res = await fetch(bustUrl, {
-        method: "GET",
-        cache: "no-store",
-        headers: {
-          "Cache-Control": "no-cache, no-store, must-revalidate",
-          "Pragma": "no-cache",
-          "Expires": "0"
+      const tryFetch = async (targetUrl) => {
+        const sep = targetUrl.includes("?") ? "&" : "?";
+        const bustUrl = `${targetUrl}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const res = await fetch(bustUrl, {
+          method: "GET",
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      };
+
+      try {
+        return await tryFetch(url);
+      } catch (err) {
+        if (url.includes("/main/")) {
+          return await tryFetch(url.replace("/main/", "/master/"));
         }
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status} pro ${url}`);
-      return await res.json();
+        throw err;
+      }
     }
 
-    // Pomocná funkce: stažení nejnovějších tahů ze Supabase
     async function fetchSupabaseDraws(baseUrl, anonKey) {
       if (!baseUrl || !anonKey) return [];
       const sep = baseUrl.includes("?") ? "&" : "?";
@@ -428,56 +432,92 @@
         cache: "no-store",
         headers: {
           "apikey": anonKey,
-          "Authorization": `Bearer ${anonKey}`,
-          "Cache-Control": "no-cache"
+          "Authorization": `Bearer ${anonKey}`
         }
       });
       if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
       return await res.json();
     }
 
+    // Extrakce pole záznamů i v případě, že JSON je objekt (např. { "draws": [...] } nebo slovník)
+    function extractRecordsArray(payload) {
+      if (Array.isArray(payload)) return payload;
+      if (payload && typeof payload === "object") {
+        for (const key of ["draws", "tahy", "data", "items", "results", "records"]) {
+          if (Array.isArray(payload[key])) return payload[key];
+        }
+        const vals = Object.values(payload);
+        if (vals.length > 0 && typeof vals[0] === "object") return vals;
+      }
+      return [];
+    }
+
     // Normalizace jednoho záznamu tahu do jednotného formátu
     function normalizeDraw(raw) {
-      if (!raw) return null;
+      if (!raw || typeof raw !== "object") return null;
 
-      // Zjištění data
-      let rawDate = raw.datum || raw.date || raw.draw_date || raw.cas || "";
-      let timePart = (raw.tah || raw.obdobi || raw.session || raw.period || "").toString().toLowerCase();
+      let rawDate = raw.datum || raw.date || raw.draw_date || raw.cas || raw.day || "";
+      let timePart = (raw.tah || raw.obdobi || raw.session || raw.period || raw.time || raw.cast_dne || "").toString().toLowerCase();
 
-      // Extrakce čísel (podpora různých názvů polí)
-      let nums = raw.cisla || raw.numbers || raw.tazena_cisla || raw.balls || [];
+      let nums = raw.cisla || raw.numbers || raw.tazena_cisla || raw.balls || raw.nums || raw.tažena_čísla || [];
       if (typeof nums === "string") {
-        nums = nums.split(/[\s,;]+/).map(Number).filter(n => !isNaN(n) && n > 0);
+        nums = nums.split(/[\s,;|\-]+/).map(Number).filter(n => !isNaN(n) && n > 0);
       } else if (Array.isArray(nums)) {
         nums = nums.map(Number).filter(n => !isNaN(n) && n > 0);
       }
 
+      // Pokud jsou čísla uložena jako c1, c2, ... nebo n1, n2...
+      if (nums.length === 0) {
+        for (let i = 1; i <= 20; i++) {
+          const val = raw[`c${i}`] ?? raw[`n${i}`] ?? raw[`cislo_${i}`] ?? raw[`num_${i}`];
+          if (val !== undefined && !isNaN(Number(val)) && Number(val) > 0) {
+            nums.push(Number(val));
+          }
+        }
+      }
+
       if (!rawDate || nums.length === 0) return null;
 
-      // Parsování data do objektu Date + zjištění odpoledne / večer
       let day, month, year, isEvening = false;
+      const strDate = rawDate.toString().trim();
 
-      if (typeof rawDate === "string" && rawDate.includes(".")) {
-        // Formát DD.MM.YYYY nebo D.M.YYYY
-        const clean = rawDate.trim();
-        if (clean.includes("večer") || clean.includes("vecer") || timePart.includes("večer") || timePart.includes("vecer") || timePart === "2") {
-          isEvening = true;
-        }
-        const dateOnly = clean.split(" ")[0];
+      if (
+        strDate.toLowerCase().includes("večer") ||
+        strDate.toLowerCase().includes("vecer") ||
+        timePart.includes("večer") ||
+        timePart.includes("vecer") ||
+        timePart === "2" ||
+        timePart === "evening" ||
+        timePart === "v"
+      ) {
+        isEvening = true;
+      }
+
+      if (strDate.includes(".")) {
+        const dateOnly = strDate.split(" ")[0];
         const parts = dateOnly.split(".").map(p => parseInt(p, 10));
         if (parts.length >= 3) {
           [day, month, year] = parts;
         }
+      } else if (/^\d{4}-\d{1,2}-\d{1,2}/.test(strDate)) {
+        const datePart = strDate.slice(0, 10);
+        const [y, m, d] = datePart.split("-").map(Number);
+        year = y;
+        month = m;
+        day = d;
+        if (strDate.length > 10) {
+          const hourMatch = strDate.match(/\s(\d{1,2}):/);
+          if (hourMatch && parseInt(hourMatch[1], 10) >= 17) {
+            isEvening = true;
+          }
+        }
       } else {
-        // ISO formát YYYY-MM-DD nebo timestamp
-        const d = new Date(rawDate);
+        const d = new Date(strDate);
         if (!isNaN(d.getTime())) {
           day = d.getDate();
           month = d.getMonth() + 1;
           year = d.getFullYear();
-          if (d.getHours() >= 17 || timePart.includes("večer") || timePart.includes("vecer") || timePart === "2") {
-            isEvening = true;
-          }
+          if (d.getHours() >= 17) isEvening = true;
         }
       }
 
@@ -500,11 +540,10 @@
       };
     }
 
-    // Sloučení a deduplikace všech zdrojů
     function mergeAllSources(fullList, recentList, supaList) {
       const map = new Map();
-      const ingest = (arr) => {
-        if (!Array.isArray(arr)) return;
+      const ingest = (payload) => {
+        const arr = extractRecordsArray(payload);
         for (const item of arr) {
           const norm = normalizeDraw(item);
           if (norm) {
@@ -513,7 +552,6 @@
         }
       };
 
-      // Pořadí: nejdříve historie, pak přepíšeme/doplníme čerstvějšími zdroji
       ingest(fullList);
       ingest(recentList);
       ingest(supaList);
@@ -521,7 +559,6 @@
       return Array.from(map.values()).sort((a, b) => b.sortKey - a.sortKey);
     }
 
-    // Vykreslení posledních 2 tahů v záhlaví (bez probliknutí a mizení)
     function renderLatestDrawsHeader(draws) {
       const container = document.getElementById("latestDrawsContainer");
       if (!draws || draws.length === 0) {
@@ -552,7 +589,6 @@
       container.innerHTML = html;
     }
 
-    // Výpočet analytických dat pro všech 19 karet
     function computeAnalytics(draws) {
       const total = draws.length;
       if (total === 0) return {};
@@ -599,7 +635,6 @@
         .sort((a, b) => b[1] - a[1])
         .slice(0, 8);
 
-      // Posledních 20 tahů trend
       const recent20Freq = new Map();
       draws.slice(0, 20).forEach(d => {
         d.numbers.forEach(n => recent20Freq.set(n, (recent20Freq.get(n) || 0) + 1));
@@ -634,7 +669,6 @@
       };
     }
 
-    // Vykreslení všech 19 karet
     function renderCards(draws) {
       const grid = document.getElementById("cardsGrid");
       const stats = computeAnalytics(draws);
@@ -715,8 +749,7 @@
       }).join("");
     }
 
-    // Hlavní funkce pro načtení a aktualizaci všech dat
-    async function loadAllData(forceFresh = false) {
+    async function loadAllData() {
       const btn = document.getElementById("btnRefresh");
       const statusEl = document.getElementById("sourceStatus");
       const badgeEl = document.getElementById("totalDrawsBadge");
@@ -729,29 +762,28 @@
       const supaUrl = document.getElementById("cfgSupabaseUrl").value.trim();
       const supaKey = document.getElementById("cfgSupabaseKey").value.trim();
 
-      let fullData = [];
-      let recentData = [];
-      let supaData = [];
+      let fullData = null;
+      let recentData = null;
+      let supaData = null;
       const loadedSources = [];
 
-      // Paralelní stažení všech dostupných zdrojů
       const results = await Promise.allSettled([
         fetchFreshJson(fullUrl),
         fetchFreshJson(recentUrl),
         fetchSupabaseDraws(supaUrl, supaKey)
       ]);
 
-      if (results[0].status === "fulfilled" && Array.isArray(results[0].value)) {
+      if (results[0].status === "fulfilled" && results[0].value) {
         fullData = results[0].value;
-        loadedSources.push(`full (${fullData.length})`);
+        loadedSources.push(`full (${extractRecordsArray(fullData).length})`);
       }
-      if (results[1].status === "fulfilled" && Array.isArray(results[1].value)) {
+      if (results[1].status === "fulfilled" && results[1].value) {
         recentData = results[1].value;
-        loadedSources.push(`recent (${recentData.length})`);
+        loadedSources.push(`recent (${extractRecordsArray(recentData).length})`);
       }
-      if (results[2].status === "fulfilled" && Array.isArray(results[2].value) && results[2].value.length > 0) {
+      if (results[2].status === "fulfilled" && results[2].value && extractRecordsArray(results[2].value).length > 0) {
         supaData = results[2].value;
-        loadedSources.push(`Supabase (${supaData.length})`);
+        loadedSources.push(`Supabase (${extractRecordsArray(supaData).length})`);
       }
 
       const merged = mergeAllSources(fullData, recentData, supaData);
@@ -763,10 +795,9 @@
         renderLatestDrawsHeader(allDraws);
         renderCards(allDraws);
       } else {
-        // Fallback ukázková data, pokud se soubor otevírá lokálně bez spuštěného serveru
         if (allDraws.length === 0) {
-          badgeEl.textContent = "Čekám na JSON data";
-          statusEl.textContent = "Nepodařilo se načíst externí JSON (zkontrolujte umístění souborů nebo ⚙ Zdroje).";
+          badgeEl.textContent = "Chyba formátu dat";
+          statusEl.textContent = `Stažené zdroje (${loadedSources.join(", ") || "žádné"}), ale nepodařilo se rozpoznat strukturu polí.`;
           renderCards([]);
         }
       }
@@ -775,16 +806,14 @@
       btn.textContent = "↻ Obnovit";
     }
 
-    // Události
-    document.getElementById("btnRefresh").addEventListener("click", () => loadAllData(true));
+    document.getElementById("btnRefresh").addEventListener("click", () => loadAllData());
     document.getElementById("btnToggleConfig").addEventListener("click", () => {
       document.getElementById("configPanel").classList.toggle("open");
     });
 
-    // Start při načtení stránky
     window.addEventListener("DOMContentLoaded", () => {
       renderCards([]);
-      loadAllData(true);
+      loadAllData();
     });
   </script>
 </body>
