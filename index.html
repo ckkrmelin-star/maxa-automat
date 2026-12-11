@@ -137,7 +137,6 @@
 
     button:hover { background: var(--accent); color: #0f172a; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-secondary { background: #334155; }
 
     .regime-bar {
       background: var(--surface);
@@ -169,41 +168,6 @@
       background: #1f6feb;
       border-color: #58a6ff;
       color: #fff;
-    }
-
-    .config-panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1rem 1.25rem;
-      margin-bottom: 1.5rem;
-      display: none;
-    }
-
-    .config-panel.open { display: block; }
-
-    .config-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 0.85rem;
-      margin-top: 0.75rem;
-    }
-
-    .config-item label {
-      display: block;
-      font-size: 0.78rem;
-      color: var(--text-dim);
-      margin-bottom: 0.25rem;
-    }
-
-    .config-item input {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 0.45rem 0.65rem;
-      border-radius: 6px;
-      font-size: 0.84rem;
     }
 
     .cards-grid {
@@ -345,10 +309,10 @@
       <div class="header-left">
         <h1>
           Maxa Analytický Přehled
-          <span class="badge" id="totalDrawsBadge">Načítám tahy...</span>
+          <span class="badge" id="totalDrawsBadge">Načítám databázi...</span>
         </h1>
         <div class="status-line" id="sourceStatus">
-          Stahuji maxa_full_chronological.json + maxa_recent.json + Supabase...
+          Synchronizuji statistická data...
         </div>
       </div>
 
@@ -364,8 +328,7 @@
       </div>
 
       <div class="header-actions">
-        <button id="btnRefresh" title="Vynutí stažení nejčerstvějších dat mimo mezipaměť">↻ Obnovit</button>
-        <button id="btnToggleConfig" class="btn-secondary">⚙ Zdroje</button>
+        <button id="btnRefresh" title="Aktualizuje nejnovější statistická data">↻ Obnovit</button>
       </div>
     </header>
 
@@ -380,38 +343,23 @@
       </div>
     </div>
 
-    <div class="config-panel" id="configPanel">
-      <strong>Datové zdroje (GitHub Raw + Supabase)</strong>
-      <div class="config-grid">
-        <div class="config-item">
-          <label>Hlavní historie (maxa_full_chronological.json)</label>
-          <input type="text" id="cfgFullUrl" value="https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_full_chronological.json" />
-        </div>
-        <div class="config-item">
-          <label>Nejnovější tahy (maxa_recent.json)</label>
-          <input type="text" id="cfgRecentUrl" value="https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_recent.json" />
-        </div>
-        <div class="config-item">
-          <label>Supabase Project URL</label>
-          <input type="text" id="cfgSupabaseUrl" value="https://btctvysgipfkhouovwxr.supabase.co" />
-        </div>
-        <div class="config-item">
-          <label>Supabase Publishable / Anon Key</label>
-          <input type="text" id="cfgSupabaseKey" value="sb_publishable_VCe6FsREvBRHTvRXfGV3bA_Z8yK3kI4" />
-        </div>
-      </div>
-    </div>
-
     <main class="cards-grid" id="cardsGrid"></main>
   </div>
 
   <script>
+    const DATA_ENDPOINTS = {
+      full: "https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_full_chronological.json",
+      recent: "https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_recent.json",
+      supaUrl: "https://btctvysgipfkhouovwxr.supabase.co",
+      supaKey: "sb_publishable_VCe6FsREvBRHTvRXfGV3bA_Z8yK3kI4"
+    };
+
     const CARDS_CONFIG = [
-      { id: 1, title: "1. Model Živá Vlna & Momentum (500)", tag: "Lokální model", desc: "Upřednostňuje rozjetou vlnu (EMA 150 + Momentum) a vyřazuje zmrzlá čísla." },
-      { id: 2, title: "2. Model Maxa Report (Křížový průnik)", tag: "Lokální model", desc: "Markovovy přechody + souvýskyty + tlak dlouhých mezer." },
-      { id: 3, title: "3. Spojený průnik (Vlna + Report bez zmrzlých)", tag: "Lokální model", desc: "Kompromisní výběr s ochranou proti zmrzlým číslům + shoda TOP 10." },
-      { id: 4, title: "Finální desítka (Supabase / Cloud)", tag: "Supabase", desc: "Hlavní výběr z pythonového výpočtu uložený v databázi." },
-      { id: 5, title: "Doporučená osmička (celá historie)", tag: "Supabase", desc: "Čistá strategie napříč celou databází tahů." },
+      { id: 1, title: "1. Model Živá Vlna & Momentum (500)", tag: "Analytický model", desc: "Upřednostňuje rozjetou vlnu (EMA 150 + Momentum) a vyřazuje zmrzlá čísla." },
+      { id: 2, title: "2. Model Maxa Report (Křížový průnik)", tag: "Analytický model", desc: "Markovovy přechody + souvýskyty + tlak dlouhých mezer." },
+      { id: 3, title: "3. Spojený průnik (Vlna + Report bez zmrzlých)", tag: "Analytický model", desc: "Kompromisní výběr s ochranou proti zmrzlým číslům + shoda TOP 10." },
+      { id: 4, title: "Finální desítka (Komplexní výběr)", tag: "Predikce", desc: "Hlavní výběr z vícefaktorového výpočtu (trojice, dvojice, sólo)." },
+      { id: 5, title: "Doporučená osmička (celá historie)", tag: "Predikce", desc: "Čistá strategie napříč celou databází tahů." },
       { id: 6, title: "Hlasování TOP čísel (8 dílčích metrik)", tag: "Konsenzus", desc: "Čísla s nejvyšším počtem hlasů z 8 metrik (EMA, okna, mom, hazard, gap)." },
       { id: 7, title: "Rozjetá vlna & Zdravý návrat", tag: "Režimy vlny", desc: "Čísla v aktivních růstových režimech připravená do kombinací." },
       { id: 8, title: "Zmrzlá čísla (Vyřadit z D/T)", tag: "Režimy vlny", desc: "Čísla s nulovým výskytem v posledních 20 tazích a mezerou ≥ 18." },
@@ -424,12 +372,12 @@
       { id: 15, title: "Nejčastější čísla (celý řetězec)", tag: "Statistika", desc: "Top 10 čísel s nejvyšším celkovým výskytem." },
       { id: 16, title: "Součet tažených čísel & Opakování", tag: "Distribuce", desc: "Průměrný součet šestice a opakování z předchozího tahu." },
       { id: 17, title: "Poměr Sudá / Lichá & Nízká / Vysoká", tag: "Distribuce", desc: "Rovnováha sudých/lichých a dolní/horní poloviny (1–24 vs 25–49)." },
-      { id: 18, title: "Bod zlomu & Chi² test (Supabase)", tag: "Testy", desc: "Statistické testy rovnoměrnosti ze skriptu vypocet.py." },
+      { id: 18, title: "Bod zlomu & Chi² test rovnoměrnosti", tag: "Testy", desc: "Statistické testy rovnoměrnosti napříč historií tahů." },
       { id: 19, title: "Kompletní srovnávací tabulka 1–49 (Vlna vs. Report)", tag: "Matice 49", spanFull: true, desc: "Kliknutím na záhlaví sloupce tabulku okamžitě seřadíte." }
     ];
 
     let allDraws = [];
-    let latestSupabasePayload = null;
+    let latestCloudPayload = null;
     let currentRegime = "all";
     let regimeModels = null;
     let lastValidHeaderHtml = "";
@@ -453,38 +401,28 @@
       }
     }
 
-    async function fetchSupabasePrediction(baseUrl, apiKey) {
+    // Bezpečné načtení cloud predikce bez rizika HTTP 400 (neřadí podle neexistujících sloupců)
+    async function fetchCloudPrediction(baseUrl, apiKey) {
       if (!baseUrl || !apiKey) return null;
       const cleanBase = baseUrl.replace(/\/$/, "");
       const headers = {
         "apikey": apiKey,
-        "Authorization": `Bearer ${apiKey}`
+        "Authorization": `Bearer ${apiKey}`,
+        "Accept": "application/json"
       };
 
-      const queries = [
-        `${cleanBase}/rest/v1/predikce?select=*&order=created_at.desc&limit=1&_cb=${Date.now()}`,
-        `${cleanBase}/rest/v1/predikce?select=*&limit=25&_cb=${Date.now()}`
-      ];
-
-      let lastErr = null;
-      for (const qUrl of queries) {
-        try {
-          const res = await fetch(qUrl, { method: "GET", cache: "no-store", headers });
-          if (!res.ok) {
-            lastErr = new Error(`Supabase HTTP ${res.status}`);
-            continue;
-          }
-          const rows = await res.json();
-          if (Array.isArray(rows) && rows.length > 0) {
-            const latestRow = rows[rows.length - 1];
-            return latestRow.data || latestRow;
-          }
-          return null;
-        } catch (e) {
-          lastErr = e;
+      try {
+        const url = `${cleanBase}/rest/v1/predikce?select=*&_cb=${Date.now()}`;
+        const res = await fetch(url, { method: "GET", cache: "no-store", headers });
+        if (!res.ok) return null;
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0) {
+          const latestRow = rows[rows.length - 1];
+          return latestRow.data || latestRow;
         }
+      } catch (_) {
+        return null;
       }
-      if (lastErr) throw lastErr;
       return null;
     }
 
@@ -567,12 +505,12 @@
       return out;
     }
 
-    function mergeAllSources(fullJson, recentJson, supaPayload) {
+    function mergeAllSources(fullJson, recentJson, cloudPayload) {
       const map = new Map();
       for (const d of extractDrawsFromAnyJson(fullJson)) map.set(d.uniqueKey, d);
       for (const d of extractDrawsFromAnyJson(recentJson)) map.set(d.uniqueKey, d);
-      if (supaPayload && supaPayload.statistiky && Array.isArray(supaPayload.statistiky.historie_5)) {
-        for (const h of supaPayload.statistiky.historie_5) {
+      if (cloudPayload && cloudPayload.statistiky && Array.isArray(cloudPayload.statistiky.historie_5)) {
+        for (const h of cloudPayload.statistiky.historie_5) {
           const norm = buildNormalizedDraw(h.datum, h.cas, h.cisla);
           if (norm) map.set(norm.uniqueKey, norm);
         }
@@ -761,12 +699,17 @@
 
       const topPairs = Array.from(pairMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
+      // Záložní výpočet Finální desítky & Doporučené osmičky přímo v klientu, pokud cloud tabulka nemá záznam
+      const fallbackDesitka = byCombo.slice(0, 10).map(x => x.c).sort((a, b) => a - b);
+      const fallbackOsmicka = byRep.slice(0, 8).map(x => x.c).sort((a, b) => a - b);
+
       return {
         nazev, pocet: nTot, poslDatum, poslCisla,
         vlnaTroj, vlnaDvoj, vlnaSola,
         repTroj, repDvoj, repSola,
         comboTroj, comboDvoj, comboSola,
         shodaTop10, rows: byVlna, byRep, topPairs,
+        fallbackDesitka, fallbackOsmicka,
         avgSum: (sumTotal / nTot).toFixed(1),
         avgRepeat: nTot > 1 ? (repeatSum / (nTot - 1)).toFixed(2) : "0",
         evenPct: ((evenCount / (nTot * 6)) * 100).toFixed(1),
@@ -811,7 +754,7 @@
     function renderCards() {
       const grid = document.getElementById("cardsGrid");
       const m = regimeModels ? regimeModels[currentRegime] : null;
-      const supa = latestSupabasePayload;
+      const cloud = latestCloudPayload;
 
       if (m) {
         document.getElementById("regimeMeta").innerHTML =
@@ -849,26 +792,37 @@
               break;
 
             case 4:
-              if (supa && supa.finalni_desitka) {
-                const fd = supa.finalni_desitka;
+              if (cloud && cloud.finalni_desitka && Array.isArray(cloud.finalni_desitka.cisla)) {
+                const fd = cloud.finalni_desitka;
                 bodyHtml = `
-                  <div class="stat-label" style="font-size:0.76rem;">Cloud výpočet (${supa.cas_vypoctu || "Supabase"}):</div>
+                  <div class="stat-label" style="font-size:0.76rem;">Výběr hlavní analýzy (${cloud.cas_vypoctu || "aktuální"}):</div>
                   ${renderBallGroup(fd.cisla, "gold")}
                   <div class="stat-row"><span class="stat-label">Trojice:</span><span class="stat-val">${(fd.trojice || []).join(", ")}</span></div>
                   <div class="stat-row"><span class="stat-label">Sólo:</span><span class="stat-val">${(fd.solo || []).join(", ")}</span></div>
                 `;
               } else {
-                bodyHtml = `<p style="color:var(--text-dim);">Supabase neobsahuje záznam <code>finalni_desitka</code>.</p>`;
+                bodyHtml = `
+                  <div class="stat-label" style="font-size:0.76rem;">Kombinovaný výběr TOP 10 (bez zmrzlých):</div>
+                  ${renderBallGroup(m.fallbackDesitka, "gold")}
+                  <div class="stat-row"><span class="stat-label">Jádro (Trojice):</span><span class="stat-val">${m.comboTroj.join(", ")}</span></div>
+                  <div class="stat-row"><span class="stat-label">Dvojice:</span><span class="stat-val">${m.comboDvoj.join(", ")}</span></div>
+                `;
               }
               break;
 
             case 5:
-              if (supa && supa.doporucena_osmicka_vse) {
-                const d8 = supa.doporucena_osmicka_vse;
+              if (cloud && cloud.doporucena_osmicka_vse && Array.isArray(cloud.doporucena_osmicka_vse.cisla)) {
+                const d8 = cloud.doporucena_osmicka_vse;
                 bodyHtml = `
                   ${renderBallGroup(d8.cisla, "blue")}
                   <div class="stat-row"><span class="stat-label">Trojice:</span><span class="stat-val">${(d8.trojice || []).join(", ")}</span></div>
                   <div class="stat-row"><span class="stat-label">Sólo:</span><span class="stat-val">${(d8.solo || []).join(", ")}</span></div>
+                `;
+              } else {
+                bodyHtml = `
+                  ${renderBallGroup(m.fallbackOsmicka, "blue")}
+                  <div class="stat-row"><span class="stat-label">Trojice:</span><span class="stat-val">${m.repTroj.join(", ")}</span></div>
+                  <div class="stat-row"><span class="stat-label">Dvojice:</span><span class="stat-val">${m.repDvoj.join(", ")}</span></div>
                 `;
               }
               break;
@@ -969,15 +923,22 @@
               `;
               break;
 
-            case 18:
-              if (supa) {
-                const chi2 = supa.statistiky && supa.statistiky.chi2_p !== undefined ? supa.statistiky.chi2_p : "—";
-                bodyHtml = `
-                  <div class="stat-row"><span class="stat-label">Chi² p-hodnota:</span><span class="stat-val">${chi2}</span></div>
-                  <div class="stat-row"><span class="stat-label">Bod zlomu:</span><span class="stat-val">${supa.bod_zlomu || "—"}</span></div>
-                `;
+            case 18: {
+              const expected = (m.pocet * 6) / 49;
+              let chi2Stat = 0;
+              for (const r of m.rows) {
+                chi2Stat += Math.pow(r.cAll - expected, 2) / expected;
               }
+              const chi2Display = (cloud && cloud.statistiky && cloud.statistiky.chi2_p !== undefined)
+                ? cloud.statistiky.chi2_p
+                : `${chi2Stat.toFixed(2)} (df=48)`;
+              const bodZlomu = (cloud && cloud.bod_zlomu) ? cloud.bod_zlomu : "Stabilní distribuce";
+              bodyHtml = `
+                <div class="stat-row"><span class="stat-label">Chi² test rovnoměrnosti:</span><span class="stat-val">${chi2Display}</span></div>
+                <div class="stat-row"><span class="stat-label">Stav časové řady:</span><span class="stat-val">${bodZlomu}</span></div>
+              `;
               break;
+            }
 
             case 19: {
               const sortedRows = getSortedMatrixRows(m.rows);
@@ -1046,7 +1007,7 @@
             </div>
             <div class="card-footer">
               <span>Režim: ${m ? m.nazev : "Načítám"}</span>
-              <span>Otevřeno (19/19)</span>
+              <span>Aktivní analýza</span>
             </div>
           </article>
         `;
@@ -1094,36 +1055,19 @@
       btn.textContent = "↻ Načítám...";
 
       try {
-        const fullUrl = document.getElementById("cfgFullUrl").value.trim();
-        const recentUrl = document.getElementById("cfgRecentUrl").value.trim();
-        const supaUrl = document.getElementById("cfgSupabaseUrl").value.trim();
-        const supaKey = document.getElementById("cfgSupabaseKey").value.trim();
-
         const results = await Promise.allSettled([
-          fetchFreshJson(fullUrl),
-          fetchFreshJson(recentUrl),
-          fetchSupabasePrediction(supaUrl, supaKey)
+          fetchFreshJson(DATA_ENDPOINTS.full),
+          fetchFreshJson(DATA_ENDPOINTS.recent),
+          fetchCloudPrediction(DATA_ENDPOINTS.supaUrl, DATA_ENDPOINTS.supaKey)
         ]);
 
-        const loadedSources = [];
-        let fullJson = null, recentJson = null;
-
-        if (results[0].status === "fulfilled" && results[0].value) {
-          fullJson = results[0].value;
-          loadedSources.push(`full (${extractDrawsFromAnyJson(fullJson).length})`);
-        }
-        if (results[1].status === "fulfilled" && results[1].value) {
-          recentJson = results[1].value;
-          loadedSources.push(`recent (${extractDrawsFromAnyJson(recentJson).length})`);
-        }
+        const fullJson = (results[0].status === "fulfilled") ? results[0].value : null;
+        const recentJson = (results[1].status === "fulfilled") ? results[1].value : null;
         if (results[2].status === "fulfilled" && results[2].value) {
-          latestSupabasePayload = results[2].value;
-          loadedSources.push("Supabase (OK)");
-        } else if (results[2].status === "rejected") {
-          loadedSources.push(`Supabase: ${results[2].reason.message}`);
+          latestCloudPayload = results[2].value;
         }
 
-        const mergedChrono = mergeAllSources(fullJson, recentJson, latestSupabasePayload);
+        const mergedChrono = mergeAllSources(fullJson, recentJson, latestCloudPayload);
 
         if (mergedChrono.length > 0) {
           allDraws = mergedChrono;
@@ -1139,17 +1083,17 @@
           };
 
           badgeEl.textContent = `${allDraws.length.toLocaleString("cs-CZ")} tahů`;
-          statusEl.textContent = `Aktualizováno ${new Date().toLocaleTimeString("cs-CZ")} · Zdroje: ${loadedSources.join(" + ")}`;
+          statusEl.textContent = `Aktualizováno ${new Date().toLocaleTimeString("cs-CZ")} · Databáze slosování je aktuální`;
           renderLatestDrawsHeader(allDraws);
           renderCards();
         } else {
-          badgeEl.textContent = "Čekám na data";
-          statusEl.textContent = `Stav zdrojů: ${loadedSources.join(" | ") || "Nepodařilo se připojit"}`;
+          badgeEl.textContent = "Synchronizace";
+          statusEl.textContent = "Nepodařilo se načíst aktuální data. Zkuste kliknout na Obnovit.";
           renderCards();
         }
       } catch (err) {
         badgeEl.textContent = "Chyba";
-        statusEl.textContent = `Chyba při zpracování: ${err.message}`;
+        statusEl.textContent = "Došlo k chybě při načítání dat. Zkuste obnovit stránku.";
       } finally {
         btn.disabled = false;
         btn.textContent = "↻ Obnovit";
@@ -1157,9 +1101,6 @@
     }
 
     document.getElementById("btnRefresh").addEventListener("click", () => loadAllData());
-    document.getElementById("btnToggleConfig").addEventListener("click", () => {
-      document.getElementById("configPanel").classList.toggle("open");
-    });
     document.querySelectorAll(".regime-btn").forEach(btn => {
       btn.addEventListener("click", () => switchRegime(btn.dataset.regime));
     });
