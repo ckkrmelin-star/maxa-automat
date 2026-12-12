@@ -429,6 +429,11 @@
     }
 
   </style>
+  <script src="https://unpkg.com"></script>
+</head>
+
+
+
 </head>
 <body>
   <div class="container">
@@ -454,9 +459,13 @@
         </div>
       </div>
 
-      <div class="header-actions">
+          <div class="header-actions auth-bar">
+        <span class="user-pill" id="authStatusBadge">FREE verze</span>
+        <button id="btnAuthModal" class="btn-outline" type="button">Přihlásit se</button>
+        <button id="btnLogout" class="btn-outline" type="button" style="display:none;">Odhlásit</button>
         <button id="btnRefresh" title="Aktualizuje nejnovější statistická data">↻ Obnovit</button>
       </div>
+
     </header>
 
     <div class="regime-bar">
@@ -474,6 +483,19 @@
   </div>
 
   <script>
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-card">
+      <h3>Přihlášení pro předplatitele</h3>
+      <p>Zadejte svůj e-mail. Pošleme vám jednorázový přihlašovací odkaz (bez hesla).</p>
+      <input type="email" id="authEmailInput" class="modal-input" placeholder="vas@email.cz" />
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+        <button type="button" class="btn-outline" id="btnCloseAuth">Zavřít</button>
+        <button type="button" id="btnSendMagicLink">Odeslat odkaz</button>
+      </div>
+      <div id="authModalMsg" style="margin-top:0.75rem; font-size:0.82rem; color:var(--accent);"></div>
+    </div>
+  </div>
+
     const DATA_ENDPOINTS = {
       full: "https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_full_chronological.json",
       recent: "https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/maxa_recent.json",
