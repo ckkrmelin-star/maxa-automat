@@ -16,7 +16,7 @@
       --green: #3fb950;
       --blue: #58a6ff;
       --purple: #d2a8ff;
-      --amber: #d29922;
+      --amber: #f59e0b;
       --red: #f85149;
       --ball-bg: #f1f5f9;
       --ball-text: #0f172a;
@@ -97,7 +97,16 @@
     .draw-date-fixed { font-weight: 700; color: var(--accent); }
     .draw-tag { color: var(--text-dim); font-size: 0.74rem; }
 
-    .balls-row { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .balls-row {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .latest-draws .balls-row {
+      justify-content: flex-start;
+    }
 
     .ball {
       width: 28px;
@@ -111,12 +120,16 @@
       align-items: center;
       justify-content: center;
       box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.25);
+      position: relative;
+      cursor: default;
     }
 
     .ball.green { background: var(--green); color: #052e16; }
     .ball.blue { background: var(--blue); color: #082f49; }
     .ball.purple { background: var(--purple); color: #2e1065; }
-    .ball.gold { background: #f59e0b; color: #0f172a; }
+    .ball.gold { background: var(--amber); color: #0f172a; }
+    .ball.red { background: var(--red); color: #fff; }
+    .ball.muted { background: #334155; color: #e2e8f0; }
 
     .header-actions { display: flex; gap: 0.6rem; align-items: center; }
 
@@ -172,7 +185,7 @@
 
     .cards-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
       gap: 1.15rem;
     }
 
@@ -193,11 +206,7 @@
     .card-top {
       border-bottom: 1px solid rgba(51, 65, 85, 0.75);
       padding-bottom: 0.6rem;
-      margin-bottom: 0.8rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 0.5rem;
+      margin-bottom: 0.65rem;
     }
 
     .card-kicker {
@@ -212,9 +221,10 @@
 
     .card-title { font-size: 1.02rem; font-weight: 700; margin-top: 0.3rem; }
 
+    /* SJEDNOCENÉ ŘÁDKOVÉ ROZLOŽENÍ DLE PRVNÍCH 3 KARET */
     .card-body {
       font-size: 0.87rem;
-      min-height: 110px;
+      flex: 1;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -224,28 +234,26 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 0.32rem 0;
+      padding: 0.42rem 0;
       border-bottom: 1px dashed rgba(51, 65, 85, 0.55);
+      gap: 0.65rem;
+      min-height: 40px;
     }
 
     .stat-row:last-child { border-bottom: none; }
-    .stat-label { color: var(--text-dim); }
-    .stat-val { font-weight: 600; font-variant-numeric: tabular-nums; }
-
-    .pill-wrap { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.3rem; }
-
-    .pill {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      padding: 0.22rem 0.55rem;
-      border-radius: 6px;
-      font-size: 0.81rem;
-      font-weight: 600;
+    .stat-label { color: var(--text-dim); font-size: 0.83rem; }
+    .stat-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--text);
     }
 
-    .pill.hot { border-color: rgba(63, 185, 80, 0.55); color: #86efac; }
-    .pill.cold { border-color: rgba(248, 81, 73, 0.55); color: #fca5a5; }
-    .pill.gold { border-color: rgba(245, 158, 11, 0.6); color: #fcd34d; }
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
 
     .table-wrap {
       overflow-x: auto;
@@ -293,8 +301,8 @@
     }
 
     .card-footer {
-      margin-top: 0.85rem;
-      padding-top: 0.55rem;
+      margin-top: 0.75rem;
+      padding-top: 0.5rem;
       border-top: 1px solid rgba(51, 65, 85, 0.55);
       font-size: 0.75rem;
       color: var(--text-dim);
@@ -360,16 +368,16 @@
       { id: 3, title: "3. Spojený průnik (Vlna + Report bez zmrzlých)", tag: "Analytický model", desc: "Kompromisní výběr s ochranou proti zmrzlým číslům + shoda TOP 10." },
       { id: 4, title: "Finální desítka (Komplexní výběr)", tag: "Predikce", desc: "Hlavní výběr z vícefaktorového výpočtu (trojice, dvojice, sólo)." },
       { id: 5, title: "Doporučená osmička (celá historie)", tag: "Predikce", desc: "Čistá strategie napříč celou databází tahů." },
-      { id: 6, title: "Hlasování TOP čísel (8 dílčích metrik)", tag: "Konsenzus", desc: "Čísla s nejvyšším počtem hlasů z 8 metrik (EMA, okna, mom, hazard, gap)." },
+      { id: 6, title: "Hlasování TOP čísel (8 dílčích metrik)", tag: "Konsenzus", desc: "Čísla s nejvyšším počtem hlasů z 8 metrik." },
       { id: 7, title: "Rozjetá vlna & Zdravý návrat", tag: "Režimy vlny", desc: "Čísla v aktivních růstových režimech připravená do kombinací." },
       { id: 8, title: "Zmrzlá čísla (Vyřadit z D/T)", tag: "Režimy vlny", desc: "Čísla s nulovým výskytem v posledních 20 tazích a mezerou ≥ 18." },
-      { id: 9, title: "Nejvyšší Hazard % (pravděpodobnost zlomu)", tag: "Hazard", desc: "Čísla s nejvyšší empirickou pravděpodobností ukončení aktuální mezery." },
+      { id: 9, title: "Nejvyšší Hazard % (pravděpodobnost zlomu)", tag: "Hazard", desc: "Čísla s nejvyšší empirickou pravděpodobností ukončení mezery." },
       { id: 10, title: "Nejsilnější EMA 150 (%) & Momentum", tag: "Momentum", desc: "Krátkodobé zrychlení oproti 500tahovému průměru." },
-      { id: 11, title: "Výskyt v oknech (20 / 50 / 100 / 500)", tag: "Frekvence", desc: "Nejčastější čísla v posledních 20 a 100 tazích zvoleného režimu." },
+      { id: 11, title: "Výskyt v oknech (20 / 50 / 100 / 500)", tag: "Frekvence", desc: "Nejčastější čísla v posledních 20, 50 a 100 tazích." },
       { id: 12, title: "Nejdelší aktuální mezery (Gapy & Poměr)", tag: "Čekání", desc: "Čísla s nejdelším čekáním a poměrem vůči průměrné mezeře." },
       { id: 13, title: "Přechody mezi tahy (Markov 1. řádu)", tag: "Návaznost", desc: "Nejsilnější přechody po posledním taženém šestičíslí." },
       { id: 14, title: "Nejčastější dvojice (Souvýskyt)", tag: "Kombinace", desc: "Páry čísel, které spolu padají nejčastěji v zvoleném řetězci." },
-      { id: 15, title: "Nejčastější čísla (celý řetězec)", tag: "Statistika", desc: "Top 10 čísel s nejvyšším celkovým výskytem." },
+      { id: 15, title: "Nejčastější čísla (celý řetězec)", tag: "Statistika", desc: "Top čísla s nejvyšším celkovým výskytem." },
       { id: 16, title: "Součet tažených čísel & Opakování", tag: "Distribuce", desc: "Průměrný součet šestice a opakování z předchozího tahu." },
       { id: 17, title: "Poměr Sudá / Lichá & Nízká / Vysoká", tag: "Distribuce", desc: "Rovnováha sudých/lichých a dolní/horní poloviny (1–24 vs 25–49)." },
       { id: 18, title: "Bod zlomu & Chi² test rovnoměrnosti", tag: "Testy", desc: "Statistické testy rovnoměrnosti napříč historií tahů." },
@@ -401,7 +409,6 @@
       }
     }
 
-    // Bezpečné načtení cloud predikce bez rizika HTTP 400 (neřadí podle neexistujících sloupců)
     async function fetchCloudPrediction(baseUrl, apiKey) {
       if (!baseUrl || !apiKey) return null;
       const cleanBase = baseUrl.replace(/\/$/, "");
@@ -410,7 +417,6 @@
         "Authorization": `Bearer ${apiKey}`,
         "Accept": "application/json"
       };
-
       try {
         const url = `${cleanBase}/rest/v1/predikce?select=*&_cb=${Date.now()}`;
         const res = await fetch(url, { method: "GET", cache: "no-store", headers });
@@ -677,6 +683,7 @@
       const shodaTop10 = byRep.slice(0, 10).map(x => x.c).filter(c => top10Vlna.has(c)).sort((a, b) => a - b);
 
       let evenCount = 0, lowCount = 0, sumTotal = 0, repeatSum = 0;
+      const sumList = [];
       const pairMap = new Map();
       tahySub.forEach((t, i) => {
         let s = 0;
@@ -691,15 +698,14 @@
           }
         }
         sumTotal += s;
+        sumList.push(s);
         if (i > 0) {
           const prevSet = new Set(tahySub[i - 1].numbers);
           repeatSum += t.numbers.filter(n => prevSet.has(n)).length;
         }
       });
 
-      const topPairs = Array.from(pairMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
-
-      // Záložní výpočet Finální desítky & Doporučené osmičky přímo v klientu, pokud cloud tabulka nemá záznam
+      const topPairs = Array.from(pairMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
       const fallbackDesitka = byCombo.slice(0, 10).map(x => x.c).sort((a, b) => a - b);
       const fallbackOsmicka = byRep.slice(0, 8).map(x => x.c).sort((a, b) => a - b);
 
@@ -711,6 +717,9 @@
         shodaTop10, rows: byVlna, byRep, topPairs,
         fallbackDesitka, fallbackOsmicka,
         avgSum: (sumTotal / nTot).toFixed(1),
+        minSum: Math.min(...sumList),
+        maxSum: Math.max(...sumList),
+        lastSum: sumList[sumList.length - 1],
         avgRepeat: nTot > 1 ? (repeatSum / (nTot - 1)).toFixed(2) : "0",
         evenPct: ((evenCount / (nTot * 6)) * 100).toFixed(1),
         lowPct: ((lowCount / (nTot * 6)) * 100).toFixed(1)
@@ -746,9 +755,14 @@
       container.innerHTML = html;
     }
 
+    // Sjednocený pomocník pro kuličky a řádky přesně ve stylu karet 1–3
     function renderBallGroup(nums, cls = "") {
-      if (!Array.isArray(nums) || nums.length === 0) return "—";
-      return `<div class="balls-row" style="margin: 0.2rem 0;">${nums.map(n => `<span class="ball ${cls}">${n}</span>`).join("")}</div>`;
+      if (!Array.isArray(nums) || nums.length === 0) return `<span class="stat-val">—</span>`;
+      return `<div class="balls-row">${nums.map(n => `<span class="ball ${cls}">${n}</span>`).join("")}</div>`;
+    }
+
+    function renderRow(label, contentHtml) {
+      return `<div class="stat-row"><span class="stat-label">${label}</span>${contentHtml}</div>`;
     }
 
     function renderCards() {
@@ -762,165 +776,172 @@
       }
 
       grid.innerHTML = CARDS_CONFIG.map(card => {
-        let bodyHtml = `<p style="color: var(--text-dim);">${card.desc}</p>`;
+        let bodyHtml = renderRow("Stav dat:", `<span class="stat-val">Načítám...</span>`);
 
         if (m) {
           switch (card.id) {
             case 1:
-              bodyHtml = `
-                <div class="stat-row"><span class="stat-label">A (Trojice):</span>${renderBallGroup(m.vlnaTroj, "green")}</div>
-                <div class="stat-row"><span class="stat-label">B (Dvojice):</span>${renderBallGroup(m.vlnaDvoj, "green")}</div>
-                <div class="stat-row"><span class="stat-label">4× Sólo:</span>${renderBallGroup(m.vlnaSola)}</div>
-              `;
+              bodyHtml =
+                renderRow("A (Trojice):", renderBallGroup(m.vlnaTroj, "green")) +
+                renderRow("B (Dvojice):", renderBallGroup(m.vlnaDvoj, "green")) +
+                renderRow("4× Sólo:", renderBallGroup(m.vlnaSola));
               break;
 
             case 2:
-              bodyHtml = `
-                <div class="stat-row"><span class="stat-label">A (Trojice):</span>${renderBallGroup(m.repTroj, "blue")}</div>
-                <div class="stat-row"><span class="stat-label">B (Dvojice):</span>${renderBallGroup(m.repDvoj, "blue")}</div>
-                <div class="stat-row"><span class="stat-label">4× Sólo:</span>${renderBallGroup(m.repSola)}</div>
-              `;
+              bodyHtml =
+                renderRow("A (Trojice):", renderBallGroup(m.repTroj, "blue")) +
+                renderRow("B (Dvojice):", renderBallGroup(m.repDvoj, "blue")) +
+                renderRow("4× Sólo:", renderBallGroup(m.repSola));
               break;
 
             case 3:
-              bodyHtml = `
-                <div class="stat-row"><span class="stat-label">A (Trojice):</span>${renderBallGroup(m.comboTroj, "purple")}</div>
-                <div class="stat-row"><span class="stat-label">B (Dvojice):</span>${renderBallGroup(m.comboDvoj, "purple")}</div>
-                <div class="stat-row"><span class="stat-label">4× Sólo:</span>${renderBallGroup(m.comboSola)}</div>
-                <div class="stat-row"><span class="stat-label">Shoda TOP 10:</span><span class="stat-val" style="color:var(--green);">${m.shodaTop10.length ? m.shodaTop10.join(", ") : "žádná"}</span></div>
-              `;
+              bodyHtml =
+                renderRow("A (Trojice):", renderBallGroup(m.comboTroj, "purple")) +
+                renderRow("B (Dvojice):", renderBallGroup(m.comboDvoj, "purple")) +
+                renderRow("4× Sólo:", renderBallGroup(m.comboSola)) +
+                renderRow("Shoda TOP 10:", m.shodaTop10.length ? renderBallGroup(m.shodaTop10, "green") : `<span class="stat-val">žádná</span>`);
               break;
 
             case 4:
               if (cloud && cloud.finalni_desitka && Array.isArray(cloud.finalni_desitka.cisla)) {
                 const fd = cloud.finalni_desitka;
-                bodyHtml = `
-                  <div class="stat-label" style="font-size:0.76rem;">Výběr hlavní analýzy (${cloud.cas_vypoctu || "aktuální"}):</div>
-                  ${renderBallGroup(fd.cisla, "gold")}
-                  <div class="stat-row"><span class="stat-label">Trojice:</span><span class="stat-val">${(fd.trojice || []).join(", ")}</span></div>
-                  <div class="stat-row"><span class="stat-label">Sólo:</span><span class="stat-val">${(fd.solo || []).join(", ")}</span></div>
-                `;
+                bodyHtml =
+                  renderRow("A (Trojice):", renderBallGroup(fd.trojice, "gold")) +
+                  renderRow("B (Dvojice):", renderBallGroup((fd.dvojice || [])[0] || [], "gold")) +
+                  renderRow("Sólo výběr:", renderBallGroup(fd.solo));
               } else {
-                bodyHtml = `
-                  <div class="stat-label" style="font-size:0.76rem;">Kombinovaný výběr TOP 10 (bez zmrzlých):</div>
-                  ${renderBallGroup(m.fallbackDesitka, "gold")}
-                  <div class="stat-row"><span class="stat-label">Jádro (Trojice):</span><span class="stat-val">${m.comboTroj.join(", ")}</span></div>
-                  <div class="stat-row"><span class="stat-label">Dvojice:</span><span class="stat-val">${m.comboDvoj.join(", ")}</span></div>
-                `;
+                bodyHtml =
+                  renderRow("A (Trojice):", renderBallGroup(m.comboTroj, "gold")) +
+                  renderRow("B (Dvojice):", renderBallGroup(m.comboDvoj, "gold")) +
+                  renderRow("Doplnění TOP 10:", renderBallGroup(m.fallbackDesitka.slice(0, 5)));
               }
               break;
 
             case 5:
               if (cloud && cloud.doporucena_osmicka_vse && Array.isArray(cloud.doporucena_osmicka_vse.cisla)) {
                 const d8 = cloud.doporucena_osmicka_vse;
-                bodyHtml = `
-                  ${renderBallGroup(d8.cisla, "blue")}
-                  <div class="stat-row"><span class="stat-label">Trojice:</span><span class="stat-val">${(d8.trojice || []).join(", ")}</span></div>
-                  <div class="stat-row"><span class="stat-label">Sólo:</span><span class="stat-val">${(d8.solo || []).join(", ")}</span></div>
-                `;
+                bodyHtml =
+                  renderRow("A (Trojice):", renderBallGroup(d8.trojice, "blue")) +
+                  renderRow("B (Dvojice):", renderBallGroup((d8.dvojice || [])[0] || [], "blue")) +
+                  renderRow("Sólo výběr:", renderBallGroup(d8.solo));
               } else {
-                bodyHtml = `
-                  ${renderBallGroup(m.fallbackOsmicka, "blue")}
-                  <div class="stat-row"><span class="stat-label">Trojice:</span><span class="stat-val">${m.repTroj.join(", ")}</span></div>
-                  <div class="stat-row"><span class="stat-label">Dvojice:</span><span class="stat-val">${m.repDvoj.join(", ")}</span></div>
-                `;
+                bodyHtml =
+                  renderRow("A (Trojice):", renderBallGroup(m.repTroj, "blue")) +
+                  renderRow("B (Dvojice):", renderBallGroup(m.repDvoj, "blue")) +
+                  renderRow("3× Sólo:", renderBallGroup(m.fallbackOsmicka.slice(0, 3)));
               }
               break;
 
             case 6: {
-              const topHlasy = m.byRep.slice(0, 10);
-              bodyHtml = `<div class="pill-wrap">${topHlasy.map(x =>
-                `<span class="pill gold">${x.c} (${x.hlasy}/8 hl.)</span>`
-              ).join("")}</div>`;
+              const top8 = m.byRep.slice(0, 8);
+              bodyHtml =
+                renderRow("TOP 4 (8–7 hlasů):", renderBallGroup(top8.slice(0, 4).map(x => x.c), "gold")) +
+                renderRow("Další 4 v pořadí:", renderBallGroup(top8.slice(4, 8).map(x => x.c))) +
+                renderRow("Lídr hlasování:", `<span class="stat-val">č. ${top8[0].c} (${top8[0].hlasy}/8 hlasů)</span>`);
               break;
             }
 
             case 7: {
-              const aktivni = m.rows.filter(x => x.rezim === "ROZJETA VLNA" || x.rezim === "ZDRAVY NAVRAT").slice(0, 10);
-              bodyHtml = aktivni.length > 0
-                ? `<div class="pill-wrap">${aktivni.map(x => `<span class="pill hot">${x.c} (${x.rezim})</span>`).join("")}</div>`
-                : `<p style="color:var(--text-dim);">Aktuálně žádné číslo nesplňuje přísná kritéria rozjeté vlny.</p>`;
+              const rozjeta = m.rows.filter(x => x.rezim === "ROZJETA VLNA").slice(0, 5).map(x => x.c);
+              const zdravy = m.rows.filter(x => x.rezim === "ZDRAVY NAVRAT").slice(0, 5).map(x => x.c);
+              bodyHtml =
+                renderRow("Rozjetá vlna:", rozjeta.length ? renderBallGroup(rozjeta, "green") : `<span class="stat-val">žádné</span>`) +
+                renderRow("Zdravý návrat:", zdravy.length ? renderBallGroup(zdravy, "blue") : `<span class="stat-val">žádné</span>`) +
+                renderRow("Aktivní celkem:", `<span class="stat-val">${rozjeta.length + zdravy.length} čísel</span>`);
               break;
             }
 
             case 8: {
-              const zmrzle = m.rows.filter(x => x.rezim.includes("ZMRZLE"));
-              bodyHtml = zmrzle.length > 0
-                ? `<div class="pill-wrap">${zmrzle.map(x => `<span class="pill cold">${x.c} (gap ${x.gap})</span>`).join("")}</div>`
-                : `<p style="color:var(--text-dim);">Žádné číslo není v pásmu ZMRZLÉ (c20=0 a gap ≥ 18).</p>`;
+              const zmrzle = m.rows.filter(x => x.rezim.includes("ZMRZLE")).sort((a, b) => b.gap - a.gap);
+              const utlum = m.rows.filter(x => x.rezim.includes("UTLUM")).slice(0, 5).map(x => x.c);
+              bodyHtml =
+                renderRow("Zmrzlé (vyřadit):", zmrzle.length ? renderBallGroup(zmrzle.slice(0, 5).map(x => x.c), "red") : `<span class="stat-val">žádné</span>`) +
+                renderRow("Útlum (brzdí):", utlum.length ? renderBallGroup(utlum, "muted") : `<span class="stat-val">žádné</span>`) +
+                renderRow("Nejdelší zmrzlé:", `<span class="stat-val">${zmrzle[0] ? `č. ${zmrzle[0].c} (gap ${zmrzle[0].gap})` : "bez výskytu"}</span>`);
               break;
             }
 
             case 9: {
-              const topHaz = m.rows.slice().sort((a, b) => b.hazard - a.hazard).slice(0, 8);
-              bodyHtml = `<div class="pill-wrap">${topHaz.map(x =>
-                `<span class="pill">${x.c}: <strong>${x.hazard.toFixed(1)} %</strong> (gap ${x.gap})</span>`
-              ).join("")}</div>`;
+              const topHaz = m.rows.slice().sort((a, b) => b.hazard - a.hazard).slice(0, 5);
+              bodyHtml =
+                renderRow("TOP 5 Hazard %:", renderBallGroup(topHaz.map(x => x.c), "purple")) +
+                renderRow("1. nejvyšší zlom:", `<span class="stat-val">č. ${topHaz[0].c} (${topHaz[0].hazard.toFixed(2)} %)</span>`) +
+                renderRow("2. nejvyšší zlom:", `<span class="stat-val">č. ${topHaz[1].c} (${topHaz[1].hazard.toFixed(2)} %)</span>`);
               break;
             }
 
             case 10: {
-              const topEma = m.rows.slice().sort((a, b) => b.ema - a.ema).slice(0, 8);
-              bodyHtml = `<div class="pill-wrap">${topEma.map(x =>
-                `<span class="pill hot">${x.c}: EMA ${x.ema.toFixed(1)}% (${x.mom >= 0 ? "+" : ""}${x.mom.toFixed(1)}%)</span>`
-              ).join("")}</div>`;
+              const topEma = m.rows.slice().sort((a, b) => b.ema - a.ema).slice(0, 5);
+              const topMom = m.rows.slice().sort((a, b) => b.mom - a.mom).slice(0, 5);
+              bodyHtml =
+                renderRow("TOP 5 EMA 150:", renderBallGroup(topEma.map(x => x.c), "green")) +
+                renderRow("TOP 5 Momentum:", renderBallGroup(topMom.map(x => x.c), "blue")) +
+                renderRow("Nejsilnější tahoun:", `<span class="stat-val">č. ${topEma[0].c} (EMA ${topEma[0].ema.toFixed(1)} %)</span>`);
               break;
             }
 
             case 11: {
-              const top20 = m.rows.slice().sort((a, b) => b.c20 - a.c20).slice(0, 5);
-              const top100 = m.rows.slice().sort((a, b) => b.c100 - a.c100).slice(0, 5);
-              bodyHtml = `
-                <div class="stat-label" style="font-size:0.75rem;">Posledních 20 tahů:</div>
-                <div class="pill-wrap">${top20.map(x => `<span class="pill hot">${x.c} (${x.c20}×)</span>`).join("")}</div>
-                <div class="stat-label" style="font-size:0.75rem; margin-top:0.4rem;">Posledních 100 tahů:</div>
-                <div class="pill-wrap">${top100.map(x => `<span class="pill">${x.c} (${x.c100}×)</span>`).join("")}</div>
-              `;
+              const top20 = m.rows.slice().sort((a, b) => b.c20 - a.c20).slice(0, 5).map(x => x.c);
+              const top50 = m.rows.slice().sort((a, b) => b.c50 - a.c50).slice(0, 5).map(x => x.c);
+              const top100 = m.rows.slice().sort((a, b) => b.c100 - a.c100).slice(0, 5).map(x => x.c);
+              bodyHtml =
+                renderRow("Okno 20 tahů:", renderBallGroup(top20, "green")) +
+                renderRow("Okno 50 tahů:", renderBallGroup(top50, "blue")) +
+                renderRow("Okno 100 tahů:", renderBallGroup(top100));
               break;
             }
 
             case 12: {
-              const topGaps = m.rows.slice().sort((a, b) => b.gap - a.gap).slice(0, 8);
-              bodyHtml = `<div class="pill-wrap">${topGaps.map(x =>
-                `<span class="pill cold">${x.c}: ${x.gap} (${x.gapRatio.toFixed(1)}× avg)</span>`
-              ).join("")}</div>`;
+              const topGaps = m.rows.slice().sort((a, b) => b.gap - a.gap).slice(0, 5);
+              bodyHtml =
+                renderRow("5 nejdéle čekajících:", renderBallGroup(topGaps.map(x => x.c), "gold")) +
+                renderRow("1. nejdelší mezera:", `<span class="stat-val">č. ${topGaps[0].c} (${topGaps[0].gap} tahů · ${topGaps[0].gapRatio.toFixed(1)}×)</span>`) +
+                renderRow("2. nejdelší mezera:", `<span class="stat-val">č. ${topGaps[1].c} (${topGaps[1].gap} tahů · ${topGaps[1].gapRatio.toFixed(1)}×)</span>`);
               break;
             }
 
             case 13: {
-              const topMkv = m.rows.slice().sort((a, b) => b.mkvHits - a.mkvHits).slice(0, 8);
-              bodyHtml = `<div class="pill-wrap">${topMkv.map(x =>
-                `<span class="pill">${x.c} (${x.mkvHits} přechodů)</span>`
-              ).join("")}</div>`;
+              const topMkv = m.rows.slice().sort((a, b) => b.mkvHits - a.mkvHits).slice(0, 5);
+              bodyHtml =
+                renderRow("TOP 5 návazností:", renderBallGroup(topMkv.map(x => x.c), "blue")) +
+                renderRow("Nejsilnější přechod:", `<span class="stat-val">č. ${topMkv[0].c} (${topMkv[0].mkvHits}×)</span>`) +
+                renderRow("Druhý přechod:", `<span class="stat-val">č. ${topMkv[1].c} (${topMkv[1].mkvHits}×)</span>`);
               break;
             }
 
-            case 14:
-              bodyHtml = `<div class="pill-wrap">${m.topPairs.map(([p, cnt]) =>
-                `<span class="pill">${p} (${cnt}×)</span>`
-              ).join("")}</div>`;
+            case 14: {
+              const p1 = m.topPairs[0][0].split("–").map(Number);
+              const p2 = m.topPairs[1][0].split("–").map(Number);
+              const p3 = m.topPairs[2][0].split("–").map(Number);
+              bodyHtml =
+                renderRow(`1. pár (${m.topPairs[0][1]}×):`, renderBallGroup(p1, "purple")) +
+                renderRow(`2. pár (${m.topPairs[1][1]}×):`, renderBallGroup(p2, "purple")) +
+                renderRow(`3. pár (${m.topPairs[2][1]}×):`, renderBallGroup(p3));
               break;
+            }
 
             case 15: {
-              const topAll = m.rows.slice().sort((a, b) => b.cAll - a.cAll).slice(0, 10);
-              bodyHtml = `<div class="pill-wrap">${topAll.map(x =>
-                `<span class="pill hot">${x.c} (${x.cAll}×)</span>`
-              ).join("")}</div>`;
+              const topAll = m.rows.slice().sort((a, b) => b.cAll - a.cAll);
+              const botAll = topAll.slice(-5).reverse().map(x => x.c);
+              bodyHtml =
+                renderRow("TOP 5 nejčastějších:", renderBallGroup(topAll.slice(0, 5).map(x => x.c), "green")) +
+                renderRow("5 nejméně tažených:", renderBallGroup(botAll, "muted")) +
+                renderRow("Rekordman řetězce:", `<span class="stat-val">č. ${topAll[0].c} (${topAll[0].cAll}×)</span>`);
               break;
             }
 
             case 16:
-              bodyHtml = `
-                <div class="stat-row"><span class="stat-label">Průměrný součet šestice:</span><span class="stat-val">${m.avgSum}</span></div>
-                <div class="stat-row"><span class="stat-label">Průměrné opakování čísel:</span><span class="stat-val">${m.avgRepeat} / tah</span></div>
-              `;
+              bodyHtml =
+                renderRow("Průměrný součet:", `<span class="stat-val">${m.avgSum} <span class="stat-sub">(min ${m.minSum} / max ${m.maxSum})</span></span>`) +
+                renderRow("Součet posledního tahu:", `<span class="stat-val">${m.lastSum}</span>`) +
+                renderRow("Opakování z minula:", `<span class="stat-val">${m.avgRepeat} čísla / tah</span>`);
               break;
 
             case 17:
-              bodyHtml = `
-                <div class="stat-row"><span class="stat-label">Sudá / Lichá:</span><span class="stat-val">${m.evenPct} % / ${(100 - m.evenPct).toFixed(1)} %</span></div>
-                <div class="stat-row"><span class="stat-label">Nízká (1–24) / Vysoká (25–49):</span><span class="stat-val">${m.lowPct} % / ${(100 - m.lowPct).toFixed(1)} %</span></div>
-              `;
+              bodyHtml =
+                renderRow("Sudá / Lichá:", `<span class="stat-val">${m.evenPct} % / ${(100 - m.evenPct).toFixed(1)} %</span>`) +
+                renderRow("Nízká (1–24) / Vysoká:", `<span class="stat-val">${m.lowPct} % / ${(100 - m.lowPct).toFixed(1)} %</span>`) +
+                renderRow("Poslední tah (S / L):", `<span class="stat-val">${m.poslCisla.filter(n => n % 2 === 0).length} sudých / ${m.poslCisla.filter(n => n % 2 !== 0).length} lichých</span>`);
               break;
 
             case 18: {
@@ -933,10 +954,10 @@
                 ? cloud.statistiky.chi2_p
                 : `${chi2Stat.toFixed(2)} (df=48)`;
               const bodZlomu = (cloud && cloud.bod_zlomu) ? cloud.bod_zlomu : "Stabilní distribuce";
-              bodyHtml = `
-                <div class="stat-row"><span class="stat-label">Chi² test rovnoměrnosti:</span><span class="stat-val">${chi2Display}</span></div>
-                <div class="stat-row"><span class="stat-label">Stav časové řady:</span><span class="stat-val">${bodZlomu}</span></div>
-              `;
+              bodyHtml =
+                renderRow("Chi² test rovnoměrnosti:", `<span class="stat-val">${chi2Display}</span>`) +
+                renderRow("Stav časové řady:", `<span class="stat-val">${bodZlomu}</span>`) +
+                renderRow("Očekávaný průměr:", `<span class="stat-val">${expected.toFixed(1)}× na číslo</span>`);
               break;
             }
 
@@ -998,10 +1019,8 @@
           <article class="card ${card.spanFull ? "span-full" : ""}" data-card-id="${card.id}">
             <div>
               <div class="card-top">
-                <div>
-                  <span class="card-kicker">Karta #${card.id} · ${card.tag}</span>
-                  <h2 class="card-title">${card.title}</h2>
-                </div>
+                <span class="card-kicker">Karta #${card.id} · ${card.tag}</span>
+                <h2 class="card-title">${card.title}</h2>
               </div>
               <div class="card-body">${bodyHtml}</div>
             </div>
