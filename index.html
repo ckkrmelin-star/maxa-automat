@@ -1028,7 +1028,10 @@
           `Režim: <strong>${m.nazev}</strong> (${m.pocet.toLocaleString("cs-CZ")} tahů) · Zdrojový tah: <strong>${m.poslDatum}</strong>`;
       }
 
-      grid.innerHTML = CARDS_CONFIG.map(card => {
+            grid.innerHTML = CARDS_CONFIG
+        .filter(card => ![18, 19].includes(card.id))
+        .map(card => {
+
         let bodyHtml = renderRow("Stav dat:", `<span class="stat-val">Načítám...</span>`);
 
         if (m) {
