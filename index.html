@@ -971,14 +971,16 @@
               break;
             }
 
-            case 20: {
-              if (pk && Array.isArray(pk.pozicni_maxima) && pk.pozicni_maxima.length >= 6) {
-                const topPoz = pk.pozicni_maxima.map(p => p.top[0].cislo);
-                const druhaPoz = pk.pozicni_maxima.map(p => p.top[1].cislo);
+                       case 20: {
+              if (pk && Array.isArray(pk.pozicni_top) && pk.pozicni_top.length >= 6) {
+                const topPoz = pk.pozicni_top.map(p => p.top[0].cislo);
+                const druhaPoz = pk.pozicni_top.map(p => p.top[1].cislo);
+                const p1 = pk.pozicni_top[0].top[0];
+                const p6 = pk.pozicni_top[5].top[0];
                 bodyHtml =
                   renderRow("1. volba (pozice 1–6):", renderBallGroup(topPoz, "gold")) +
                   renderRow("2. volba (pozice 1–6):", renderBallGroup(druhaPoz, "blue")) +
-                  renderRow("Pozice 1 / Pozice 6:", `<span class="stat-val">č. ${topPoz[0]} (${pk.pozicni_maxima[0].top[0].pocet}×) / č. ${topPoz[5]} (${pk.pozicni_maxima[5].top[0].pocet}×)</span>`);
+                  renderRow("Pozice 1 / Pozice 6:", `<span class="stat-val">č. ${p1.cislo} (${p1.podil_pct} %) / č. ${p6.cislo} (${p6.podil_pct} %)</span>`);
               } else {
                 bodyHtml = renderRow("Cloud data:", `<span class="stat-val">Čeká na další běh vypocet.py</span>`);
               }
@@ -986,14 +988,14 @@
             }
 
             case 21: {
-              if (pk && Array.isArray(pk.prechody_posledni_tah) && pk.prechody_posledni_tah.length > 0) {
-                const topPrech = pk.prechody_posledni_tah.slice(0, 5).map(x => x.cislo);
-                const p1 = pk.prechody_posledni_tah[0];
-                const p2 = pk.prechody_posledni_tah[1];
+              if (pk && Array.isArray(pk.doporucene_prechody) && pk.doporucene_prechody.length > 0) {
+                const topPrech = pk.doporucene_prechody.slice(0, 5).map(x => x.cislo);
+                const s1 = (pk.sousedni_prechody || [])[0];
+                const s2 = (pk.sousedni_prechody || [])[1];
                 bodyHtml =
-                  renderRow("TOP 5 následníků:", renderBallGroup(topPrech, "green")) +
-                  renderRow("1. přechod:", `<span class="stat-val">č. ${p1.cislo} (${p1.pocet}×)</span>`) +
-                  renderRow("2. přechod:", p2 ? `<span class="stat-val">č. ${p2.cislo} (${p2.pocet}×)</span>` : `<span class="stat-val">—</span>`);
+                  renderRow("TOP 5 následníků (Z-skóre):", renderBallGroup(topPrech, "green")) +
+                  renderRow("Nejsilnější vazba:", s1 ? `<span class="stat-val">${s1.zdroj} → ${s1.cil} (Z = ${s1.z}, ${s1.pozorovano}×)</span>` : `<span class="stat-val">—</span>`) +
+                  renderRow("2. nejsilnější vazba:", s2 ? `<span class="stat-val">${s2.zdroj} → ${s2.cil} (Z = ${s2.z}, ${s2.pozorovano}×)</span>` : `<span class="stat-val">—</span>`);
               } else {
                 bodyHtml = renderRow("Cloud data:", `<span class="stat-val">Čeká na další běh vypocet.py</span>`);
               }
@@ -1001,14 +1003,14 @@
             }
 
             case 22: {
-              if (pk && pk.kombi_skupiny) {
-                const t1 = (pk.kombi_skupiny.trojice || [])[0];
-                const t2 = (pk.kombi_skupiny.trojice || [])[1];
-                const d1 = (pk.kombi_skupiny.dvojice || [])[0];
+              if (pk && Array.isArray(pk.kombi_trojice) && pk.kombi_trojice.length > 0) {
+                const t1 = pk.kombi_trojice[0];
+                const t2 = pk.kombi_trojice[1];
+                const d1 = (pk.kombi_dvojice || [])[0];
                 bodyHtml =
-                  renderRow(`1. trojice (${t1 ? t1.pocet + "×" : "—"}):`, t1 ? renderBallGroup(t1.cisla, "purple") : `<span class="stat-val">—</span>`) +
-                  renderRow(`2. trojice (${t2 ? t2.pocet + "×" : "—"}):`, t2 ? renderBallGroup(t2.cisla, "blue") : `<span class="stat-val">—</span>`) +
-                  renderRow(`TOP dvojice (${d1 ? d1.pocet + "×" : "—"}):`, d1 ? renderBallGroup(d1.cisla, "gold") : `<span class="stat-val">—</span>`);
+                  renderRow(`1. trojice (${t1.pomer}× · ${t1.pozorovano}×):`, renderBallGroup(t1.cisla, "purple")) +
+                  renderRow(`2. trojice (${t2 ? t2.pomer + "× · " + t2.pozorovano + "×" : "—"}):`, t2 ? renderBallGroup(t2.cisla, "blue") : `<span class="stat-val">—</span>`) +
+                  renderRow(`TOP dvojice (${d1 ? d1.pomer + "× · " + d1.pozorovano + "×" : "—"}):`, d1 ? renderBallGroup(d1.cisla, "gold") : `<span class="stat-val">—</span>`);
               } else {
                 bodyHtml = renderRow("Cloud data:", `<span class="stat-val">Čeká na další běh vypocet.py</span>`);
               }
