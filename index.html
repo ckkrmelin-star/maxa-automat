@@ -406,6 +406,27 @@
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
     }
+    .copy-btn {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .copy-btn.copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052e16;
+    }
 
   </style>
 </head>
@@ -1111,6 +1132,31 @@
         s1: coldTop3.slice(2, 3)
       };
     }
+    window.copyCardNumbers = function(btn) {
+      const card = btn.closest(".card");
+      if (!card) return;
+      const title = card.querySelector(".card-title")?.textContent?.trim() || "Maxa tip";
+      const rows = Array.from(card.querySelectorAll(".stat-row"))
+        .map(row => {
+          const label = row.querySelector(".stat-label")?.textContent?.trim() || "";
+          const balls = Array.from(row.querySelectorAll(".ball")).map(b => b.textContent.trim().padStart(2, "0"));
+          return balls.length ? `${label} ${balls.join(" · ")}` : null;
+        })
+        .filter(Boolean);
+
+      const textToCopy = rows.length ? `${title}\n${rows.join("\n")}` : title;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          const orig = btn.textContent;
+          btn.textContent = "✓ Zkopírováno";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove("copied");
+          }, 1600);
+        });
+      }
+    };
 
     function renderCards() {
       const grid = document.getElementById("cardsGrid");
@@ -1496,12 +1542,15 @@
             }
           }
         }
-
+        const showCopy = ![16, 19].includes(card.id);
         return `
           <article class="card ${card.spanFull ? "span-full" : ""}" data-card-id="${card.id}">
             <div>
               <div class="card-top">
-                <span class="card-kicker">Karta #${card.id} · ${card.tag}</span>
+                ${showCopy
+                  ? `<button type="button" class="copy-btn" onclick="copyCardNumbers(this)">📋 Kopírovat tip</button>`
+                  : `<span class="card-kicker">Karta #${card.id} · ${card.tag}</span>`
+                }
                 <h2 class="card-title">${card.title}</h2>
               </div>
               <div class="card-body">${bodyHtml}</div>
@@ -1514,6 +1563,7 @@
         `;
       }).join("");
     }
+
 
     function getSortedMatrixRows(rows) {
       const copy = rows.slice();
