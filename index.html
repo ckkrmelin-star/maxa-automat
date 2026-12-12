@@ -422,12 +422,14 @@
         "Accept": "application/json"
       };
       try {
-        const url = `${cleanBase}/rest/v1/predikce?select=*&_cb=${Date.now()}`;
+        const url = `${cleanBase}/rest/v1/predikce?select=*&order=id.desc&limit=1&_cb=${Date.now()}`;
+
         const res = await fetch(url, { method: "GET", cache: "no-store", headers });
         if (!res.ok) return null;
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {
-          const latestRow = rows[rows.length - 1];
+          const latestRow = rows[0];
+
           return latestRow.data || latestRow;
         }
       } catch (_) {
