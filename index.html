@@ -1911,7 +1911,7 @@
       }
     }
 
-      window.startStripeSubscription = async function(plan = "monthly") {
+    window.startStripeSubscription = async function(plan = "monthly") {
       if (!currentUser || !userAccessToken) {
         document.getElementById("authModal").classList.add("open");
         document.getElementById("authModalMsg").textContent = "Nejprve se prosím přihlaste e-mailem, ke kterému se předplatné přiřadí.";
@@ -1935,11 +1935,9 @@
     };
 
     document.getElementById("btnAuthModal").addEventListener("click", () => {
-
-
-    document.getElementById("btnAuthModal").addEventListener("click", () => {
       document.getElementById("authModal").classList.add("open");
     });
+
 
     document.getElementById("btnCloseAuth").addEventListener("click", () => {
       document.getElementById("authModal").classList.remove("open");
