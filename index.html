@@ -717,8 +717,97 @@
       const topPairs = Array.from(pairMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
       const fallbackDesitka = byCombo.slice(0, 10).map(x => x.c).sort((a, b) => a - b);
       const fallbackOsmicka = byRep.slice(0, 8).map(x => x.c).sort((a, b) => a - b);
+      // --- Lokální výpočet pokročilých analýz pro zvolený režim (odpoledne / večer / vše) ---
+      const oknoPk = tahySub.slice(-1000);
+      const nOkno = oknoPk.length;
+      const pozCounts = Array.from({ length: 6 }, () => new Uint32Array(50));
+      const kombiDvojMap = new Map();
+      const kombiTrojMap = new Map();
+
+      for (const t of oknoPk) {
+        const nums = t.numbers;
+        for (let p = 0; p < 6; p++) {
+          pozCounts[p][nums[p]]++;
+        }
+        for (let i = 0; i < 6; i++) {
+          for (let j = i + 1; j < 6; j++) {
+            const dk = `${nums[i]},${nums[j]}`;
+            kombiDvojMap.set(dk, (kombiDvojMap.get(dk) || 0) + 1);
+            for (let k = j + 1; k < 6; k++) {
+              const tk = `${nums[i]},${nums[j]},${nums[k]}`;
+              kombiTrojMap.set(tk, (kombiTrojMap.get(tk) || 0) + 1);
+            }
+          }
+        }
+      }
+
+      const pozicni_top = pozCounts.map((arr, idx) => {
+        const list = [];
+        for (let c = 1; c <= 49; c++) {
+          if (arr[c] > 0) {
+            list.push({ cislo: c, pocet: arr[c], podil_pct: +((arr[c] / Math.max(1, nOkno)) * 100).toFixed(1) });
+          }
+        }
+        list.sort((a, b) => b.pocet - a.pocet || a.cislo - b.cislo);
+        return { pozice: idx + 1, top: list.slice(0, 3) };
+      });
+
+      const expDvoj = nOkno * (6 * 5) / (49 * 48);
+      const kombi_dvojice = Array.from(kombiDvojMap.entries())
+        .map(([k, cnt]) => ({
+          cisla: k.split(",").map(Number),
+          pozorovano: cnt,
+          ocekavano: +expDvoj.toFixed(1),
+          pomer: +(cnt / Math.max(0.1, expDvoj)).toFixed(2)
+        }))
+        .sort((a, b) => b.pozorovano - a.pozorovano)
+        .slice(0, 5);
+
+      const expTroj = nOkno * (6 * 5 * 4) / (49 * 48 * 47);
+      const kombi_trojice = Array.from(kombiTrojMap.entries())
+        .map(([k, cnt]) => ({
+          cisla: k.split(",").map(Number),
+          pozorovano: cnt,
+          ocekavano: +expTroj.toFixed(1),
+          pomer: +(cnt / Math.max(0.1, expTroj)).toFixed(2)
+        }))
+        .sort((a, b) => b.pozorovano - a.pozorovano)
+        .slice(0, 5);
+
+      const sousedni_prechody = [];
+      const zSoucet = new Float64Array(50);
+      const pPrechod = 6.0 / 49.0;
+      for (const a of poslCisla) {
+        let rowSum = 0;
+        for (let b = 1; b <= 49; b++) rowSum += prechody[a][b];
+        const nTrials = rowSum / 6.0;
+        if (nTrials > 10) {
+          const exp = nTrials * pPrechod;
+          const sd = Math.sqrt(nTrials * pPrechod * (1 - pPrechod));
+          let bestB = 1, bestZ = -999, bestObs = 0;
+          for (let b = 1; b <= 49; b++) {
+            const obs = prechody[a][b];
+            const z = (obs - exp) / Math.max(0.01, sd);
+            if (z > 0) zSoucet[b] += z;
+            if (z > bestZ) { bestZ = z; bestB = b; bestObs = obs; }
+          }
+          sousedni_prechody.push({
+            zdroj: a, cil: bestB, z: +bestZ.toFixed(2),
+            pozorovano: bestObs, ocekavano: +exp.toFixed(1)
+          });
+        }
+      }
+      const doporucene_prechody = [];
+      for (let b = 1; b <= 49; b++) {
+        if (zSoucet[b] > 0) doporucene_prechody.push({ cislo: b, skore_z: +zSoucet[b].toFixed(2) });
+      }
+      doporucene_prechody.sort((a, b) => b.skore_z - a.skore_z);
+
+      const localPokrocile = { pozicni_top, kombi_dvojice, kombi_trojice, sousedni_prechody, doporucene_prechody };
 
       return {
+        localPokrocile,
+
         nazev, pocet: nTot, poslDatum, poslCisla,
         vlnaTroj, vlnaDvoj, vlnaSola,
         repTroj, repDvoj, repSola,
@@ -778,7 +867,10 @@
       const grid = document.getElementById("cardsGrid");
       const m = regimeModels ? regimeModels[currentRegime] : null;
       const cloud = latestCloudPayload;
-      const pk = cloud && cloud.pokrocile_analyzy ? cloud.pokrocile_analyzy : null;
+      const pk = (currentRegime === "all" && cloud && cloud.pokrocile_analyzy)
+        ? cloud.pokrocile_analyzy
+        : (m ? m.localPokrocile : null);
+
 
       if (m) {
         document.getElementById("regimeMeta").innerHTML =
