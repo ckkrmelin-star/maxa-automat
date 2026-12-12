@@ -12110,7 +12110,9 @@ else:
                 'historie_10': [{'datum': valid_dates[-i], 'cas': valid_times[-i], 'cisla': valid_draws[-i]} for i in range(1, min(11, len(valid_draws) + 1))]
             }
         }
-        sb.table('predikce').insert({'data': payload}).execute()
+                sb.table('predikce').insert({'data': payload}).execute()
+        print('[CLOUD] USPECH! Rozsirena data v2.1 (vč. pokročilých analýz) odeslana do Supabase!')
+
         public_payload = {
             'cas_vypoctu': payload['cas_vypoctu'],
             'celkem_tahu': total_draws,
@@ -12119,5 +12121,3 @@ else:
             'nejmene_tazene': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-5:][::-1]]
         }
         sb.table('public_stats').insert({'data': public_payload}).execute()
-
-        print('[CLOUD] USPECH! Rozsirena data v2.1 (vč. pokročilých analýz) odeslana do Supabase!')
