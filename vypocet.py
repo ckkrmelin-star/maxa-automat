@@ -12111,7 +12111,7 @@ else:
             }
         }
         sb.table('predikce').insert({'data': payload}).execute()
-                public_payload = {
+        public_payload = {
             'cas_vypoctu': payload['cas_vypoctu'],
             'celkem_tahu': total_draws,
             'historie_2': payload['statistiky']['historie_10'][:2],
