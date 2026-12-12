@@ -1397,7 +1397,13 @@
               ortogonálnímu rozpisu Kombi Plus (9 unikátních čísel), rozboru posledního tahu s BH korekcí i přepínání Odpoledne / Večer.
             </p>
             <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
-              <button type="button" onclick="startGoPaySubscription()">Aktivovat předplatné (GoPay)</button>
+                         <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap; margin-bottom:0.75rem;">
+              <button type="button" onclick="startStripeSubscription('monthly')">Měsíční předplatné</button>
+              <button type="button" onclick="startStripeSubscription('quarterly')">Čtvrtletní předplatné</button>
+              <button type="button" onclick="startStripeSubscription('yearly')">Roční předplatné</button>
+            </div>
+            ${!currentUser ? `<div><button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button></div>` : ""}
+
               ${!currentUser ? `<button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button>` : ""}
             </div>
           </div>
@@ -1905,14 +1911,31 @@
       }
     }
 
-    window.startGoPaySubscription = async function() {
-      if (!currentUser) {
+      window.startStripeSubscription = async function(plan = "monthly") {
+      if (!currentUser || !userAccessToken) {
         document.getElementById("authModal").classList.add("open");
         document.getElementById("authModalMsg").textContent = "Nejprve se prosím přihlaste e-mailem, ke kterému se předplatné přiřadí.";
         return;
       }
-      alert("Napojení na platební bránu GoPay připravíme v dalším kroku.");
+      try {
+        const res = await fetch(`${DATA_ENDPOINTS.supaUrl}/functions/v1/create-stripe-checkout`, {
+          method: "POST",
+          headers: getAuthHeaders(userAccessToken),
+          body: JSON.stringify({ plan })
+        });
+        const data = await res.json();
+        if (res.ok && data.url) {
+          window.location.href = data.url;
+        } else {
+          alert("Chyba platební brány: " + (data.error || "zkuste to prosím znovu"));
+        }
+      } catch (_) {
+        alert("Chyba spojení s platební bránou.");
+      }
     };
+
+    document.getElementById("btnAuthModal").addEventListener("click", () => {
+
 
     document.getElementById("btnAuthModal").addEventListener("click", () => {
       document.getElementById("authModal").classList.add("open");
