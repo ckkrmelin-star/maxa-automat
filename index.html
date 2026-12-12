@@ -672,21 +672,28 @@
       const byVlna = vysledky.slice().sort((a, b) => b.skore - a.skore);
       byVlna.forEach((item, idx) => { item.rankVlna = idx + 1; });
 
-      const aktivniVlna = byVlna.filter(x => !x.rezim.includes("ZMRZLE"));
+        const aktivniVlna = byVlna.filter(x => !x.rezim.includes("ZMRZLE"));
       const vlnaSola = aktivniVlna.slice(0, 4).map(x => x.c);
       const vlnaTroj = aktivniVlna.slice(0, 3).map(x => x.c).sort((a, b) => a - b);
-      const vlnaDvoj = aktivniVlna.slice(4, 6).map(x => x.c).sort((a, b) => a - b);
+      const vlnaTroj2 = aktivniVlna.slice(3, 6).map(x => x.c).sort((a, b) => a - b);
+      const vlnaDvoj = aktivniVlna.slice(0, 2).map(x => x.c).sort((a, b) => a - b);
+      const vlnaDvoj2 = aktivniVlna.slice(2, 4).map(x => x.c).sort((a, b) => a - b);
 
       const repSola = byRep.slice(0, 4).map(x => x.c);
       const repTroj = byRep.slice(0, 3).map(x => x.c).sort((a, b) => a - b);
-      const repDvoj = byRep.slice(3, 5).map(x => x.c).sort((a, b) => a - b);
+      const repTroj2 = byRep.slice(3, 6).map(x => x.c).sort((a, b) => a - b);
+      const repDvoj = byRep.slice(0, 2).map(x => x.c).sort((a, b) => a - b);
+      const repDvoj2 = byRep.slice(2, 4).map(x => x.c).sort((a, b) => a - b);
 
       const byCombo = aktivniVlna.slice().sort((a, b) =>
         (b.skore + b.repScore * 0.65 + b.hlasy * 2.2) - (a.skore + a.repScore * 0.65 + a.hlasy * 2.2)
       );
       const comboSola = byCombo.slice(0, 4).map(x => x.c);
       const comboTroj = byCombo.slice(0, 3).map(x => x.c).sort((a, b) => a - b);
-      const comboDvoj = byCombo.slice(4, 6).map(x => x.c).sort((a, b) => a - b);
+      const comboTroj2 = byCombo.slice(3, 6).map(x => x.c).sort((a, b) => a - b);
+      const comboDvoj = byCombo.slice(0, 2).map(x => x.c).sort((a, b) => a - b);
+      const comboDvoj2 = byCombo.slice(2, 4).map(x => x.c).sort((a, b) => a - b);
+
 
       const top10Vlna = new Set(byVlna.slice(0, 10).map(x => x.c));
       const shodaTop10 = byRep.slice(0, 10).map(x => x.c).filter(c => top10Vlna.has(c)).sort((a, b) => a - b);
@@ -1094,20 +1101,23 @@
               break;
             }
 
-            case 22: {
+                 case 22: {
               if (pk && Array.isArray(pk.kombi_trojice) && pk.kombi_trojice.length > 0) {
                 const t1 = pk.kombi_trojice[0];
                 const t2 = pk.kombi_trojice[1];
                 const d1 = (pk.kombi_dvojice || [])[0];
+                const d2 = (pk.kombi_dvojice || [])[1];
                 bodyHtml =
                   renderRow(`1. trojice (${t1.pomer}× · ${t1.pozorovano}×):`, renderBallGroup(t1.cisla, "purple")) +
                   renderRow(`2. trojice (${t2 ? t2.pomer + "× · " + t2.pozorovano + "×" : "—"}):`, t2 ? renderBallGroup(t2.cisla, "blue") : `<span class="stat-val">—</span>`) +
-                  renderRow(`TOP dvojice (${d1 ? d1.pomer + "× · " + d1.pozorovano + "×" : "—"}):`, d1 ? renderBallGroup(d1.cisla, "gold") : `<span class="stat-val">—</span>`);
+                  renderRow(`1. dvojice (${d1 ? d1.pomer + "× · " + d1.pozorovano + "×" : "—"}):`, d1 ? renderBallGroup(d1.cisla, "gold") : `<span class="stat-val">—</span>`) +
+                  renderRow(`2. dvojice (${d2 ? d2.pomer + "× · " + d2.pozorovano + "×" : "—"}):`, d2 ? renderBallGroup(d2.cisla, "green") : `<span class="stat-val">—</span>`);
               } else {
                 bodyHtml = renderRow("Cloud data:", `<span class="stat-val">Čeká na další běh vypocet.py</span>`);
               }
               break;
             }
+
 
             case 19: {
               const sortedRows = getSortedMatrixRows(m.rows);
