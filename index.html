@@ -380,7 +380,8 @@
       { id: 15, title: "Nejčastější čísla (celý řetězec)", tag: "Statistika", desc: "Top čísla s nejvyšším celkovým výskytem." },
            { id: 16, title: "Rozbor posledního tahu (Pořadí, Gap & Přechody)", tag: "Hloubkový rozbor", spanFull: true, desc: "Pořadí v historii, gap před tahem, nejsilnější přímý přechod i přechod do příštího stejného času dne." },
 
-      { id: 17, title: "Poměr Sudá / Lichá & Nízká / Vysoká", tag: "Distribuce", desc: "Rovnováha sudých/lichých a dolní/horní poloviny (1–24 vs 25–49)." },
+            { id: 17, title: "Ortogonální rozpis Maxa Kombi Plus (9 unikátních čísel)", tag: "Ortogonální tiket", desc: "3 nezávislé pilíře bez duplicit (EMA 150 + Markov + COLD mezery) zvlášť pro odpoledne i večer." },
+
       { id: 18, title: "Bod zlomu & Chi² test rovnoměrnosti", tag: "Testy", desc: "Statistické testy rovnoměrnosti napříč historií tahů." },
       { id: 20, title: "Pokročilé: Poziční maxima (1.–6. pozice)", tag: "Pokročilé AI", desc: "Nejčastější čísla na konkrétních pozicích seřazené šestice." },
       { id: 21, title: "Pokročilé: Následné přechody po posledním tahu", tag: "Pokročilé AI", desc: "Nejsilnější přímí následníci tažených čísel z posledního slosování." },
@@ -976,6 +977,42 @@
     function renderRow(label, contentHtml) {
       return `<div class="stat-row"><span class="stat-label">${label}</span>${contentHtml}</div>`;
     }
+    function buildOrthogonalSplit(model) {
+      if (!model || !Array.isArray(model.rows)) return null;
+      const used = new Set();
+
+      // 1. Pilíř T1 (EMA 150 – top 3)
+      const t1 = model.rows
+        .slice()
+        .sort((a, b) => b.ema - a.ema || b.skore - a.skore)
+        .slice(0, 3)
+        .map(x => x.c);
+      t1.forEach(c => used.add(c));
+
+      // 2. Pilíř T2 (Markov přechody po zdrojovém tahu – top 3 bez duplicit)
+      const t2 = model.rows
+        .filter(x => !used.has(x.c))
+        .sort((a, b) => b.mkvHits - a.mkvHits || b.repScore - a.repScore)
+        .slice(0, 3)
+        .map(x => x.c);
+      t2.forEach(c => used.add(c));
+
+      // 3. Pilíř D1 + S1 (COLD mezery – top 3 nejdelší mezery bez duplicit)
+      const coldTop3 = model.rows
+        .filter(x => !used.has(x.c))
+        .sort((a, b) => b.gap - a.gap || b.hazard - a.hazard)
+        .slice(0, 3)
+        .map(x => x.c);
+
+      return {
+        zdrojDatum: model.poslDatum,
+        zdrojCisla: model.poslCisla,
+        t1: t1.slice().sort((a, b) => a - b),
+        t2: t2.slice().sort((a, b) => a - b),
+        d1: coldTop3.slice(0, 2).sort((a, b) => a - b),
+        s1: coldTop3.slice(2, 3)
+      };
+    }
 
     function renderCards() {
       const grid = document.getElementById("cardsGrid");
@@ -1213,12 +1250,30 @@
             }
 
 
-            case 17:
+                       case 17: {
+              const ortoOdp = buildOrthogonalSplit(regimeModels?.odp);
+              const ortoVec = buildOrthogonalSplit(regimeModels?.vec);
+              const renderOrtoBlock = (label, o) => {
+                if (!o) return renderRow(label, `<span class="stat-val">—</span>`);
+                const zdrojTxt = o.zdrojCisla.map(n => String(n).padStart(2, "0")).join(" · ");
+                return `
+                  <div style="padding:0.45rem 0; border-bottom:1px dashed rgba(51,65,85,0.55);">
+                    <div style="font-size:0.78rem; font-weight:700; color:var(--accent); margin-bottom:0.35rem;">
+                      ${label} <span style="color:var(--text-dim); font-weight:500;">(zdroj: ${zdrojTxt})</span>
+                    </div>
+                    ${renderRow("T1 (EMA 150):", renderBallGroup(o.t1, "green"))}
+                    ${renderRow("T2 (Markov):", renderBallGroup(o.t2, "blue"))}
+                    ${renderRow("D1 (COLD mezery):", renderBallGroup(o.d1, "gold"))}
+                    ${renderRow("S1 (COLD pojistka):", renderBallGroup(o.s1, "purple"))}
+                  </div>
+                `;
+              };
               bodyHtml =
-                renderRow("Sudá / Lichá:", `<span class="stat-val">${m.evenPct} % / ${(100 - m.evenPct).toFixed(1)} %</span>`) +
-                renderRow("Nízká (1–24) / Vysoká:", `<span class="stat-val">${m.lowPct} % / ${(100 - m.lowPct).toFixed(1)} %</span>`) +
-                renderRow("Poslední tah (S / L):", `<span class="stat-val">${m.poslCisla.filter(n => n % 2 === 0).length} sudých / ${m.poslCisla.filter(n => n % 2 !== 0).length} lichých</span>`);
+                renderOrtoBlock("A) Příští ODPOLEDNÍ tah", ortoOdp) +
+                renderOrtoBlock("B) Příští VEČERNÍ tah", ortoVec);
               break;
+            }
+
 
             case 18: {
               const expected = (m.pocet * 6) / 49;
