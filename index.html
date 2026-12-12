@@ -1110,7 +1110,7 @@
       }
 
             grid.innerHTML = CARDS_CONFIG
-        .filter(card => ![18, 19].includes(card.id))
+        .filter(card => ![18, 19, 20].includes(card.id))
         .map(card => {
 
         let bodyHtml = renderRow("Stav dat:", `<span class="stat-val">Načítám...</span>`);
