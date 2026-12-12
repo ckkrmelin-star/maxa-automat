@@ -1398,14 +1398,11 @@
             </p>
             <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
                          <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap; margin-bottom:0.75rem;">
-              <button type="button" onclick="startStripeSubscription('monthly')">Měsíční předplatné</button>
-              <button type="button" onclick="startStripeSubscription('quarterly')">Čtvrtletní předplatné</button>
+              <button type="button" onclick="startStripeSubscription('monthly')">Týdenní zkušební předplatné</button>
+              <button type="button" onclick="startStripeSubscription('quarterly')">Měsíční předplatné</button>
               <button type="button" onclick="startStripeSubscription('yearly')">Roční předplatné</button>
-            </div>
+           </div>
             ${!currentUser ? `<div><button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button></div>` : ""}
-
-              ${!currentUser ? `<button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button>` : ""}
-            </div>
           </div>
         `;
         return;
