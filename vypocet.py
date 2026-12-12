@@ -12068,12 +12068,23 @@ else:
     if supa_url and supa_key:
         from supabase import create_client
         sb = create_client(supa_url, supa_key)
+
+        # --- NOVÉ: Výpočet pokročilých dat pro mobilní aplikaci ---
+        pokrocile_cloud = {}
+        try:
+            from pokrocile_analyzy_modul import spocitej_pokrocile_data_json
+            pokrocile_cloud = spocitej_pokrocile_data_json(valid_draws, valid_times, valid_dates, warmup=1000)
+        except Exception as e_pk_cloud:
+            print(f"[VAROVÁNÍ] Pokročilé cloud data se nepodařilo spočítat: {e_pk_cloud}")
+
         hlasovani_pro_mobil = [{'cislo': c, 'hlasu': h, 'body': b, 'analyzy': [a[0] for a in an]} for c, h, b, an in _agr[:52]] if '_agr' in locals() and _agr else []
         markov_top = {}
         if 'vsechny_prechody_markov' in locals() and vsechny_prechody_markov:
             for (a, b), cnt in vsechny_prechody_markov:
                 markov_top.setdefault(str(a), []).append({'cislo': b, 'pocet': cnt})
-            for k_m in markov_top: markov_top[k_m] = markov_top[k_m][:3]
+            for k_m in markov_top:
+                markov_top[k_m] = markov_top[k_m][:3]
+
         payload = {
             'cas_vypoctu': datetime.now().strftime('%d.%m.%Y %H:%M'),
             'celkem_tahu': total_draws,
@@ -12090,6 +12101,7 @@ else:
             'finalni_desitka': {'cisla': super_desitka, 'trojice': super_triplet, 'dvojice': super_pairs, 'solo': super_solo},
             'zuzeni_desitky': {str(k): v for k, v in podmnoziny_desitky.items()},
             'markov_naslednici': markov_top,
+            'pokrocile_analyzy': pokrocile_cloud,
             'statistiky': {
                 'chi2_p': round(chi2_p, 4),
                 'hot_8': [{'cisla': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:8]],
@@ -12099,4 +12111,4 @@ else:
             }
         }
         sb.table('predikce').insert({'data': payload}).execute()
-        print('[CLOUD] USPECH! Rozsirena data v2.0 odeslana do Supabase!')
+        print('[CLOUD] USPECH! Rozsirena data v2.1 (vč. pokročilých analýz) odeslana do Supabase!')
