@@ -378,7 +378,8 @@
       { id: 13, title: "Přechody mezi tahy (Markov 1. řádu)", tag: "Návaznost", desc: "Nejsilnější přechody po posledním taženém šestičíslí." },
       { id: 14, title: "Nejčastější dvojice (Souvýskyt)", tag: "Kombinace", desc: "Páry čísel, které spolu padají nejčastěji v zvoleném řetězci." },
       { id: 15, title: "Nejčastější čísla (celý řetězec)", tag: "Statistika", desc: "Top čísla s nejvyšším celkovým výskytem." },
-      { id: 16, title: "Součet tažených čísel & Opakování", tag: "Distribuce", desc: "Průměrný součet šestice a opakování z předchozího tahu." },
+           { id: 16, title: "Rozbor posledního tahu (Pořadí, Gap & Přechody)", tag: "Hloubkový rozbor", spanFull: true, desc: "Pořadí v historii, gap před tahem, nejsilnější přímý přechod i přechod do příštího stejného času dne." },
+
       { id: 17, title: "Poměr Sudá / Lichá & Nízká / Vysoká", tag: "Distribuce", desc: "Rovnováha sudých/lichých a dolní/horní poloviny (1–24 vs 25–49)." },
       { id: 18, title: "Bod zlomu & Chi² test rovnoměrnosti", tag: "Testy", desc: "Statistické testy rovnoměrnosti napříč historií tahů." },
       { id: 20, title: "Pokročilé: Poziční maxima (1.–6. pozice)", tag: "Pokročilé AI", desc: "Nejčastější čísla na konkrétních pozicích seřazené šestice." },
@@ -811,8 +812,113 @@
       doporucene_prechody.sort((a, b) => b.skore_z - a.skore_z);
 
       const localPokrocile = { pozicni_top, kombi_dvojice, kombi_trojice, sousedni_prechody, doporucene_prechody };
+      // --- Rozbor posledního tahu (frekvence, gap před tahem, přímý přechod i přechod do stejného času dne) ---
+      const rankFreqMap = {};
+      vysledky.slice().sort((a, b) => b.cAll - a.cAll || a.c - b.c).forEach((x, idx) => {
+        rankFreqMap[x.c] = idx + 1;
+      });
+
+      const prechodyAll = {};
+      const prechodySameTime = {};
+      for (let c = 1; c <= 49; c++) {
+        prechodyAll[c] = new Uint32Array(50);
+        prechodySameTime[c] = new Uint32Array(50);
+      }
+
+      for (let i = 0; i < allDraws.length - 1; i++) {
+        const cur = allDraws[i].numbers;
+        const nxt = allDraws[i + 1].numbers;
+        for (const a of cur) {
+          for (const b of nxt) prechodyAll[a][b]++;
+        }
+      }
+
+      const sameChain = allDraws.filter(t => t.isEvening === posledni.isEvening);
+      for (let i = 0; i < sameChain.length - 1; i++) {
+        const cur = sameChain[i].numbers;
+        const nxt = sameChain[i + 1].numbers;
+        for (const a of cur) {
+          for (const b of nxt) prechodySameTime[a][b]++;
+        }
+      }
+
+      const poissonOneSidedP = (obs, exp) => {
+        if (obs <= exp || exp <= 0) return 1.0;
+        let term = Math.exp(-exp);
+        let cdf = term;
+        for (let k = 1; k < obs; k++) {
+          term = (term * exp) / k;
+          cdf += term;
+          if (cdf >= 1.0) break;
+        }
+        return Math.max(0.0, Math.min(1.0, 1.0 - cdf));
+      };
+
+      const applyBH = (pVals) => {
+        const mLen = pVals.length;
+        const indexed = pVals.map((p, i) => ({ p, i })).sort((a, b) => a.p - b.p);
+        const qVals = new Array(mLen).fill(1.0);
+        let prev = 1.0;
+        for (let rank = mLen; rank >= 1; rank--) {
+          const idx = indexed[rank - 1].i;
+          const rawQ = (indexed[rank - 1].p * mLen) / rank;
+          prev = Math.min(prev, rawQ, 1.0);
+          qVals[idx] = prev;
+        }
+        return qVals;
+      };
+
+      const rozborPoslednihoTahu = poslCisla.map(c => {
+        const gh = gapyHist[c];
+        const gapPred = gh.length > 0 ? gh[gh.length - 1] : (nTot - 1);
+        const totalHit = vysledky.find(x => x.c === c)?.cAll || 0;
+
+        let sumAll = 0;
+        for (let b = 1; b <= 49; b++) sumAll += prechodyAll[c][b];
+        const expAll = (sumAll / 6.0) * (6.0 / 49.0);
+        let bestB1 = 1, bestObs1 = -1;
+        for (let b = 1; b <= 49; b++) {
+          if (prechodyAll[c][b] > bestObs1) { bestObs1 = prechodyAll[c][b]; bestB1 = b; }
+        }
+        const p1 = poissonOneSidedP(bestObs1, expAll);
+
+        let sumSame = 0;
+        for (let b = 1; b <= 49; b++) sumSame += prechodySameTime[c][b];
+        const expSame = (sumSame / 6.0) * (6.0 / 49.0);
+        let bestB2 = 1, bestObs2 = -1;
+        for (let b = 1; b <= 49; b++) {
+          if (prechodySameTime[c][b] > bestObs2) { bestObs2 = prechodySameTime[c][b]; bestB2 = b; }
+        }
+        const p2 = poissonOneSidedP(bestObs2, expSame);
+
+        return {
+          cislo: c,
+          poradi: rankFreqMap[c] || 49,
+          celkem: totalHit,
+          gapPred,
+          cilAll: bestB1,
+          obsAll: bestObs1,
+          expAll: +expAll.toFixed(1),
+          pAll: p1,
+          bhAll: 1.0,
+          cilSame: bestB2,
+          obsSame: bestObs2,
+          expSame: +expSame.toFixed(1),
+          pSame: p2,
+          bhSame: 1.0
+        };
+      });
+
+      const bh1 = applyBH(rozborPoslednihoTahu.map(r => r.pAll));
+      const bh2 = applyBH(rozborPoslednihoTahu.map(r => r.pSame));
+      rozborPoslednihoTahu.forEach((r, idx) => {
+        r.bhAll = bh1[idx];
+        r.bhSame = bh2[idx];
+      });
 
       return {
+        rozborPoslednihoTahu,
+
         localPokrocile,
 
         nazev, pocet: nTot, poslDatum, poslCisla,
@@ -1046,12 +1152,66 @@
               break;
             }
 
-            case 16:
-              bodyHtml =
-                renderRow("Průměrný součet:", `<span class="stat-val">${m.avgSum} <span class="stat-sub">(min ${m.minSum} / max ${m.maxSum})</span></span>`) +
-                renderRow("Součet posledního tahu:", `<span class="stat-val">${m.lastSum}</span>`) +
-                renderRow("Opakování z minula:", `<span class="stat-val">${m.avgRepeat} čísla / tah</span>`);
+                        case 16: {
+              const rowsR = m.rozborPoslednihoTahu || [];
+              const sigAll = rowsR.filter(r => r.bhAll < 0.05).length;
+              const sigSame = rowsR.filter(r => r.bhSame < 0.05).length;
+              const typTahu = m.poslDatum.includes("večer") ? "večerního" : "odpoledního";
+              bodyHtml = `
+                <div style="margin-bottom:0.65rem; font-size:0.82rem; color:var(--text-dim); display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem;">
+                  <span>Rozbor posledního ${typTahu} tahu: <strong style="color:var(--text);">${m.poslCisla.map(n => String(n).padStart(2, "0")).join(", ")}</strong></span>
+                  <span>Významné (BH &lt; 0.05): <strong style="color:var(--green);">${sigAll} z 6</strong> (přímé) · <strong style="color:var(--accent);">${sigSame} z 6</strong> (stejný čas dne)</span>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Číslo</th>
+                        <th>Pořadí frekvence</th>
+                        <th>Celkem padlo</th>
+                        <th>Gap před tahem</th>
+                        <th>Nejsilnější přechod</th>
+                        <th>Pozorováno</th>
+                        <th>Očekáváno</th>
+                        <th>p</th>
+                        <th>p (BH)</th>
+                        <th>Stav</th>
+                        <th>Přechod (stejný čas)</th>
+                        <th>Pozorováno</th>
+                        <th>p (BH)</th>
+                        <th>Stav</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${rowsR.map(r => {
+                        const vyrazne1 = r.bhAll < 0.05;
+                        const vyrazne2 = r.bhSame < 0.05;
+                        return `
+                          <tr>
+                            <td><strong>${String(r.cislo).padStart(2, "0")}</strong></td>
+                            <td>${r.poradi}/49</td>
+                            <td>${r.celkem}×</td>
+                            <td>${r.gapPred}</td>
+                            <td><strong>${String(r.cilAll).padStart(2, "0")}</strong></td>
+                            <td>${r.obsAll}</td>
+                            <td>${r.expAll.toFixed(1)}</td>
+                            <td>${r.pAll.toFixed(4)}</td>
+                            <td>${r.bhAll.toFixed(4)}</td>
+                            <td style="color:${vyrazne1 ? "#3fb950" : "var(--text-dim)"}; font-weight:${vyrazne1 ? "700" : "400"};">${vyrazne1 ? "výrazné" : "–"}</td>
+                            <td><strong>${String(r.cilSame).padStart(2, "0")}</strong></td>
+                            <td>${r.obsSame}</td>
+                            <td>${r.bhSame.toFixed(4)}</td>
+                            <td style="color:${vyrazne2 ? "#38bdf8" : "var(--text-dim)"}; font-weight:${vyrazne2 ? "700" : "400"};">${vyrazne2 ? "výrazné" : "–"}</td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              `;
               break;
+            }
+
 
             case 17:
               bodyHtml =
