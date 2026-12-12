@@ -12110,7 +12110,7 @@ else:
                 'historie_10': [{'datum': valid_dates[-i], 'cas': valid_times[-i], 'cisla': valid_draws[-i]} for i in range(1, min(11, len(valid_draws) + 1))]
             }
         }
-                sb.table('predikce').insert({'data': payload}).execute()
+        sb.table('predikce').insert({'data': payload}).execute()
         print('[CLOUD] USPECH! Rozsirena data v2.1 (vč. pokročilých analýz) odeslana do Supabase!')
 
         public_payload = {
