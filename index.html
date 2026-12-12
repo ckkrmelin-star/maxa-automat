@@ -517,6 +517,93 @@
       supaUrl: "https://btctvysgipfkhouovwxr.supabase.co",
       supaKey: "sb_publishable_VCe6FsREvBRHTvRXfGV3bA_Z8yK3kI4"
     };
+    let currentUser = null;
+    let userAccessToken = null;
+    let isSubscribed = false;
+    let publicFreeData = null;
+
+    function getAuthHeaders(token = null) {
+      return {
+        "apikey": DATA_ENDPOINTS.supaKey,
+        "Authorization": `Bearer ${token || DATA_ENDPOINTS.supaKey}`,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+      };
+    }
+
+    function handleMagicLinkCallback() {
+      if (window.location.hash && window.location.hash.includes("access_token=")) {
+        const params = new URLSearchParams(window.location.hash.substring(1));
+        const token = params.get("access_token");
+        if (token) {
+          localStorage.setItem("maxa_sb_token", token);
+          history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+      }
+      userAccessToken = localStorage.getItem("maxa_sb_token") || null;
+    }
+
+    async function fetchPublicFreeStats() {
+      try {
+        const url = `${DATA_ENDPOINTS.supaUrl}/rest/v1/public_stats?select=data&order=id.desc&limit=1`;
+        const res = await fetch(url, { headers: getAuthHeaders() });
+        if (!res.ok) return null;
+        const rows = await res.json();
+        return (Array.isArray(rows) && rows.length > 0) ? rows[0].data : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function checkUserSubscription() {
+      handleMagicLinkCallback();
+      currentUser = null;
+      isSubscribed = false;
+
+      const badge = document.getElementById("authStatusBadge");
+      const btnLogin = document.getElementById("btnAuthModal");
+      const btnLogout = document.getElementById("btnLogout");
+
+      if (userAccessToken) {
+        try {
+          const userRes = await fetch(`${DATA_ENDPOINTS.supaUrl}/auth/v1/user`, {
+            headers: getAuthHeaders(userAccessToken)
+          });
+          if (userRes.ok) {
+            currentUser = await userRes.json();
+          } else {
+            localStorage.removeItem("maxa_sb_token");
+            userAccessToken = null;
+          }
+        } catch (_) {}
+      }
+
+      if (currentUser && currentUser.id) {
+        btnLogin.style.display = "none";
+        btnLogout.style.display = "inline-flex";
+        try {
+          const subUrl = `${DATA_ENDPOINTS.supaUrl}/rest/v1/subscriptions?select=status,valid_until&user_id=eq.${currentUser.id}&limit=1`;
+          const subRes = await fetch(subUrl, { headers: getAuthHeaders(userAccessToken) });
+          const rows = subRes.ok ? await subRes.json() : [];
+          const sub = rows[0];
+          if (sub && sub.status === "active" && (!sub.valid_until || new Date(sub.valid_until) > new Date())) {
+            isSubscribed = true;
+            badge.textContent = `PRO · ${currentUser.email}`;
+            badge.style.color = "var(--green)";
+          } else {
+            badge.textContent = `FREE · ${currentUser.email}`;
+            badge.style.color = "var(--amber)";
+          }
+        } catch (_) {
+          badge.textContent = `FREE · ${currentUser.email}`;
+        }
+      } else {
+        btnLogin.style.display = "inline-flex";
+        btnLogout.style.display = "none";
+        badge.textContent = "FREE verze";
+        badge.style.color = "var(--accent)";
+      }
+    }
 
     const CARDS_CONFIG = [
       { id: 1, title: "1. Model Živá Vlna & Momentum (500)", tag: "Analytický model", desc: "Upřednostňuje rozjetou vlnu (EMA 150 + Momentum) a vyřazuje zmrzlá čísla." },
@@ -571,26 +658,20 @@
       }
     }
 
-    async function fetchCloudPrediction(baseUrl, apiKey) {
-      if (!baseUrl || !apiKey) return null;
+        async function fetchCloudPrediction(baseUrl, apiKey) {
+      if (!baseUrl || !apiKey || !userAccessToken) return null;
       const cleanBase = baseUrl.replace(/\/$/, "");
-      const headers = {
-        "apikey": apiKey,
-        "Authorization": `Bearer ${apiKey}`,
-        "Accept": "application/json"
-      };
       try {
-                       const url = `${cleanBase}/rest/v1/predikce?select=*`;
-
-
-
-        const res = await fetch(url, { method: "GET", cache: "no-store", headers });
+        const url = `${cleanBase}/rest/v1/predikce?select=*&order=id.desc&limit=1`;
+        const res = await fetch(url, {
+          method: "GET",
+          cache: "no-store",
+          headers: getAuthHeaders(userAccessToken)
+        });
         if (!res.ok) return null;
         const rows = await res.json();
         if (Array.isArray(rows) && rows.length > 0) {
-                  const latestRow = rows[rows.length - 1];
-
-
+          const latestRow = rows[0];
           return latestRow.data || latestRow;
         }
       } catch (_) {
@@ -598,6 +679,7 @@
       }
       return null;
     }
+
 
     function buildNormalizedDraw(rawDate, rawTime, rawNums) {
       if (!rawDate || !rawNums) return null;
@@ -1673,7 +1755,8 @@
       renderCards();
     }
 
-        async function loadAllData() {
+      
+      async function loadAllData() {
       const btn = document.getElementById("btnRefresh");
       const statusEl = document.getElementById("sourceStatus");
       const badgeEl = document.getElementById("totalDrawsBadge");
@@ -1740,8 +1823,58 @@
       }
     }
 
+    window.startGoPaySubscription = async function() {
+      if (!currentUser) {
+        document.getElementById("authModal").classList.add("open");
+        document.getElementById("authModalMsg").textContent = "Nejprve se prosím přihlaste e-mailem, ke kterému se předplatné přiřadí.";
+        return;
+      }
+      alert("Napojení na platební bránu GoPay připravíme v dalším kroku.");
+    };
+
+    document.getElementById("btnAuthModal").addEventListener("click", () => {
+      document.getElementById("authModal").classList.add("open");
+    });
+
+    document.getElementById("btnCloseAuth").addEventListener("click", () => {
+      document.getElementById("authModal").classList.remove("open");
+    });
+
+    document.getElementById("btnSendMagicLink").addEventListener("click", async () => {
+      const email = document.getElementById("authEmailInput").value.trim();
+      const msgEl = document.getElementById("authModalMsg");
+      if (!email) { msgEl.textContent = "Zadejte prosím platný e-mail."; return; }
+      msgEl.textContent = "Odesílám přihlašovací odkaz...";
+      try {
+        const res = await fetch(`${DATA_ENDPOINTS.supaUrl}/auth/v1/otp`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({
+            email,
+            create_user: true
+          })
+        });
+        msgEl.textContent = res.ok
+          ? "Odkaz byl odeslán na váš e-mail. Kliknutím na něj se přihlásíte."
+          : "Nepodařilo se odeslat odkaz. Zkontrolujte nastavení Email v Supabase.";
+      } catch (_) {
+        msgEl.textContent = "Chyba spojení se serverem.";
+      }
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      localStorage.removeItem("maxa_sb_token");
+      userAccessToken = null;
+      currentUser = null;
+      isSubscribed = false;
+      latestCloudPayload = null;
+      allDraws = [];
+      regimeModels = null;
+      loadAllData();
+    });
 
     document.getElementById("btnRefresh").addEventListener("click", () => loadAllData());
+
     document.querySelectorAll(".regime-btn").forEach(btn => {
       btn.addEventListener("click", () => switchRegime(btn.dataset.regime));
     });
