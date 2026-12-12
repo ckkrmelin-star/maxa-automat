@@ -422,7 +422,8 @@
         "Accept": "application/json"
       };
       try {
-                const url = `${cleanBase}/rest/v1/predikce?select=*&_cb=${Date.now()}`;
+                       const url = `${cleanBase}/rest/v1/predikce?select=*`;
+
 
 
         const res = await fetch(url, { method: "GET", cache: "no-store", headers });
