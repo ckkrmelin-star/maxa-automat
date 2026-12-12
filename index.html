@@ -818,7 +818,8 @@
         nazev, pocet: nTot, poslDatum, poslCisla,
         vlnaTroj, vlnaDvoj, vlnaSola,
         repTroj, repDvoj, repSola,
-        comboTroj, comboDvoj, comboSola,
+        comboTroj, comboDvoj, comboSola,        vlnaTroj2, vlnaDvoj2, repTroj2, repDvoj2, comboTroj2, comboDvoj2,
+
         shodaTop10, rows: byVlna, byRep, topPairs,
         fallbackDesitka, fallbackOsmicka,
         avgSum: (sumTotal / nTot).toFixed(1),
@@ -889,24 +890,30 @@
 
         if (m) {
           switch (card.id) {
-            case 1:
+                       case 1:
               bodyHtml =
-                renderRow("A (Trojice):", renderBallGroup(m.vlnaTroj, "green")) +
-                renderRow("B (Dvojice):", renderBallGroup(m.vlnaDvoj, "green")) +
+                renderRow("A1 (1. trojice):", renderBallGroup(m.vlnaTroj, "green")) +
+                renderRow("A2 (2. trojice):", renderBallGroup(m.vlnaTroj2, "green")) +
+                renderRow("B1 (1. dvojice):", renderBallGroup(m.vlnaDvoj, "blue")) +
+                renderRow("B2 (2. dvojice):", renderBallGroup(m.vlnaDvoj2, "blue")) +
                 renderRow("4× Sólo:", renderBallGroup(m.vlnaSola));
               break;
 
             case 2:
               bodyHtml =
-                renderRow("A (Trojice):", renderBallGroup(m.repTroj, "blue")) +
-                renderRow("B (Dvojice):", renderBallGroup(m.repDvoj, "blue")) +
+                renderRow("A1 (1. trojice):", renderBallGroup(m.repTroj, "blue")) +
+                renderRow("A2 (2. trojice):", renderBallGroup(m.repTroj2, "blue")) +
+                renderRow("B1 (1. dvojice):", renderBallGroup(m.repDvoj, "purple")) +
+                renderRow("B2 (2. dvojice):", renderBallGroup(m.repDvoj2, "purple")) +
                 renderRow("4× Sólo:", renderBallGroup(m.repSola));
               break;
 
             case 3:
               bodyHtml =
-                renderRow("A (Trojice):", renderBallGroup(m.comboTroj, "purple")) +
-                renderRow("B (Dvojice):", renderBallGroup(m.comboDvoj, "purple")) +
+                renderRow("A1 (1. trojice):", renderBallGroup(m.comboTroj, "purple")) +
+                renderRow("A2 (2. trojice):", renderBallGroup(m.comboTroj2, "purple")) +
+                renderRow("B1 (1. dvojice):", renderBallGroup(m.comboDvoj, "gold")) +
+                renderRow("B2 (2. dvojice):", renderBallGroup(m.comboDvoj2, "gold")) +
                 renderRow("4× Sólo:", renderBallGroup(m.comboSola)) +
                 renderRow("Shoda TOP 10:", m.shodaTop10.length ? renderBallGroup(m.shodaTop10, "green") : `<span class="stat-val">žádná</span>`);
               break;
@@ -1101,7 +1108,7 @@
               break;
             }
 
-                 case 22: {
+                           case 22: {
               if (pk && Array.isArray(pk.kombi_trojice) && pk.kombi_trojice.length > 0) {
                 const t1 = pk.kombi_trojice[0];
                 const t2 = pk.kombi_trojice[1];
@@ -1117,6 +1124,7 @@
               }
               break;
             }
+
 
 
             case 19: {
