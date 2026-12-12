@@ -389,6 +389,23 @@
         font-size: 0.74rem;
       }
     }
+    /* --- OPRAVA ROZTAHOVÁNÍ KARET NA MOBILU --- */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    .container, .cards-grid, .card, .card-body {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
 
   </style>
 </head>
