@@ -12113,6 +12113,6 @@ else:
         sb.table('predikce').insert({'data': payload}).execute()
         print('[CLOUD] USPECH! Rozsirena data v2.1 (vč. pokročilých analýz) odeslana do Supabase!')
 
-        sb.table('predikce').insert({'data': payload}).execute()
+                sb.table('predikce').insert({'data': payload}).execute()
         print('[CLOUD] USPECH! Rozsirena data v2.1 (vč. pokročilých analýz) odeslana do Supabase!')
         sb.table('public_stats').insert({'data': {'cas_vypoctu': payload['cas_vypoctu'], 'celkem_tahu': total_draws, 'historie_2': payload['statistiky']['historie_10'][:2], 'top_nejcastejsi': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:10]], 'nejmene_tazene': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-5:][::-1]]}}).execute()
