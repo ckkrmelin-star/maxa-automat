@@ -580,16 +580,22 @@
 
   <div class="modal-backdrop" id="authModal">
     <div class="modal-card">
-      <h3>Přihlášení pro předplatitele</h3>
-      <p>Zadejte svůj e-mail. Pošleme vám jednorázový přihlašovací odkaz (bez hesla).</p>
+      <h3>Účet předplatitele</h3>
+      <p>Přihlaste se nebo si vytvořte účet e-mailem a heslem (okamžitý přístup bez čekání na e-mail).</p>
       <input type="email" id="authEmailInput" class="modal-input" placeholder="vas@email.cz" />
-      <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+      <input type="password" id="authPassInput" class="modal-input" placeholder="Heslo (min. 6 znaků)" />
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end; flex-wrap:wrap;">
         <button type="button" class="btn-outline" id="btnCloseAuth">Zavřít</button>
-        <button type="button" id="btnSendMagicLink">Odeslat odkaz</button>
+        <button type="button" class="btn-outline" id="btnRegisterPass">Nová registrace</button>
+        <button type="button" id="btnLoginPass">Přihlásit se</button>
+      </div>
+      <div style="margin-top:0.65rem; text-align:right;">
+        <a href="#" id="btnSendMagicLink" style="font-size:0.78rem; color:var(--text-dim);">Zapomenuté heslo? Poslat jednorázový odkaz na e-mail</a>
       </div>
       <div id="authModalMsg" style="margin-top:0.75rem; font-size:0.82rem; color:var(--accent);"></div>
     </div>
   </div>
+
 
   <script>
 
@@ -1940,23 +1946,75 @@
       document.getElementById("authModal").classList.remove("open");
     });
 
-    document.getElementById("btnSendMagicLink").addEventListener("click", async () => {
+    document.getElementById("btnLoginPass").addEventListener("click", async () => {
+      const email = document.getElementById("authEmailInput").value.trim();
+      const password = document.getElementById("authPassInput").value;
+      const msgEl = document.getElementById("authModalMsg");
+      if (!email || !password) { msgEl.textContent = "Zadejte prosím e-mail i heslo."; return; }
+      msgEl.textContent = "Přihlašuji...";
+      try {
+        const res = await fetch(`${DATA_ENDPOINTS.supaUrl}/auth/v1/token?grant_type=password`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (res.ok && data.access_token) {
+          localStorage.setItem("maxa_sb_token", data.access_token);
+          document.getElementById("authModal").classList.remove("open");
+          msgEl.textContent = "";
+          loadAllData();
+        } else {
+          msgEl.textContent = "Nesprávný e-mail nebo heslo (pokud tu jste poprvé, klikněte na Nová registrace).";
+        }
+      } catch (_) {
+        msgEl.textContent = "Chyba spojení se serverem.";
+      }
+    });
+
+    document.getElementById("btnRegisterPass").addEventListener("click", async () => {
+      const email = document.getElementById("authEmailInput").value.trim();
+      const password = document.getElementById("authPassInput").value;
+      const msgEl = document.getElementById("authModalMsg");
+      if (!email || password.length < 6) { msgEl.textContent = "Zadejte platný e-mail a heslo (alespoň 6 znaků)."; return; }
+      msgEl.textContent = "Vytvářím účet...";
+      try {
+        const res = await fetch(`${DATA_ENDPOINTS.supaUrl}/auth/v1/signup`, {
+          method: "POST",
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (res.ok && data.access_token) {
+          localStorage.setItem("maxa_sb_token", data.access_token);
+          document.getElementById("authModal").classList.remove("open");
+          msgEl.textContent = "";
+          loadAllData();
+        } else if (res.ok) {
+          msgEl.textContent = "Účet vytvořen. Nyní klikněte na Přihlásit se.";
+        } else {
+          msgEl.textContent = data.msg || data.error_description || "Registrace se nezdařila (účet už možná existuje).";
+        }
+      } catch (_) {
+        msgEl.textContent = "Chyba spojení se serverem.";
+      }
+    });
+
+    document.getElementById("btnSendMagicLink").addEventListener("click", async (e) => {
+      e.preventDefault();
       const email = document.getElementById("authEmailInput").value.trim();
       const msgEl = document.getElementById("authModalMsg");
-      if (!email) { msgEl.textContent = "Zadejte prosím platný e-mail."; return; }
-      msgEl.textContent = "Odesílám přihlašovací odkaz...";
+      if (!email) { msgEl.textContent = "Zadejte prosím svůj e-mail."; return; }
+      msgEl.textContent = "Odesílám jednorázový odkaz...";
       try {
         const res = await fetch(`${DATA_ENDPOINTS.supaUrl}/auth/v1/otp`, {
           method: "POST",
           headers: getAuthHeaders(),
-          body: JSON.stringify({
-            email,
-            create_user: true
-          })
+          body: JSON.stringify({ email, create_user: true })
         });
         msgEl.textContent = res.ok
-          ? "Odkaz byl odeslán na váš e-mail. Kliknutím na něj se přihlásíte."
-          : "Nepodařilo se odeslat odkaz. Zkontrolujte nastavení Email v Supabase.";
+          ? "Odkaz byl odeslán na váš e-mail."
+          : "Limit e-mailů vyčerpán (zkuste to později nebo použijte heslo).";
       } catch (_) {
         msgEl.textContent = "Chyba spojení se serverem.";
       }
