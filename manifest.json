@@ -1,13 +1,13 @@
 {
-  "name": "MAXA 6/49 Predikce & Analýza",
-  "short_name": "MAXA 6/49",
-  "description": "Analytický dashboard a predikční generátor pro loterii MAXA 6/49",
-  "start_url": "/index.html",
+  "name": "Maxa Analytický Přehled",
+  "short_name": "Maxa Predikce",
+  "description": "Statistický přehled a matematické modely historických tahů loterie Maxa.",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0b1120",
   "theme_color": "#0b1120",
-  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/icon.svg",
