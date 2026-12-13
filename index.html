@@ -523,6 +523,23 @@
       font-size: 0.92rem;
       margin-bottom: 0.75rem;
     }
+    /* --- INFORMAČNÍ UPOZORNĚNÍ (DISCLAIMER) --- */
+    .disclaimer-bar {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-left: 4px solid var(--amber);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.1rem;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .disclaimer-bar strong {
+      color: var(--amber);
+    }
+
   </style>
 </head>
 
@@ -575,6 +592,14 @@
               Aktivní režim: Všechny tahy
       </div>
     </div>
+    </header>
+
+    <div class="disclaimer-bar" role="note">
+      <strong>Upozornění:</strong> Veškeré přehledy, statistiky a matematické modely na této stránce vycházejí výhradně ze zpětné analýzy historických dat. Slouží pouze pro informační a studijní účely – nejde o věštění, zaručenou předpověď budoucích tahů ani o investiční či sázkové poradenství. Výsledky loterie jsou náhodné a provozovatel nenese odpovědnost za případné finanční ztráty.
+    </div>
+
+    <div class="regime-bar">
+      <div class="regime-btns">
 
     <main class="cards-grid" id="cardsGrid"></main>
   </div>
