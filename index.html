@@ -543,6 +543,30 @@
     .disclaimer-bar strong {
       color: var(--amber);
     }
+    /* --- OPRAVA 3-SLOUPCOVÉHO ZAROVNÁNÍ NA PC --- */
+    .container, .wrap, .page-wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1.15rem;
+      width: 100%;
+    }
+
+    @media (max-width: 1100px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
 
   </style>
 </head>
