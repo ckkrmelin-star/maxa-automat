@@ -523,7 +523,8 @@
       font-size: 0.92rem;
       margin-bottom: 0.75rem;
     }
-       /* --- INFORMAČNÍ UPOZORNĚNÍ (DISCLAIMER) --- */
+
+    /* --- INFORMAČNÍ UPOZORNĚNÍ (DISCLAIMER) --- */
     .disclaimer-bar {
       background: rgba(245, 158, 11, 0.1);
       border: 1px solid rgba(245, 158, 11, 0.35);
@@ -539,38 +540,7 @@
     .disclaimer-bar strong {
       color: var(--amber);
     }
-
-    .disclaimer-bar strong {
-      color: var(--amber);
-    }
-    /* --- OPRAVA 3-SLOUPCOVÉHO ZAROVNÁNÍ NA PC --- */
-    .container, .wrap, .page-wrap {
-      max-width: 1400px;
-      margin: 0 auto;
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1.15rem;
-      width: 100%;
-    }
-
-    @media (max-width: 1100px) {
-      .cards-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 680px) {
-      .cards-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
   </style>
-</head>
-
 </head>
 
 
@@ -621,13 +591,20 @@
       </div>
     </div>
     </header>
-
     <div class="disclaimer-bar" role="note">
       <strong>Upozornění:</strong> Veškeré přehledy, statistiky a matematické modely na této stránce vycházejí výhradně ze zpětné analýzy historických dat. Slouží pouze pro informační a studijní účely – nejde o věštění, zaručenou předpověď budoucích tahů ani o investiční či sázkové poradenství. Výsledky loterie jsou náhodné a provozovatel nenese odpovědnost za případné finanční ztráty.
     </div>
 
     <div class="regime-bar">
       <div class="regime-btns">
+        <button class="regime-btn active" data-regime="all" id="reg-all">Všechny tahy (kombinovaně)</button>
+        <button class="regime-btn" data-regime="odp" id="reg-odp">Pouze Odpoledne (14:10)</button>
+        <button class="regime-btn" data-regime="vec" id="reg-vec">Pouze Večer (18:10)</button>
+      </div>
+      <div style="font-size: 0.82rem; color: var(--text-dim);" id="regimeMeta">
+        Aktivní režim: Všechny tahy
+      </div>
+    </div>
 
     <main class="cards-grid" id="cardsGrid"></main>
   </div>
@@ -649,7 +626,6 @@
       <div id="authModalMsg" style="margin-top:0.75rem; font-size:0.82rem; color:var(--accent);"></div>
     </div>
   </div>
-
 
   <script>
 
