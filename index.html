@@ -558,6 +558,7 @@
           <div class="header-actions auth-bar">
         <span class="user-pill" id="authStatusBadge">FREE verze</span>
         <button id="btnAuthModal" class="btn-outline" type="button">Přihlásit se</button>
+        <button id="btnManageSub" class="btn-outline" type="button" style="display:none;">Spravovat předplatné</button>
         <button id="btnLogout" class="btn-outline" type="button" style="display:none;">Odhlásit</button>
         <button id="btnRefresh" title="Aktualizuje nejnovější statistická data">↻ Obnovit</button>
       </div>
@@ -651,6 +652,7 @@
       const badge = document.getElementById("authStatusBadge");
       const btnLogin = document.getElementById("btnAuthModal");
       const btnLogout = document.getElementById("btnLogout");
+      const btnManageSub = document.getElementById("btnManageSub");
 
       if (userAccessToken) {
         try {
@@ -678,20 +680,25 @@
             isSubscribed = true;
             badge.textContent = `PRO · ${currentUser.email}`;
             badge.style.color = "var(--green)";
+            btnManageSub.style.display = "inline-flex";
           } else {
             badge.textContent = `FREE · ${currentUser.email}`;
             badge.style.color = "var(--amber)";
+            btnManageSub.style.display = "none";
           }
         } catch (_) {
           badge.textContent = `FREE · ${currentUser.email}`;
+          btnManageSub.style.display = "none";
         }
       } else {
         btnLogin.style.display = "inline-flex";
         btnLogout.style.display = "none";
+        btnManageSub.style.display = "none";
         badge.textContent = "FREE verze";
         badge.style.color = "var(--accent)";
       }
     }
+
 
     const CARDS_CONFIG = [
       { id: 1, title: "1. Model Živá Vlna & Momentum (500)", tag: "Analytický model", desc: "Upřednostňuje rozjetou vlnu (EMA 150 + Momentum) a vyřazuje zmrzlá čísla." },
@@ -2020,6 +2027,46 @@
       }
     });
 
+    document.getElementById("btnManageSub").addEventListener("click", async () => {
+      if (!userAccessToken) return;
+      const btn = document.getElementById("btnManageSub");
+      btn.disabled = true;
+      btn.textContent = "Otevírám portál...";
+      try {
+        const res = await fetch(`${DATA_ENDPOINTS.supaUrl}/functions/v1/create-stripe-portal`, {
+          method: "POST",
+          headers: getAuthHeaders(userAccessToken)
+        });
+        const data = await res.json();
+        if (res.ok && data.url) {
+          window.location.href = data.url;
+        } else {
+          alert(data.error || "Portál se nepodařilo otevřít.");
+        }
+      } catch (_) {
+        alert("Chyba spojení se serverem.");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Spravovat předplatné";
+      }
+    });
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      localStorage.removeItem("maxa_sb_token");
+      userAccessToken = null;
+      currentUser = null;
+      isSubscribed = false;
+      latestCloudPayload = null;
+      allDraws = [];
+      regimeModels = null;
+      loadAllData();
+    });
+
+    document.getElementById("btnRefresh").addEventListener("click", () => loadAllData());
+
+    document.querySelectorAll(".regime-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchRegime(btn.dataset.regime));
+    });
 
     document.getElementById("btnLogout").addEventListener("click", () => {
       localStorage.removeItem("maxa_sb_token");
