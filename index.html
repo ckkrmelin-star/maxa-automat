@@ -462,7 +462,7 @@
       color: var(--accent);
     }
 
-    .paywall-box {
+      .paywall-box {
       grid-column: 1 / -1;
       background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
       border: 1px solid rgba(56, 189, 248, 0.45);
@@ -484,7 +484,62 @@
       margin: 0 auto 1rem auto;
     }
 
+    /* --- CENOVÉ TARIFY V PAYWALLU --- */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+      max-width: 780px;
+      margin: 0 auto 1rem auto;
+    }
+
+    @media (max-width: 680px) {
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .plan-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .plan-card.featured {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .plan-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .plan-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .plan-price small {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+
+    .plan-note {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+
     .modal-backdrop {
+
       position: fixed;
       inset: 0;
       background: rgba(2, 6, 23, 0.85);
@@ -545,7 +600,61 @@
     .disclaimer-bar strong {
       color: var(--amber);
     }
-  </style>
+     /* --- CENOVÉ TARIFY V PAYWALLU --- */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+      max-width: 780px;
+      margin: 0 auto 1rem auto;
+    }
+
+    @media (max-width: 680px) {
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .plan-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .plan-card.featured {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .plan-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .plan-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .plan-price small {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+
+    .plan-note {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+
+ </style>
 </head>
 
 
