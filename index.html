@@ -2077,14 +2077,14 @@
       }
     }
 
-    window.startStripeSubscription = async function(plan = "monthly") {
+      window.startStripeSubscription = async function(plan = "monthly") {
       if (!currentUser || !userAccessToken) {
         document.getElementById("authModal").classList.add("open");
         document.getElementById("authModalMsg").textContent = "Nejprve se prosím přihlaste e-mailem, ke kterému se předplatné přiřadí.";
         return;
       }
       try {
-        const res = await fetch(`${DATA_ENDPOINTS.supaUrl}/functions/v1/create-stripe-checkout`, {
+        const res = await fetch(`${DATA_ENDPOINTS.supaUrl}/functions/v1/create-stripe-checkout?plan=${encodeURIComponent(plan)}`, {
           method: "POST",
           headers: getAuthHeaders(userAccessToken),
           body: JSON.stringify({ plan })
@@ -2101,6 +2101,7 @@
     };
 
     document.getElementById("btnAuthModal").addEventListener("click", () => {
+
       document.getElementById("authModal").classList.add("open");
     });
 
