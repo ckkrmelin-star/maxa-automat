@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Metodika, VOP a GDPR – Maxa Analytický Přehled</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --text-dim: #9ca3af;
+      --accent: #38bdf8;
+      --green: #10b981;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.6;
+      padding: 1.25rem;
+    }
+    .wrap {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .top-bar h1 {
+      font-size: 1.25rem;
+      color: var(--accent);
+    }
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 0.5rem 0.95rem;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.85rem;
+    }
+    .section-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.35rem;
+      margin-bottom: 1.15rem;
+    }
+    .section-card h2 {
+      font-size: 1.1rem;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.45rem;
+    }
+    .section-card h3 {
+      font-size: 0.95rem;
+      color: var(--text);
+      margin: 0.95rem 0 0.3rem 0;
+    }
+    .section-card p, .section-card li {
+      font-size: 0.88rem;
+      color: var(--text-dim);
+      margin-bottom: 0.55rem;
+    }
+    .section-card ul {
+      padding-left: 1.25rem;
+    }
+    .notice {
+      background: rgba(245, 158, 11, 0.1);
+      border-left: 4px solid var(--amber);
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      color: var(--text-dim);
+      margin-bottom: 1.15rem;
+    }
+    .notice strong { color: var(--amber); }
+    footer {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-dim);
+      padding: 1rem 0 2rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top-bar">
+      <div>
+        <h1>Metodika výpočtů, VOP a ochrana údajů</h1>
+        <div style="font-size:0.82rem; color:var(--text-dim);">Maxa Analytický Přehled – vysvětlení statistických ukazatelů a obchodní podmínky</div>
+      </div>
+      <a href="/" class="btn-back">← Zpět do přehledu</a>
+    </div>
+
+    <div class="notice">
+      <strong>Základní princip:</strong> Loterie nemá paměť a každé losování je nezávislý náhodný jev. Veškeré ukazatele na tomto webu popisují výhradně historická data a slouží pro informační, studijní a analytické účely.
+    </div>
+
+    <div class="section-card" id="metodika">
+      <h2>1. Vysvětlení jednotlivých statistik a modelů</h2>
+
+      <h3>EMA 150 (%) a Momentum (500)</h3>
+      <p>Exponenciálně vážený klouzavý průměr (EMA 150) sleduje relativní četnost výskytu jednotlivých čísel v posledních zhruba 150 tazích s vyšší vahou pro nejnovější slosování. Momentum porovnává krátkodobé okno (20 tahů) vůči dlouhodobějšímu průměru (500 tahů).</p>
+
+      <h3>Aktuální mezera (Gap), Průměrná mezera a Hazard %</h3>
+      <p><strong>Aktuální gap</strong> udává počet tahů od posledního vylosování daného čísla (teoretická střední mezera u 6 čísel ze 49 je 7,17 tahu). <strong>Hazard %</strong> vyjadřuje empirickou historickou pravděpodobnost, s jakou v minulosti série čekání skončila přesně na aktuální délce mezery.</p>
+
+      <h3>Markovovy přechody (1. řádu) a Souvýskyty</h3>
+      <p>Markovův řetězec mapuje historické dvojice po sobě jdoucích tahů (jak často po čísle A v předchozím tahu padlo číslo B v tahu následujícím), a to buď v kombinovaném řetězci, nebo odděleně pro odpolední (14:10) a večerní (18:10) slosování. Souvýskyt měří páry čísel, které byly vylosovány společně v jednom tahu.</p>
+
+      <h3>Chi² test rovnoměrnosti a Benjamini-Hochbergova (BH) korekce</h3>
+      <p><strong>Chi² test</strong> ověřuje, zda se celkové počty vylosování čísel 1–49 statisticky neodchylují od rovnoměrného náhodného rozdělení. <strong>BH korekce</strong> chrání před falešnými objevy při současném testování desítek hypotéz (aby náhodný výkyv nebyl zaměněn za statistický trend).</p>
+
+      <h3>Ortogonální rozpis Kombi Plus (9 unikátních čísel)</h3>
+      <p>Rozděluje vybraných 9 unikátních čísel bez duplicit do tří nezávislých pilířů (krátkodobé momentum, přechodová návaznost a dlouhé mezery) pro přehlednou strukturu kombinací.</p>
+    </div>
+
+    <div class="section-card" id="vop">
+      <h2>2. Všeobecné obchodní podmínky (VOP)</h2>
+      <ul>
+        <li><strong>Provozovatel služby:</strong> [Jméno a příjmení / Obchodní firma], IČO: [DOPLŇTE IČO], sídlo: [DOPLŇTE MĚSTO / ADRESU], kontaktní e-mail: <strong>ck.krmelin@gmail.com</strong>.</li>
+        <li><strong>Předmět služby:</strong> Poskytování online přístupu k digitálnímu obsahu – statistickým přehledům a analytickým výpočtům historických dat (verze PRO).</li>
+        <li><strong>Ceny a předplatné:</strong> Týdenní zkušební přístup (78 Kč na 7 dní, jednorázová platba bez automatického obnovení), Měsíční předplatné (270 Kč / měsíc) a Čtvrtletní předplatné (690 Kč / 3 měsíce). Ceny jsou konečné.</li>
+        <li><strong>Způsob platby a zrušení:</strong> Platby probíhají bezpečně platební kartou přes bránu Stripe. Pravidelné předplatné může uživatel kdykoli zrušit jedním kliknutím v aplikaci přes tlačítko <em>Spravovat předplatné</em>; přístup zůstává aktivní do konce již uhrazeného období.</li>
+        <li><strong>Odstoupení od smlouvy:</strong> Uhrazením předplatného a zpřístupněním digitálního obsahu před uplynutím 14denní lhůty uživatel souhlasí s okamžitým dodáním digitálního obsahu a bere na vědomí, že tím zaniká právo na odstoupení od smlouvy dle § 1837 písm. l) občanského zákoníku.</li>
+        <li><strong>Vyloučení odpovědnosti:</strong> Provozovatel neposkytuje sázkové ani investiční poradenství a nenese odpovědnost za jakékoli finanční ztráty uživatele.</li>
+      </ul>
+    </div>
+
+    <div class="section-card" id="gdpr">
+      <h2>3. Ochrana osobních údajů (GDPR)</h2>
+      <ul>
+        <li><strong>Správce údajů:</strong> Provozovatel uvedený v bodě 2.</li>
+        <li><strong>Rozsah a účel zpracování:</strong> Pro vytvoření uživatelského účtu a správu předplatného zpracováváme pouze e-mailovou adresu uživatele a technické identifikátory platby ze služby Stripe. Údaje o platebních kartách zpracovává výhradně certifikovaný poskytovatel Stripe a provozovatel k nim nemá přístup.</li>
+        <li><strong>Doba uchování a práva uživatele:</strong> Údaje jsou uchovávány po dobu trvání uživatelského účtu. Uživatel může kdykoli požádat o výpis nebo smazání svého účtu na e-mailu <strong>ck.krmelin@gmail.com</strong>.</li>
+      </ul>
+    </div>
+
+    <footer>
+      © 2026 Maxa Analytický Přehled · Všechna práva vyhrazena · <a href="/" style="color:var(--accent); text-decoration:none;">Zpět do aplikace</a>
+    </footer>
+  </div>
+</body>
+</html>
