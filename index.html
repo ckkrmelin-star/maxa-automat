@@ -1517,10 +1517,26 @@
       const pk = (currentRegime === "all" && cloud && cloud.pokrocile_analyzy)
         ? cloud.pokrocile_analyzy
         : (m ? m.localPokrocile : null);
+
       if (!isSubscribed) {
         const top5 = (publicFreeData?.top_nejcastejsi || []).slice(0, 5).map(x => x.cislo);
         const bot5 = (publicFreeData?.nejmene_tazene || []).slice(0, 5).map(x => x.cislo);
         const rekordman = (publicFreeData?.top_nejcastejsi || [])[0];
+
+        const odpTop = [
+          ["43 → 01", "172×"],
+          ["20 → 45", "170×"],
+          ["46 → 23", "169×"],
+          ["05 → 25", "168×"],
+          ["21 → 15", "168×"]
+        ];
+        const vecTop = [
+          ["39 → 13", "200×"],
+          ["35 → 21", "199×"],
+          ["24 → 15", "197×"],
+          ["13 → 27", "196×"],
+          ["26 → 40", "196×"]
+        ];
 
         grid.innerHTML = `
           <article class="card" data-card-id="15">
@@ -1541,7 +1557,54 @@
             </div>
           </article>
 
-                <div class="paywall-box">
+          <article class="card" data-card-id="free-markov">
+            <div>
+              <div class="card-top">
+                <span class="card-kicker">FREE analýza · Oddělené řetězce</span>
+                <h2 class="card-title">Markovův řetězec: Odpoledne vs. Večer</h2>
+              </div>
+              <div class="card-body" style="font-size:0.82rem;">
+                <p style="color:var(--text-dim); font-size:0.78rem; margin-bottom:0.65rem; line-height:1.4;">
+                  Odpoledne (8 807 tahů) vs. Večer (10 708 tahů) — nejčastější přechod se mezi řetězci liší (43→01 vs. 39→13).
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+                  <div>
+                    <div style="font-weight:700; color:var(--accent); margin-bottom:0.3rem;">Odpolední TOP 5</div>
+                    ${odpTop.map(([p, cnt]) => `<div style="display:flex; justify-content:space-between; padding:0.18rem 0; border-bottom:1px solid var(--border);"><span>${p}</span><b>${cnt}</b></div>`).join("")}
+                  </div>
+                  <div>
+                    <div style="font-weight:700; color:var(--green); margin-bottom:0.3rem;">Večerní TOP 5</div>
+                    ${vecTop.map(([p, cnt]) => `<div style="display:flex; justify-content:space-between; padding:0.18rem 0; border-bottom:1px solid var(--border);"><span>${p}</span><b>${cnt}</b></div>`).join("")}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>Zpětný rozbor samostatných řetězců</span>
+              <span>Zdarma</span>
+            </div>
+          </article>
+
+          <article class="card" data-card-id="free-chi2">
+            <div>
+              <div class="card-top">
+                <span class="card-kicker">FREE test · Rovnoměrnost &amp; Parita</span>
+                <h2 class="card-title">Chi² test náhodnosti &amp; Lichá / Sudá</h2>
+              </div>
+              <div class="card-body">
+                ${renderRow("Testovaný soubor:", `<span class="stat-val">19 515+ tahů (1–49)</span>`)}
+                ${renderRow("Chi² test (df = 48):", `<span class="stat-val" style="color:var(--green);">V normě (p &gt; 0,05)</span>`)}
+                ${renderRow("Historický podíl lichých (1–49):", `<span class="stat-val">51,04 % (oček. 51,02 %)</span>`)}
+                ${renderRow("Historický podíl sudých (1–49):", `<span class="stat-val">48,96 % (oček. 48,98 %)</span>`)}
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>Matematický test celé databáze</span>
+              <span>Zdarma</span>
+            </div>
+          </article>
+
+          <div class="paywall-box">
             <h2>🔒 Kompletní predikce a pokročilé modely jsou pro předplatitele</h2>
             <p>
               V plné verzi získáte přístup k modelům Živá Vlna &amp; Momentum, Maxa Reportu,
@@ -1581,12 +1644,11 @@
         return;
       }
 
-
-
       if (m) {
         document.getElementById("regimeMeta").innerHTML =
           `Režim: <strong>${m.nazev}</strong> (${m.pocet.toLocaleString("cs-CZ")} tahů) · Zdrojový tah: <strong>${m.poslDatum}</strong>`;
       }
+
 
             grid.innerHTML = CARDS_CONFIG
         .filter(card => ![18,  20].includes(card.id))
