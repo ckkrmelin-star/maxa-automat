@@ -1538,14 +1538,14 @@
           [26, 40, "196×"]
         ];
 
-        const dnyTop = [
-          { den: "Pondělí", list: [[49, 385], [5, 382], [15, 382], [35, 380], [33, 379]] },
-          { den: "Úterý", list: [[15, 403], [1, 376], [24, 376], [18, 375], [32, 373]] },
-          { den: "Středa", list: [[11, 386], [18, 384], [36, 384], [15, 383], [37, 378]] },
-          { den: "Čtvrtek", list: [[23, 395], [38, 391], [9, 390], [26, 386], [1, 381]] },
-          { den: "Pátek", list: [[15, 384], [32, 382], [6, 377], [25, 377], [41, 377]] },
-          { den: "Sobota", list: [[28, 346], [21, 343], [46, 339], [16, 337], [41, 336]] },
-          { den: "Neděle", list: [[39, 339], [11, 332], [18, 332], [19, 332], [23, 332]] }
+                const dnyTop = [
+          { den: "Pondělí", list: [[49, 385], [5, 382], [15, 382], [35, 380]] },
+          { den: "Úterý", list: [[15, 403], [1, 376], [24, 376], [18, 375]] },
+          { den: "Středa", list: [[11, 386], [18, 384], [36, 384], [15, 383]] },
+          { den: "Čtvrtek", list: [[23, 395], [38, 391], [9, 390], [26, 386]] },
+          { den: "Pátek", list: [[15, 384], [32, 382], [6, 377], [25, 377]] },
+          { den: "Sobota", list: [[28, 346], [21, 343], [46, 339], [16, 337]] },
+          { den: "Neděle", list: [[39, 339], [11, 332], [18, 332], [19, 332]] }
         ];
 
         const miniBall = (n, cls = "blue") =>
@@ -1608,24 +1608,21 @@
             </div>
           </article>
 
-          <article class="card" data-card-id="free-days">
+               <article class="card" data-card-id="free-days">
             <div>
               <div class="card-top">
                 <span class="card-kicker">FREE přehled · Dny v týdnu (p = 0,5352)</span>
-                <h2 class="card-title">Top 5 nejčastějších čísel podle dne</h2>
+                <h2 class="card-title">Top 4 nejčastější čísla podle dne</h2>
               </div>
               <div class="card-body" style="font-size:0.79rem;">
-                <p style="color:var(--text-dim); font-size:0.75rem; margin-bottom:0.55rem; line-height:1.38;">
-                  Test (p = 0,5352) potvrdil, že mezi dnem a čísly není statisticky významná souvislost — jde o popisný přehled šumu kolem průměru 6/49.
-                </p>
                 ${dnyTop.map(d => `
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:0.35rem; padding:0.24rem 0; border-bottom:1px solid var(--border);">
-                    <span style="font-weight:700; min-width:54px; color:var(--text);">${d.den}</span>
-                    <div style="display:flex; flex-wrap:wrap; gap:0.28rem; justify-content:flex-end;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:0.3rem; padding:0.28rem 0; border-bottom:1px solid var(--border);">
+                    <span style="font-weight:700; min-width:52px; color:var(--text);">${d.den}</span>
+                    <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0.24rem; flex:1; max-width:255px;">
                       ${d.list.map(([num, cnt]) => `
-                        <span style="display:inline-flex; align-items:center; gap:0.16rem; background:rgba(15,23,42,0.6); padding:1px 5px 1px 1px; border-radius:999px; border:1px solid var(--border);">
+                        <span style="display:inline-flex; align-items:center; justify-content:space-between; gap:2px; background:rgba(15,23,42,0.65); padding:1px 5px 1px 1px; border-radius:999px; border:1px solid var(--border);">
                           ${miniBall(num, "muted")}
-                          <span style="font-size:0.68rem; color:var(--text-dim);">${cnt}×</span>
+                          <span style="font-size:0.66rem; color:var(--text-dim);">${cnt}</span>
                         </span>
                       `).join("")}
                     </div>
@@ -1634,13 +1631,14 @@
               </div>
             </div>
             <div class="card-footer">
-              <span>Popisná statistika celé historie</span>
+              <span>Popisná statistika (bez vazby na den)</span>
               <span>Zdarma</span>
             </div>
           </article>
 
           <div class="paywall-box">
             <h2>🔒 Kompletní predikce a pokročilé modely jsou pro předplatitele</h2>
+
 
             <p>
               V plné verzi získáte přístup k modelům Živá Vlna &amp; Momentum, Maxa Reportu,
