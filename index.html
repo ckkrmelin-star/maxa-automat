@@ -1537,18 +1537,40 @@
             </div>
           </article>
 
-          <div class="paywall-box">
+                <div class="paywall-box">
             <h2>🔒 Kompletní predikce a pokročilé modely jsou pro předplatitele</h2>
             <p>
               V plné verzi získáte přístup k modelům Živá Vlna &amp; Momentum, Maxa Reportu,
               ortogonálnímu rozpisu Kombi Plus (9 unikátních čísel), rozboru posledního tahu s BH korekcí i přepínání Odpoledne / Večer.
             </p>
-            <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap;">
-                         <div style="display:flex; gap:0.65rem; justify-content:center; flex-wrap:wrap; margin-bottom:0.75rem;">
-              <button type="button" onclick="startStripeSubscription('monthly')">Týdenní zkušební předplatné</button>
-              <button type="button" onclick="startStripeSubscription('quarterly')">Měsíční předplatné</button>
-              <button type="button" onclick="startStripeSubscription('yearly')">Roční předplatné</button>
-           </div>
+            <div class="pricing-grid">
+              <div class="plan-card">
+                <div>
+                  <div class="plan-name">Týdenní zkušební</div>
+                  <div class="plan-price">78 Kč <small>/ 7 dní</small></div>
+                  <div class="plan-note">Vyzkoušení všech 20+ modelů</div>
+                </div>
+                <button type="button" class="btn-outline" onclick="startStripeSubscription('monthly')">Vybrat týdenní</button>
+              </div>
+
+              <div class="plan-card featured">
+                <div>
+                  <div class="plan-name">Měsíční předplatné</div>
+                  <div class="plan-price">270 Kč <small>/ měsíc</small></div>
+                  <div class="plan-note">Nejoblíbenější · Kdykoli zrušitelné</div>
+                </div>
+                <button type="button" onclick="startStripeSubscription('quarterly')">Vybrat měsíční</button>
+              </div>
+
+              <div class="plan-card">
+                <div>
+                  <div class="plan-name">Čtvrtletní předplatné</div>
+                  <div class="plan-price">690 Kč <small>/ 3 měsíce</small></div>
+                  <div class="plan-note">Zvýhodněná cena (230 Kč / měs.)</div>
+                </div>
+                <button type="button" class="btn-outline" onclick="startStripeSubscription('yearly')">Vybrat 3 měsíce</button>
+              </div>
+            </div>
             ${!currentUser ? `<div><button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button></div>` : ""}
           </div>
         `;
