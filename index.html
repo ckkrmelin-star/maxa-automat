@@ -719,7 +719,11 @@
       <h3>Účet předplatitele</h3>
       <p>Přihlaste se nebo si vytvořte účet e-mailem a heslem (okamžitý přístup bez čekání na e-mail).</p>
       <input type="email" id="authEmailInput" class="modal-input" placeholder="vas@email.cz" />
-      <input type="password" id="authPassInput" class="modal-input" placeholder="Heslo (min. 6 znaků)" />
+            <div style="position:relative; margin-bottom:0.75rem;">
+        <input type="password" id="authPassInput" class="modal-input" placeholder="Heslo (min. 6 znaků)" style="margin-bottom:0; padding-right:4.6rem;" />
+        <button type="button" id="btnTogglePass" style="position:absolute; right:0.45rem; top:50%; transform:translateY(-50%); background:transparent; border:none; color:var(--text-dim); font-size:0.76rem; padding:0.25rem 0.45rem; cursor:pointer;">Zobrazit</button>
+      </div>
+
       <div style="display:flex; gap:0.5rem; justify-content:flex-end; flex-wrap:wrap;">
         <button type="button" class="btn-outline" id="btnCloseAuth">Zavřít</button>
         <button type="button" class="btn-outline" id="btnRegisterPass">Nová registrace</button>
@@ -2108,6 +2112,13 @@
 
     document.getElementById("btnCloseAuth").addEventListener("click", () => {
       document.getElementById("authModal").classList.remove("open");
+    });
+    document.getElementById("btnTogglePass").addEventListener("click", () => {
+      const passInput = document.getElementById("authPassInput");
+      const toggleBtn = document.getElementById("btnTogglePass");
+      const isHidden = passInput.type === "password";
+      passInput.type = isHidden ? "text" : "password";
+      toggleBtn.textContent = isHidden ? "Skrýt" : "Zobrazit";
     });
 
     document.getElementById("btnLoginPass").addEventListener("click", async () => {
