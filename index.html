@@ -1593,7 +1593,7 @@
         .sort((a, b) => b.pozorovano - a.pozorovano)
         .slice(0, 5);
 
-      const sousedni_prechody = [];
+         const sousedni_prechody = [];
       const zSoucet = new Float64Array(50);
       const pPrechod = 6.0 / 49.0;
       for (const a of poslCisla) {
@@ -1603,19 +1603,19 @@
         if (nTrials > 10) {
           const exp = nTrials * pPrechod;
           const sd = Math.sqrt(nTrials * pPrechod * (1 - pPrechod));
-          let bestB = 1, bestZ = -999, bestObs = 0;
           for (let b = 1; b <= 49; b++) {
             const obs = prechody[a][b];
             const z = (obs - exp) / Math.max(0.01, sd);
             if (z > 0) zSoucet[b] += z;
-            if (z > bestZ) { bestZ = z; bestB = b; bestObs = obs; }
+            sousedni_prechody.push({
+              zdroj: a, cil: b, z: +z.toFixed(2),
+              pozorovano: obs, ocekavano: +exp.toFixed(1)
+            });
           }
-          sousedni_prechody.push({
-            zdroj: a, cil: bestB, z: +bestZ.toFixed(2),
-            pozorovano: bestObs, ocekavano: +exp.toFixed(1)
-          });
         }
       }
+      sousedni_prechody.sort((a, b) => b.z - a.z || b.pozorovano - a.pozorovano);
+
       const doporucene_prechody = [];
       for (let b = 1; b <= 49; b++) {
         if (zSoucet[b] > 0) doporucene_prechody.push({ cislo: b, skore_z: +zSoucet[b].toFixed(2) });
@@ -1664,6 +1664,7 @@
         }
         return Math.max(0.0, Math.min(1.0, 1.0 - cdf));
       };
+
 
       const applyBH = (pVals) => {
         const mLen = pVals.length;
@@ -2438,20 +2439,34 @@
               break;
             }
 
-            case 21: {
+                case 21: {
               if (pk && Array.isArray(pk.doporucene_prechody) && pk.doporucene_prechody.length > 0) {
-                const topPrech = pk.doporucene_prechody.slice(0, 5).map(x => x.cislo);
-                const s1 = (pk.sousedni_prechody || [])[0];
-                const s2 = (pk.sousedni_prechody || [])[1];
+                const topPrech = pk.doporucene_prechody.slice(0, 8).map(x => x.cislo);
+                const vazby8 = (pk.sousedni_prechody || []).slice(0, 8);
+                const vazbyHtml = vazby8.length
+                  ? vazby8.map((v, i) => `
+                      <div style="display:flex; justify-content:space-between; align-items:center; padding:0.25rem 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
+                        <span style="color:var(--text-dim);">${i + 1}. vazba:</span>
+                        <span style="font-weight:700; color:var(--text);">
+                          ${String(v.zdroj).padStart(2, "0")} → ${String(v.cil).padStart(2, "0")}
+                          <span style="color:var(--accent); font-weight:600;">(Z = ${v.z}, ${v.pozorovano}×)</span>
+                        </span>
+                      </div>
+                    `).join("")
+                  : `<span class="stat-val">—</span>`;
+
                 bodyHtml =
-                  renderRow("TOP 5 následníků (Z-skóre):", renderBallGroup(topPrech, "green")) +
-                  renderRow("Nejsilnější vazba:", s1 ? `<span class="stat-val">${s1.zdroj} → ${s1.cil} (Z = ${s1.z}, ${s1.pozorovano}×)</span>` : `<span class="stat-val">—</span>`) +
-                  renderRow("2. nejsilnější vazba:", s2 ? `<span class="stat-val">${s2.zdroj} → ${s2.cil} (Z = ${s2.z}, ${s2.pozorovano}×)</span>` : `<span class="stat-val">—</span>`);
+                  renderRow("TOP 8 následníků (Z-skóre):", renderBallGroup(topPrech, "green")) +
+                  `<div style="margin-top:0.55rem; padding-top:0.45rem; border-top:1px dashed var(--border);">
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--text-dim); margin-bottom:0.3rem; text-transform:uppercase;">8 nejsilnějších přechodů po posledním tahu:</div>
+                    ${vazbyHtml}
+                  </div>`;
               } else {
                 bodyHtml = renderRow("Cloud data:", `<span class="stat-val">Čeká na další běh vypocet.py</span>`);
               }
               break;
             }
+
 
                            case 22: {
               if (pk && Array.isArray(pk.kombi_trojice) && pk.kombi_trojice.length > 0) {
