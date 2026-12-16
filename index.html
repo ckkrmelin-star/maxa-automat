@@ -1232,17 +1232,20 @@
         { kod: "T5", nazev: "Kitchen Sink", popis: "Součet pořadí: frekvence + mezera + přechod po minulém tahu.", ...rozlozKombiPlus(t5) }
       ];
 
-      // --- 2. AUDIT ÚSPĚŠNOSTI MODELŮ (POSLEDNÍ TAH + POSLEDNÍCH 100 TAHŮ) ---
-      const auditWindow = Math.min(100, Math.max(0, nTot - 60));
+      // --- 2. AUDIT ÚSPĚŠNOSTI MODELŮ (POSLEDNÍ TAH + POSLEDNÍCH 500 TAHŮ) ---
+      const auditWindow = Math.min(500, Math.max(0, nTot - 60));
       const modelySpec = [
-        { key: "vlna", nazev: "1. Živá Vlna & Momentum (TOP 8)" },
-        { key: "rep", nazev: "2. Maxa Report – Křížový průnik (TOP 8)" },
-        { key: "combo", nazev: "3. Spojený průnik Vlna + Report (TOP 8)" },
-        { key: "cold", nazev: "T3. Čistě COLD – nejdelší mezery (TOP 8)" },
-        { key: "ksink", nazev: "T5. Kitchen Sink – kombinace (TOP 8)" }
+        { key: "vlna", nazev: "1. Živá Vlna & Momentum (TOP 8)", size: 8 },
+        { key: "rep", nazev: "2. Maxa Report – Křížový průnik (TOP 8)", size: 8 },
+        { key: "combo", nazev: "3. Spojený průnik Vlna + Report (TOP 8)", size: 8 },
+        { key: "orto9", nazev: "4. Ortogonální rozpis Kombi Plus (9 čísel)", size: 9 },
+        { key: "cold", nazev: "T3. Čistě COLD – nejdelší mezery (TOP 8)", size: 8 },
+        { key: "ksink", nazev: "T5. Kitchen Sink – kombinace (TOP 8)", size: 8 }
       ];
       const statsMap = {};
-      modelySpec.forEach(m => { statsMap[m.key] = { hitsTotal: 0, maxHit: 0, lastHitNums: [] }; });
+      modelySpec.forEach(m => {
+        statsMap[m.key] = { hitsTotal: 0, drawsHit1: 0, drawsHit2: 0, maxHit: 0, lastHitNums: [] };
+      });
 
       const startIdx = nTot - auditWindow;
       for (let step = startIdx; step < nTot; step++) {
@@ -1286,13 +1289,22 @@
 
           const scVlna = emaPct * 2.1 + mom * 0.4 + (mkv / Math.max(1, nH)) * 170.0 - (zmrzle ? 7.5 : 0.0);
           const scRep = (c500 / Math.max(1, nH)) * 120.0 + (c100 / Math.max(1, w100s.length)) * 80.0 + (mkv / Math.max(1, nH)) * 220.0 + Math.min(gap, 35) * 0.45 + emaPct * 0.9;
-          rowsStep.push({ c, c500, gap, mkv, zmrzle, scVlna, scRep, scCombo: scVlna + scRep * 0.65 });
+          rowsStep.push({ c, c500, gap, mkv, emaPct, zmrzle, scVlna, scRep, scCombo: scVlna + scRep * 0.65 });
         }
 
         const top8Vlna = rowsStep.filter(x => !x.zmrzle).sort((a, b) => b.scVlna - a.scVlna).slice(0, 8).map(x => x.c);
         const top8Rep = rowsStep.slice().sort((a, b) => b.scRep - a.scRep).slice(0, 8).map(x => x.c);
         const top8Combo = rowsStep.filter(x => !x.zmrzle).sort((a, b) => b.scCombo - a.scCombo).slice(0, 8).map(x => x.c);
         const top8Cold = rowsStep.slice().sort((a, b) => (b.gap - a.gap) || (a.c - b.c)).slice(0, 8).map(x => x.c);
+
+        // Ortogonální devítka (3 EMA + 3 Markov + 3 Cold bez duplicit)
+        const uSet = new Set();
+        const pEma = rowsStep.filter(x => !x.zmrzle).sort((a, b) => b.emaPct - a.emaPct).slice(0, 3).map(x => x.c);
+        pEma.forEach(c => uSet.add(c));
+        const pMkv = rowsStep.filter(x => !x.zmrzle && !uSet.has(x.c)).sort((a, b) => b.mkv - a.mkv).slice(0, 3).map(x => x.c);
+        pMkv.forEach(c => uSet.add(c));
+        const pCold = rowsStep.filter(x => !uSet.has(x.c)).sort((a, b) => b.gap - a.gap).slice(0, 3).map(x => x.c);
+        const orto9 = [...pEma, ...pMkv, ...pCold];
 
         const byF = rowsStep.slice().sort((a, b) => b.c500 - a.c500).map(x => x.c);
         const byG = rowsStep.slice().sort((a, b) => b.gap - a.gap).map(x => x.c);
@@ -1301,10 +1313,12 @@
           .map(c => ({ c, r: byF.indexOf(c) + byG.indexOf(c) + byM.indexOf(c) }))
           .sort((a, b) => a.r - b.r).slice(0, 8).map(x => x.c);
 
-        const preds = { vlna: top8Vlna, rep: top8Rep, combo: top8Combo, cold: top8Cold, ksink: top8Ksink };
+        const preds = { vlna: top8Vlna, rep: top8Rep, combo: top8Combo, orto9, cold: top8Cold, ksink: top8Ksink };
         for (const k of Object.keys(preds)) {
           const hitNums = preds[k].filter(n => targetNums.includes(n));
           statsMap[k].hitsTotal += hitNums.length;
+          if (hitNums.length >= 1) statsMap[k].drawsHit1++;
+          if (hitNums.length >= 2) statsMap[k].drawsHit2++;
           if (hitNums.length > statsMap[k].maxHit) statsMap[k].maxHit = hitNums.length;
           if (step === nTot - 1) statsMap[k].lastHitNums = hitNums;
         }
@@ -1315,19 +1329,20 @@
         radky: modelySpec.map(m => {
           const st = statsMap[m.key];
           const avgHit = auditWindow ? (st.hitsTotal / auditWindow) : 0;
-          const pct = (avgHit / 8) * 100;
-          const lastPct = (st.lastHitNums.length / 8) * 100;
+          const hit1Pct = auditWindow ? ((st.drawsHit1 / auditWindow) * 100) : 0;
+          const hit2Pct = auditWindow ? ((st.drawsHit2 / auditWindow) * 100) : 0;
           return {
             nazev: m.nazev,
+            size: m.size,
             lastHitNums: st.lastHitNums,
-            lastPct: lastPct.toFixed(1),
             avgHit: avgHit.toFixed(2),
-            pct: pct.toFixed(2),
-            diffPct: (pct - 12.24).toFixed(2),
+            hit1Pct: hit1Pct.toFixed(1),
+            hit2Pct: hit2Pct.toFixed(1),
             maxHit: st.maxHit
           };
         })
       };
+
 
 
       const top10Vlna = new Set(byVlna.slice(0, 10).map(x => x.c));
@@ -2204,54 +2219,52 @@
               break;
             }
 
-            case 27: {
-              const au = m?.auditModelu;
-              if (!au || !au.pocetTahu) {
-                bodyHtml = `<div class="empty-msg">Nedostatek dat pro výpočet zpětného auditu…</div>`;
-                break;
-              }
-              const rowsHtml = au.radky.map(r => {
-                const diffNum = parseFloat(r.diffPct);
-                const diffColor = diffNum >= 0 ? "var(--green)" : "var(--red)";
-                const diffSign = diffNum >= 0 ? "+" : "";
-                const hitText = r.lastHitNums.length
-                  ? r.lastHitNums.map(n => String(n).padStart(2, "0")).join(", ")
-                  : "0 zásahů";
-                return `
-                  <tr style="border-bottom:1px solid var(--border);">
-                    <td style="padding:0.5rem 0.45rem; font-weight:700; color:var(--text);">${r.nazev}</td>
-                    <td style="padding:0.5rem 0.45rem;">
-                      <b>${r.lastHitNums.length} / 8</b> (${r.lastPct} %)
-                      <div style="font-size:0.74rem; color:var(--accent);">${hitText}</div>
-                    </td>
-                    <td style="padding:0.5rem 0.45rem;"><b>${r.avgHit}</b> zásahu / tah</td>
-                    <td style="padding:0.5rem 0.45rem; font-weight:700; color:${diffColor};">${r.pct} % (${diffSign}${r.diffPct} %)</td>
-                    <td style="padding:0.5rem 0.45rem;"><b>${r.maxHit} / 8</b></td>
-                  </tr>
-                `;
-              }).join("");
-
-              bodyHtml = `
-                <div style="font-size:0.79rem; color:var(--text-dim); margin-bottom:0.65rem;">
-                  Ověřeno na <strong>${au.pocetTahu} následných tazích</strong> (bez znalosti budoucích výsledků). Teoretická náhoda pro 8 čísel = <strong>0,98 zásahu / tah (12,24 %)</strong>.
-                </div>
-                <div style="overflow-x:auto;">
-                  <table style="width:100%; border-collapse:collapse; font-size:0.83rem; text-align:left;">
-                    <thead>
-                      <tr style="border-bottom:1px solid var(--border); color:var(--text-dim); font-size:0.75rem; text-transform:uppercase;">
-                        <th style="padding:0.4rem 0.45rem;">Metrika / Model</th>
-                        <th style="padding:0.4rem 0.45rem;">Poslední tah</th>
-                        <th style="padding:0.4rem 0.45rem;">Průměr (100 tahů)</th>
-                        <th style="padding:0.4rem 0.45rem;">Úspěšnost % (vs. náhoda)</th>
-                        <th style="padding:0.4rem 0.45rem;">Rekord (1 tah)</th>
-                      </tr>
-                    </thead>
-                    <tbody>${rowsHtml}</tbody>
-                  </table>
-                </div>
-              `;
+          case 27: {
+            const au = m?.auditModelu;
+            if (!au || !au.pocetTahu) {
+              bodyHtml = `<div class="empty-msg">Nedostatek dat pro výpočet zpětného auditu…</div>`;
               break;
             }
+            const rowsHtml = au.radky.map(r => {
+              const hitText = r.lastHitNums.length
+                ? r.lastHitNums.map(n => String(n).padStart(2, "0")).join(", ")
+                : "0 zásahů";
+              return `
+                <tr style="border-bottom:1px solid var(--border);">
+                  <td style="padding:0.5rem 0.45rem; font-weight:700; color:var(--text);">${r.nazev}</td>
+                  <td style="padding:0.5rem 0.45rem;">
+                    <b>${r.lastHitNums.length} / ${r.size}</b>
+                    <div style="font-size:0.74rem; color:var(--accent);">${hitText}</div>
+                  </td>
+                  <td style="padding:0.5rem 0.45rem; font-weight:700; color:var(--green);">${r.hit1Pct} % tahů</td>
+                  <td style="padding:0.5rem 0.45rem; font-weight:700; color:var(--accent);">${r.hit2Pct} % tahů</td>
+                  <td style="padding:0.5rem 0.45rem;"><b>${r.avgHit}</b> / tah (max <b>${r.maxHit}</b>)</td>
+                </tr>
+              `;
+            }).join("");
+
+            bodyHtml = `
+              <div style="font-size:0.79rem; color:var(--text-dim); margin-bottom:0.65rem;">
+                Zpětný audit na <strong>${au.pocetTahu} následných tazích</strong> (bez znalosti budoucích výsledků). U náhodné osmičky padne alespoň 1 číslo v <strong>65,8 % tahů</strong> a 2+ čísla v <strong>25,4 % tahů</strong>.
+              </div>
+              <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.83rem; text-align:left;">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border); color:var(--text-dim); font-size:0.75rem; text-transform:uppercase;">
+                      <th style="padding:0.4rem 0.45rem;">Metrika / Model</th>
+                      <th style="padding:0.4rem 0.45rem;">Poslední tah</th>
+                      <th style="padding:0.4rem 0.45rem;">Aspoň 1 zásah</th>
+                      <th style="padding:0.4rem 0.45rem;">2+ zásahy v tahu</th>
+                      <th style="padding:0.4rem 0.45rem;">Průměr (Rekord)</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+            `;
+            break;
+          }
+
 
                  case 19: {
               const sortedRows = getSortedMatrixRows(m.rows);
