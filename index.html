@@ -2041,52 +2041,65 @@
               bodyHtml = `<div class="empty-msg">Generuji denní analytický rozbor…</div>`;
               break;
             }
-            const fmt = (arr) => arr.map(n => String(n).padStart(2, "0")).join(" · ");
             const s = dr.sestava;
+            const bGroup = (arr, color = "blue") => renderBallGroup(arr, color);
+            const singleBall = (n, color = "blue") =>
+              `<span class="ball ${color}" style="width:28px;height:28px;font-size:0.8rem;display:inline-flex;align-items:center;justify-content:center;">${String(n).padStart(2, "0")}</span>`;
 
             const evalHtml = dr.vyhodnoceniMinuleho
               ? dr.vyhodnoceniMinuleho.map(g => {
                   const hitBadge = g.hits.length
-                    ? `<span style="color:var(--green); font-weight:700;">✓ ${g.hits.length} zásah (${fmt(g.hits)})</span>`
-                    : `<span style="color:var(--text-dim);">0 zásahů</span>`;
-                  return `<div style="display:flex; justify-content:space-between; padding:0.25rem 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
-                    <span><b>Skupina ${g.kod}:</b> ${fmt(g.nums)}</span>
+                    ? `<span style="color:var(--green); font-weight:700; display:inline-flex; align-items:center; gap:0.3rem;">✓ ${g.hits.length} zásah ${bGroup(g.hits, "green")}</span>`
+                    : `<span style="color:var(--text-dim); font-size:0.76rem;">0 zásahů</span>`;
+                  return `<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.35rem 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
+                    <span style="display:inline-flex; align-items:center; gap:0.45rem; flex-wrap:wrap;"><b>Skupina ${g.kod}:</b> ${bGroup(g.nums, "muted")}</span>
                     <span>${hitBadge}</span>
                   </div>`;
                 }).join("")
               : "";
 
-            const kotvyRows = dr.jadro8.map(x => `
-              <tr style="border-bottom:1px solid var(--border); vertical-align:top;">
-                <td style="padding:0.55rem 0.45rem; font-weight:800; font-size:0.95rem; color:var(--accent); white-space:nowrap;">${String(x.c).padStart(2, "0")}</td>
-                <td style="padding:0.55rem 0.45rem; font-size:0.79rem; line-height:1.45; color:var(--text);">${x.oporaText}</td>
-                <td style="padding:0.55rem 0.45rem; font-size:0.79rem; line-height:1.45; color:${x.barva}; font-weight:600;">${x.roleText}</td>
-              </tr>
-            `).join("");
+            const kotvyRows = dr.jadro8.map((x, idx) => {
+              const ballColor = idx === 0 ? "amber" : (x.rezim.includes("ROZJETA") ? "green" : "blue");
+              return `
+                <tr style="border-bottom:1px solid var(--border); vertical-align:middle;">
+                  <td style="padding:0.5rem 0.45rem; white-space:nowrap;">${singleBall(x.c, ballColor)}</td>
+                  <td style="padding:0.5rem 0.45rem; font-size:0.79rem; line-height:1.45; color:var(--text);">${x.oporaText}</td>
+                  <td style="padding:0.5rem 0.45rem; font-size:0.79rem; line-height:1.45; color:${x.barva}; font-weight:600;">${x.roleText}</td>
+                </tr>
+              `;
+            }).join("");
 
             bodyHtml = `
-              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:1rem; font-size:0.83rem;">
-                <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.9rem;">
-                  <div style="font-weight:800; color:var(--accent); margin-bottom:0.45rem;">1. Vyhodnocení minulého tahu (${dr.poslDatum})</div>
-                  <div style="margin-bottom:0.5rem;">Tažená šestice: <strong style="color:var(--green);">${fmt(dr.poslCisla)}</strong></div>
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; font-size:0.83rem;">
+                <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.95rem;">
+                  <div style="font-weight:800; color:var(--accent); margin-bottom:0.55rem;">1. Vyhodnocení minulého tahu (${dr.poslDatum})</div>
+                  <div style="margin-bottom:0.6rem; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                    <span>Tažená šestice:</span> ${bGroup(dr.poslCisla, "green")}
+                  </div>
                   ${evalHtml}
-                  <div style="margin-top:0.55rem; font-size:0.77rem; color:var(--text-dim); line-height:1.45;">
-                    ${dr.nejdelsiUkoncena ? `• Tah ukončil nejdelší mezeru u čísla <b>${String(dr.nejdelsiUkoncena.c).padStart(2, "0")}</b> (${dr.nejdelsiUkoncena.prevGap} tahů bez zásahu).<br>` : ""}
-                    • Opakování z předchozího tahu (back-to-back): <b>${dr.b2bCisla.length ? fmt(dr.b2bCisla) : "žádné"}</b>.
+                  <div style="margin-top:0.6rem; font-size:0.78rem; color:var(--text-dim); line-height:1.5;">
+                    ${dr.nejdelsiUkoncena ? `<div style="display:flex; align-items:center; gap:0.35rem; margin-bottom:0.25rem;">• Ukončená nejdelší mezera: ${singleBall(dr.nejdelsiUkoncena.c, "amber")} <span>(${dr.nejdelsiUkoncena.prevGap} tahů bez zásahu)</span></div>` : ""}
+                    <div style="display:flex; align-items:center; gap:0.35rem;">• Opakování z předchozího tahu (back-to-back): ${dr.b2bCisla.length ? bGroup(dr.b2bCisla, "blue") : "<b>žádné</b>"}</div>
                   </div>
                 </div>
 
-                <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.9rem;">
-                  <div style="font-weight:800; color:var(--green); margin-bottom:0.45rem;">2. Finální sestava A–F &amp; Vyvážený Sniper 7</div>
-                  <div class="stat-row"><span class="stat-label">Skupina A (Trojice – hlavní shoda):</span><span class="stat-val" style="color:var(--amber);">${fmt(s.A)}</span></div>
-                  <div class="stat-row"><span class="stat-label">Skupina B (Trojice – kotvy vlny):</span><span class="stat-val">${fmt(s.B)}</span></div>
-                  <div class="stat-row"><span class="stat-label">Skupina C (Dvojice – průnik):</span><span class="stat-val">${fmt(s.C)}</span></div>
-                  <div class="stat-row"><span class="stat-label">Skupina D (Dvojice – opory):</span><span class="stat-val">${fmt(s.D)}</span></div>
-                  <div class="stat-row"><span class="stat-label">Skupina E (Dvojice – Report):</span><span class="stat-val">${fmt(s.E)}</span></div>
-                  <div class="stat-row"><span class="stat-label">Skupina F (Sólo – pojistka):</span><span class="stat-val" style="color:var(--green);">${fmt(s.F)}</span></div>
-                  <div style="margin-top:0.65rem; padding-top:0.55rem; border-top:1px dashed var(--border); font-size:0.79rem;">
-                    <div style="font-weight:700; color:var(--accent); margin-bottom:0.25rem;">Vyvážený Sniper 7 (1×T + 3×D + 1×S):</div>
-                    <div><b>T1:</b> ${fmt(s.sniper.T1)} &nbsp;|&nbsp; <b>D1:</b> ${fmt(s.sniper.D1)} &nbsp;|&nbsp; <b>D2:</b> ${fmt(s.sniper.D2)} &nbsp;|&nbsp; <b>D3:</b> ${fmt(s.sniper.D3)} &nbsp;|&nbsp; <b>S1:</b> ${fmt(s.sniper.S1)}</div>
+                <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.95rem;">
+                  <div style="font-weight:800; color:var(--green); margin-bottom:0.55rem;">2. Finální sestava A–F &amp; Vyvážený Sniper 7</div>
+                  <div class="stat-row"><span class="stat-label">Skupina A (Trojice – hlavní shoda):</span>${bGroup(s.A, "amber")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina B (Trojice – kotvy vlny):</span>${bGroup(s.B, "blue")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina C (Dvojice – průnik):</span>${bGroup(s.C, "blue")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina D (Dvojice – opory):</span>${bGroup(s.D, "green")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina E (Dvojice – Report):</span>${bGroup(s.E, "blue")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina F (Sólo – pojistka):</span>${bGroup(s.F, "green")}</div>
+                  <div style="margin-top:0.7rem; padding-top:0.6rem; border-top:1px dashed var(--border); font-size:0.79rem;">
+                    <div style="font-weight:700; color:var(--accent); margin-bottom:0.4rem;">Vyvážený Sniper 7 (1×T + 3×D + 1×S):</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:0.55rem 0.9rem; align-items:center;">
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>T1:</b> ${bGroup(s.sniper.T1, "amber")}</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>D1:</b> ${bGroup(s.sniper.D1, "blue")}</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>D2:</b> ${bGroup(s.sniper.D2, "blue")}</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>D3:</b> ${bGroup(s.sniper.D3, "green")}</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>S1:</b> ${bGroup(s.sniper.S1, "green")}</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2110,6 +2123,7 @@
             `;
             break;
           }
+
 
 
               case 1:
