@@ -841,6 +841,8 @@
 
 
     const CARDS_CONFIG = [
+    
+          { id: 28, title: "Denní analytický rozbor & Sestava skupin (A–F + Sniper 7)", tag: "Živý rozbor", spanFull: true, desc: "Automatické vyhodnocení minulého tahu, analýza 8 klíčových kotev a sestava skupin A–F + Sniper 7 pro příští losování." },
       { id: 1, title: "1. Model Živá Vlna & Momentum (500)", tag: "Analytický model", desc: "Upřednostňuje rozjetou vlnu (EMA 150 + Momentum) a vyřazuje zmrzlá čísla." },
       { id: 2, title: "2. Model Maxa Report (Křížový průnik)", tag: "Analytický model", desc: "Markovovy přechody + souvýskyty + tlak dlouhých mezer." },
       { id: 3, title: "3. Spojený průnik (Vlna + Report bez zmrzlých)", tag: "Analytický model", desc: "Kompromisní výběr s ochranou proti zmrzlým číslům + shoda TOP 10." },
@@ -865,7 +867,7 @@
       { id: 21, title: "Pokročilé: Následné přechody po posledním tahu", tag: "Pokročilé AI", desc: "Nejsilnější přímí následníci tažených čísel z posledního slosování." },
       { id: 22, title: "Pokročilé: Kombi & Kombi Plus trojice / dvojice", tag: "Pokročilé AI", desc: "Nejsilnější skupinové vazby vypočtené z historie po zahřátí." },
       { id: 26, title: "Turnaj strategií (T1–T5) — predikce osmiček a rozklad Kombi Plus", tag: "Turnaj T1–T5", spanFull: true, desc: "Výběr 8 čísel z 5 strategií včetně automatického rozkladu do skupin (1× Trojice + 2× Dvojice + 1× Sólo)." },
-      { id: 27, title: "Audit úspěšnosti modelů (Poslední tah & 100 tahů)", tag: "Zpětný audit", spanFull: true, desc: "Vyhodnocení predikcí (TOP 8) proti skutečně vylosovaným číslům v následném tahu oproti náhodě (12,24 %)." },
+      { id: 27, title: "Audit úspěšnosti modelů (Poslední tah & 500 tahů)", tag: "Zpětný audit", spanFull: true, desc: "Vyhodnocení predikcí (TOP 8) proti skutečně vylosovaným číslům v následném tahu oproti náhodě (12,24 %)." },
 
       { id: 19, title: "Kompletní srovnávací tabulka 1–49 (Vlna vs. Report)", tag: "Matice 49", spanFull: true, desc: "Kliknutím na záhlaví sloupce tabulku okamžitě seřadíte." }
     ];
@@ -1344,6 +1346,107 @@
       };
 
 
+      // --- 3. AUTOMATICKÝ DENNÍ ROZBOR, VYHODNOCENÍ MINULÉHO TAHU & SESTAVA A–F + SNIPER 7 ---
+      const sestavSkupinyAF = (aktivniList, repList, comboList) => {
+        const cTop = comboList.slice(0, 8).map(x => x.c);
+        const rTop = repList.filter(x => !x.rezim.includes("ZMRZLE")).slice(0, 8).map(x => x.c);
+        const vTop = aktivniList.slice(0, 8).map(x => x.c);
+        const shoda = cTop.filter(c => rTop.includes(c) && vTop.includes(c));
+
+        const gA = (shoda.length >= 3 ? shoda.slice(0, 3) : comboTroj).slice().sort((a, b) => a - b);
+        const gB = comboTroj2.slice().sort((a, b) => a - b);
+        const gC = comboDvoj.slice().sort((a, b) => a - b);
+        const gD = comboDvoj2.slice().sort((a, b) => a - b);
+        const gE = repDvoj.slice().sort((a, b) => a - b);
+        const gF = [comboSola[0] || repSola[0]];
+
+        const sCore = Array.from(new Set([...gA, ...gB, ...gC, ...gD, ...gE])).slice(0, 6);
+        const sniper = {
+          T1: sCore.slice(0, 3).sort((a, b) => a - b),
+          D1: [sCore[0], sCore[1]].filter(Boolean).sort((a, b) => a - b),
+          D2: [sCore[1], sCore[2]].filter(Boolean).sort((a, b) => a - b),
+          D3: [sCore[3] || sCore[0], sCore[4] || sCore[2]].filter(Boolean).sort((a, b) => a - b),
+          S1: gF
+        };
+        return { A: gA, B: gB, C: gC, D: gD, E: gE, F: gF, sniper };
+      };
+
+      const aktualniSestava = sestavSkupinyAF(aktivniVlna, byRep, byCombo);
+
+      // Zpětné vyhodnocení minulého tahu (co ukončil + zásahy skupin z předchozího stavu)
+      const minulyTah = nTot >= 2 ? tahySub[nTot - 2] : null;
+      const b2bCisla = minulyTah ? poslCisla.filter(n => minulyTah.numbers.includes(n)) : [];
+      const ukonceneMezery = poslCisla.map(c => {
+        let prevGap = 0;
+        for (let k = nTot - 2; k >= 0; k--) {
+          if (tahySub[k].numbers.includes(c)) break;
+          prevGap++;
+        }
+        return { c, prevGap };
+      }).sort((a, b) => b.prevGap - a.prevGap);
+
+      // Sestavení skupin A–F z předchozího tahu (step = nTot - 1) pro kontrolu zásahů
+      let vyhodnoceniMinuleho = null;
+      if (nTot > 65) {
+        const prevHist = tahySub.slice(Math.max(0, nTot - 501), nTot - 1);
+        const pH = prevHist.length;
+        const pEma = new Float64Array(50).fill(6.0 / 49.0);
+        const pLast = new Int32Array(50).fill(-1);
+        const pTr = Array.from({ length: 50 }, () => new Uint16Array(50));
+        for (let i = 0; i < pH; i++) {
+          const ns = prevHist[i].numbers;
+          for (let c = 1; c <= 49; c++) {
+            const hit = ns.includes(c);
+            pEma[c] = alpha * (hit ? 1 : 0) + (1 - alpha) * pEma[c];
+            if (hit) pLast[c] = i;
+          }
+          if (i > 0) prevHist[i - 1].numbers.forEach(p => ns.forEach(n => pTr[p][n]++));
+        }
+        const pPrevNs = prevHist[pH - 1].numbers;
+        const pRows = [];
+        for (let c = 1; c <= 49; c++) {
+          const c20 = prevHist.slice(-20).reduce((s, t) => s + (t.numbers.includes(c) ? 1 : 0), 0);
+          const c100 = prevHist.slice(-100).reduce((s, t) => s + (t.numbers.includes(c) ? 1 : 0), 0);
+          const c500 = prevHist.reduce((s, t) => s + (t.numbers.includes(c) ? 1 : 0), 0);
+          const gap = pLast[c] >= 0 ? (pH - 1 - pLast[c]) : pH;
+          const mom = ((c20 / 20) - (c500 / pH)) * 100;
+          const emaPct = pEma[c] * 100;
+          const mkv = pPrevNs.reduce((s, p) => s + pTr[p][c], 0);
+          const zmrzle = (c20 === 0 && gap >= 18);
+          const scV = emaPct * 2.1 + mom * 0.4 + (mkv / pH) * 170 - (zmrzle ? 7.5 : 0);
+          const scR = (c500 / pH) * 120 + (c100 / 100) * 80 + (mkv / pH) * 220 + Math.min(gap, 35) * 0.45 + emaPct * 0.9;
+          pRows.push({ c, zmrzle, scV, scR, scC: scV + scR * 0.65 });
+        }
+        const pAct = pRows.filter(x => !x.zmrzle).sort((a, b) => b.scV - a.scV);
+        const pRep = pRows.slice().sort((a, b) => b.scR - a.scR);
+        const pCom = pRows.filter(x => !x.zmrzle).sort((a, b) => b.scC - a.scC);
+
+        const prevGroups = [
+          { kod: "A (Trojice)", nums: pCom.slice(0, 3).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "B (Trojice)", nums: pCom.slice(3, 6).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "C (Dvojice)", nums: pCom.slice(0, 2).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "D (Dvojice)", nums: pCom.slice(2, 4).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "E (Dvojice)", nums: pRep.slice(0, 2).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "F (Sólo)", nums: [pCom[0].c] }
+        ];
+        vyhodnoceniMinuleho = prevGroups.map(g => ({
+          ...g,
+          hits: g.nums.filter(n => poslCisla.includes(n))
+        }));
+      }
+
+      const zmrzlaVarovani = byRep.slice(0, 6).filter(x => x.rezim.includes("ZMRZLE")).map(x => `${String(x.c).padStart(2, "0")} (gap ${x.gap})`);
+
+      const denniRozbor = {
+        poslDatum,
+        poslCisla,
+        b2bCisla,
+        nejdelsiUkoncena: ukonceneMezery[0] || null,
+        vyhodnoceniMinuleho,
+        jadro8: byCombo.slice(0, 8),
+        zmrzlaVarovani,
+        sestava: aktualniSestava
+      };
 
       const top10Vlna = new Set(byVlna.slice(0, 10).map(x => x.c));
       const shodaTop10 = byRep.slice(0, 10).map(x => x.c).filter(c => top10Vlna.has(c)).sort((a, b) => a - b);
@@ -1565,11 +1668,13 @@
         r.bhSame = bh2[idx];
       });
 
-          return {
+        return {
         rozborPoslednihoTahu,
         turnajT1T5,
         auditModelu,
+        denniRozbor,
         localPokrocile,
+
 
 
         nazev, pocet: nTot, poslDatum, poslCisla,
@@ -1871,7 +1976,81 @@
 
         if (m) {
           switch (card.id) {
-                       case 1:
+          case 28: {
+            const dr = m?.denniRozbor;
+            if (!dr) {
+              bodyHtml = `<div class="empty-msg">Generuji denní analytický rozbor…</div>`;
+              break;
+            }
+            const fmt = (arr) => arr.map(n => String(n).padStart(2, "0")).join(" · ");
+            const s = dr.sestava;
+
+            const evalHtml = dr.vyhodnoceniMinuleho
+              ? dr.vyhodnoceniMinuleho.map(g => {
+                  const hitBadge = g.hits.length
+                    ? `<span style="color:var(--green); font-weight:700;">✓ ${g.hits.length} zásah (${fmt(g.hits)})</span>`
+                    : `<span style="color:var(--text-dim);">0 zásahů</span>`;
+                  return `<div style="display:flex; justify-content:space-between; padding:0.25rem 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
+                    <span><b>Skupina ${g.kod}:</b> ${fmt(g.nums)}</span>
+                    <span>${hitBadge}</span>
+                  </div>`;
+                }).join("")
+              : "";
+
+            const kotvyRows = dr.jadro8.map((x, idx) => `
+              <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:0.42rem 0.4rem; font-weight:800; color:var(--accent);">${String(x.c).padStart(2, "0")}</td>
+                <td style="padding:0.42rem 0.4rem; font-size:0.78rem;">#${idx + 1} v průniku · EMA ${x.ema.toFixed(2)} % · ${x.c100}×/100 · gap <b>${x.gap}</b> (avg ${x.avgGap})</td>
+                <td style="padding:0.42rem 0.4rem; font-size:0.78rem; color:${x.barva}; font-weight:600;">${x.rezim}</td>
+              </tr>
+            `).join("");
+
+            bodyHtml = `
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(310px, 1fr)); gap:1rem; font-size:0.83rem;">
+                <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.9rem;">
+                  <div style="font-weight:800; color:var(--accent); margin-bottom:0.45rem;">1. Vyhodnocení minulého tahu (${dr.poslDatum})</div>
+                  <div style="margin-bottom:0.5rem;">Tažená šestice: <strong style="color:var(--green);">${fmt(dr.poslCisla)}</strong></div>
+                  ${evalHtml}
+                  <div style="margin-top:0.55rem; font-size:0.77rem; color:var(--text-dim); line-height:1.45;">
+                    ${dr.nejdelsiUkoncena ? `• Tah ukončil nejdelší mezeru u čísla <b>${String(dr.nejdelsiUkoncena.c).padStart(2, "0")}</b> (${dr.nejdelsiUkoncena.prevGap} tahů bez zásahu).<br>` : ""}
+                    • Opakování z předchozího tahu (back-to-back): <b>${dr.b2bCisla.length ? fmt(dr.b2bCisla) : "žádné"}</b>.
+                  </div>
+                </div>
+
+                <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.9rem;">
+                  <div style="font-weight:800; color:var(--green); margin-bottom:0.45rem;">2. Finální sestava A–F &amp; Vyvážený Sniper 7</div>
+                  <div class="stat-row"><span class="stat-label">Skupina A (Trojice – hlavní shoda):</span><span class="stat-val" style="color:var(--amber);">${fmt(s.A)}</span></div>
+                  <div class="stat-row"><span class="stat-label">Skupina B (Trojice – kotvy vlny):</span><span class="stat-val">${fmt(s.B)}</span></div>
+                  <div class="stat-row"><span class="stat-label">Skupina C (Dvojice – průnik):</span><span class="stat-val">${fmt(s.C)}</span></div>
+                  <div class="stat-row"><span class="stat-label">Skupina D (Dvojice – opory):</span><span class="stat-val">${fmt(s.D)}</span></div>
+                  <div class="stat-row"><span class="stat-label">Skupina E (Dvojice – Report):</span><span class="stat-val">${fmt(s.E)}</span></div>
+                  <div class="stat-row"><span class="stat-label">Skupina F (Sólo – pojistka):</span><span class="stat-val" style="color:var(--green);">${fmt(s.F)}</span></div>
+                  <div style="margin-top:0.65rem; padding-top:0.55rem; border-top:1px dashed var(--border); font-size:0.79rem;">
+                    <div style="font-weight:700; color:var(--accent); margin-bottom:0.25rem;">Vyvážený Sniper 7 (1×T + 3×D + 1×S):</div>
+                    <div><b>T1:</b> ${fmt(s.sniper.T1)} &nbsp;|&nbsp; <b>D1:</b> ${fmt(s.sniper.D1)} &nbsp;|&nbsp; <b>D2:</b> ${fmt(s.sniper.D2)} &nbsp;|&nbsp; <b>D3:</b> ${fmt(s.sniper.D3)} &nbsp;|&nbsp; <b>S1:</b> ${fmt(s.sniper.S1)}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top:0.9rem; overflow-x:auto;">
+                <div style="font-weight:800; color:var(--text); font-size:0.84rem; margin-bottom:0.35rem;">3. Rozbor 8 klíčových kotev pro příští losování (${m.nazev})</div>
+                <table style="width:100%; border-collapse:collapse; font-size:0.81rem; text-align:left;">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border); color:var(--text-dim); font-size:0.73rem; text-transform:uppercase;">
+                      <th style="padding:0.35rem 0.4rem;">Číslo</th>
+                      <th style="padding:0.35rem 0.4rem;">Opora v datech (EMA 150, frekvence &amp; gap)</th>
+                      <th style="padding:0.35rem 0.4rem;">Stav vlny</th>
+                    </tr>
+                  </thead>
+                  <tbody>${kotvyRows}</tbody>
+                </table>
+                ${dr.zmrzlaVarovani.length ? `<div style="margin-top:0.45rem; font-size:0.75rem; color:var(--amber);">Filtr zmrzlých čísel (vyřazeno z hlavních skupin): ${dr.zmrzlaVarovani.join(", ")}.</div>` : ""}
+              </div>
+            `;
+            break;
+          }
+
+              case 1:
               bodyHtml =
                 renderRow("A1 (1. trojice):", renderBallGroup(m.vlnaTroj, "green")) +
                 renderRow("A2 (2. trojice):", renderBallGroup(m.vlnaTroj2, "green")) +
