@@ -2251,9 +2251,13 @@
               break;
             }
 
-            case 19: {
+                 case 19: {
               const sortedRows = getSortedMatrixRows(m.rows);
-
+              bodyHtml = `
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
                         <th onclick="sortMatrix(0)"># Vlna</th>
                         <th onclick="sortMatrix(1)"># Report</th>
                         <th onclick="sortMatrix(2)">Číslo</th>
@@ -2293,6 +2297,7 @@
                         `;
                       }).join("")}
                     </tbody>
+
                   </table>
                 </div>
               `;
