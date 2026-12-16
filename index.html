@@ -1347,33 +1347,91 @@
 
 
       // --- 3. AUTOMATICKÝ DENNÍ ROZBOR, VYHODNOCENÍ MINULÉHO TAHU & SESTAVA A–F + SNIPER 7 ---
-      const sestavSkupinyAF = (aktivniList, repList, comboList) => {
-        const cTop = comboList.slice(0, 8).map(x => x.c);
-        const rTop = repList.filter(x => !x.rezim.includes("ZMRZLE")).slice(0, 8).map(x => x.c);
-        const vTop = aktivniList.slice(0, 8).map(x => x.c);
-        const shoda = cTop.filter(c => rTop.includes(c) && vTop.includes(c));
+      const dnyNazvy = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
+      const dnyPrid = ["nedělním", "pondělním", "úterním", "středečním", "čtvrtečním", "pátečním", "sobotním"];
+      const dnyPredlozka = ["v neděli", "v pondělí", "v úterý", "ve středu", "ve čtvrtek", "v pátek", "v sobotu"];
 
-        const gA = (shoda.length >= 3 ? shoda.slice(0, 3) : comboTroj).slice().sort((a, b) => a - b);
-        const gB = comboTroj2.slice().sort((a, b) => a - b);
-        const gC = comboDvoj.slice().sort((a, b) => a - b);
-        const gD = comboDvoj2.slice().sort((a, b) => a - b);
-        const gE = repDvoj.slice().sort((a, b) => a - b);
-        const gF = [comboSola[0] || repSola[0]];
+      // Určení příštího losování podle posledního záznamu
+      const lastTimeRaw = String(posledni.time || poslDatum || "").toLowerCase();
+      const nextIsVecer = lastTimeRaw.includes("odpo") || lastTimeRaw.includes("14");
+      const cilovyCasTxt = currentRegime === "odp"
+        ? "odpoledne (14:10)"
+        : currentRegime === "vec"
+          ? "večer (18:10)"
+          : (nextIsVecer ? "večer (18:10)" : "odpoledne (14:10)");
 
-        const sCore = Array.from(new Set([...gA, ...gB, ...gC, ...gD, ...gE])).slice(0, 6);
-        const sniper = {
-          T1: sCore.slice(0, 3).sort((a, b) => a - b),
-          D1: [sCore[0], sCore[1]].filter(Boolean).sort((a, b) => a - b),
-          D2: [sCore[1], sCore[2]].filter(Boolean).sort((a, b) => a - b),
-          D3: [sCore[3] || sCore[0], sCore[4] || sCore[2]].filter(Boolean).sort((a, b) => a - b),
-          S1: gF
+      // Odhad dne v týdnu pro příští losování
+      const nowD = new Date();
+      const dayIdx = nowD.getDay();
+      const denCilTxt = `${dnyPredlozka[dayIdx]} ${nowD.getDate()}. ${nowD.getMonth() + 1}. (${cilovyCasTxt})`;
+
+      // Historický žebříček pro daný den v týdnu
+      const dayCounts = new Uint32Array(50);
+      tahySub.forEach(t => {
+        const mDate = String(t.formattedDate || "").match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+        if (mDate) {
+          const dt = new Date(Number(mDate[3]), Number(mDate[2]) - 1, Number(mDate[1]));
+          if (dt.getDay() === dayIdx) t.numbers.forEach(n => dayCounts[n]++);
+        }
+      });
+      const dayRankMap = {};
+      Array.from({ length: 49 }, (_, i) => i + 1)
+        .sort((a, b) => dayCounts[b] - dayCounts[a] || a - b)
+        .forEach((c, i) => { dayRankMap[c] = { rank: i + 1, cnt: dayCounts[c] }; });
+
+      // Sestavení bohatého popisu pro TOP 8 aktivních kotev
+      const top10VSet = new Set(byVlna.slice(0, 10).map(x => x.c));
+      const jadro8 = byCombo.slice(0, 8).map((x, idx) => {
+        const exp500 = Math.min(500, nTot) * (6 / 49);
+        const std500 = Math.sqrt(Math.max(1, exp500 * (43 / 49)));
+        const z500 = ((x.c500 - exp500) / std500).toFixed(1);
+        const zStr = Number(z500) >= 0 ? `+${z500}` : z500;
+        const dInfo = dayRankMap[x.c];
+
+        const opory = [];
+        opory.push(`#${x.rankRep} v křížovém hlasování (${x.hlasy}/8 hlasů)`);
+        if (dInfo && dInfo.rank <= 8) {
+          opory.push(`#${dInfo.rank} v ${dnyPrid[dayIdx]} žebříčku (${dInfo.cnt}×)`);
+        }
+        opory.push(`${x.c500}×/500 (z = ${zStr}), ${x.c100}×/100, EMA ${x.ema.toFixed(2)} %`);
+        opory.push(`gap ${x.gap} (avg ${x.avgGap})${top10VSet.has(x.c) ? ", v průniku TOP 10 vlny" : ""}`);
+
+        let role = "Opora průniku — potvrzená v konsenzu modelů.";
+        if (idx === 0) role = `Tahoun dne #1 — ideální čas pro návrat po ${x.gap} tazích odmlky.`;
+        else if (x.rezim.includes("ROZJETA")) role = `Rozjetá vlna — vysoké momentum (${x.c20}×/20), gap ${x.gap}.`;
+        else if (Math.abs(x.gap - x.avgGap) <= 1.2) role = `Kotva vlny #${idx} — přesně na svém historickém průměru mezer (${x.avgGap}).`;
+        else if (x.ema >= 14.5) role = `Kotva vlny #${idx} — silný střednědobý trend (EMA ${x.ema.toFixed(2)} %).`;
+
+        return {
+          ...x,
+          oporaText: opory.join(", ") + ".",
+          roleText: role
         };
-        return { A: gA, B: gB, C: gC, D: gD, E: gE, F: gF, sniper };
+      });
+
+      const cTop = byCombo.slice(0, 8).map(x => x.c);
+      const rTop = byRep.filter(x => !x.rezim.includes("ZMRZLE")).slice(0, 8).map(x => x.c);
+      const vTop = aktivniVlna.slice(0, 8).map(x => x.c);
+      const shoda = cTop.filter(c => rTop.includes(c) && vTop.includes(c));
+
+      const gA = (shoda.length >= 3 ? shoda.slice(0, 3) : comboTroj).slice().sort((a, b) => a - b);
+      const gB = [jadro8[0]?.c, jadro8[1]?.c, jadro8[2]?.c].filter(Boolean).sort((a, b) => a - b);
+      const gC = comboDvoj.slice().sort((a, b) => a - b);
+      const gD = [jadro8[0]?.c, jadro8[1]?.c].filter(Boolean).sort((a, b) => a - b);
+      const gE = [jadro8[2]?.c, jadro8[3]?.c].filter(Boolean).sort((a, b) => a - b);
+      const gF = [jadro8[0]?.c || comboSola[0]];
+
+      const sCore = jadro8.slice(0, 6).map(x => x.c);
+      const sniper = {
+        T1: [sCore[0], sCore[1], sCore[2]].filter(Boolean).sort((a, b) => a - b),
+        D1: [sCore[0], sCore[3] || sCore[1]].filter(Boolean).sort((a, b) => a - b),
+        D2: [sCore[1], sCore[2]].filter(Boolean).sort((a, b) => a - b),
+        D3: [sCore[4] || sCore[0], sCore[5] || sCore[2]].filter(Boolean).sort((a, b) => a - b),
+        S1: gF
       };
+      const aktualniSestava = { A: gA, B: gB, C: gC, D: gD, E: gE, F: gF, sniper };
 
-      const aktualniSestava = sestavSkupinyAF(aktivniVlna, byRep, byCombo);
-
-      // Zpětné vyhodnocení minulého tahu (co ukončil + zásahy skupin z předchozího stavu)
+      // Zpětné vyhodnocení minulého tahu
       const minulyTah = nTot >= 2 ? tahySub[nTot - 2] : null;
       const b2bCisla = minulyTah ? poslCisla.filter(n => minulyTah.numbers.includes(n)) : [];
       const ukonceneMezery = poslCisla.map(c => {
@@ -1385,7 +1443,6 @@
         return { c, prevGap };
       }).sort((a, b) => b.prevGap - a.prevGap);
 
-      // Sestavení skupin A–F z předchozího tahu (step = nTot - 1) pro kontrolu zásahů
       let vyhodnoceniMinuleho = null;
       if (nTot > 65) {
         const prevHist = tahySub.slice(Math.max(0, nTot - 501), nTot - 1);
@@ -1417,7 +1474,6 @@
           const scR = (c500 / pH) * 120 + (c100 / 100) * 80 + (mkv / pH) * 220 + Math.min(gap, 35) * 0.45 + emaPct * 0.9;
           pRows.push({ c, zmrzle, scV, scR, scC: scV + scR * 0.65 });
         }
-        const pAct = pRows.filter(x => !x.zmrzle).sort((a, b) => b.scV - a.scV);
         const pRep = pRows.slice().sort((a, b) => b.scR - a.scR);
         const pCom = pRows.filter(x => !x.zmrzle).sort((a, b) => b.scC - a.scC);
 
@@ -1440,13 +1496,16 @@
       const denniRozbor = {
         poslDatum,
         poslCisla,
+        denCilTxt,
+        cilovyCasTxt,
         b2bCisla,
         nejdelsiUkoncena: ukonceneMezery[0] || null,
         vyhodnoceniMinuleho,
-        jadro8: byCombo.slice(0, 8),
+        jadro8,
         zmrzlaVarovani,
         sestava: aktualniSestava
       };
+
 
       const top10Vlna = new Set(byVlna.slice(0, 10).map(x => x.c));
       const shodaTop10 = byRep.slice(0, 10).map(x => x.c).filter(c => top10Vlna.has(c)).sort((a, b) => a - b);
@@ -1997,11 +2056,11 @@
                 }).join("")
               : "";
 
-            const kotvyRows = dr.jadro8.map((x, idx) => `
-              <tr style="border-bottom:1px solid var(--border);">
-                <td style="padding:0.42rem 0.4rem; font-weight:800; color:var(--accent);">${String(x.c).padStart(2, "0")}</td>
-                <td style="padding:0.42rem 0.4rem; font-size:0.78rem;">#${idx + 1} v průniku · EMA ${x.ema.toFixed(2)} % · ${x.c100}×/100 · gap <b>${x.gap}</b> (avg ${x.avgGap})</td>
-                <td style="padding:0.42rem 0.4rem; font-size:0.78rem; color:${x.barva}; font-weight:600;">${x.rezim}</td>
+            const kotvyRows = dr.jadro8.map(x => `
+              <tr style="border-bottom:1px solid var(--border); vertical-align:top;">
+                <td style="padding:0.55rem 0.45rem; font-weight:800; font-size:0.95rem; color:var(--accent); white-space:nowrap;">${String(x.c).padStart(2, "0")}</td>
+                <td style="padding:0.55rem 0.45rem; font-size:0.79rem; line-height:1.45; color:var(--text);">${x.oporaText}</td>
+                <td style="padding:0.55rem 0.45rem; font-size:0.79rem; line-height:1.45; color:${x.barva}; font-weight:600;">${x.roleText}</td>
               </tr>
             `).join("");
 
@@ -2032,23 +2091,26 @@
                 </div>
               </div>
 
-              <div style="margin-top:0.9rem; overflow-x:auto;">
-                <div style="font-weight:800; color:var(--text); font-size:0.84rem; margin-bottom:0.35rem;">3. Rozbor 8 klíčových kotev pro příští losování (${m.nazev})</div>
+              <div style="margin-top:0.95rem; overflow-x:auto;">
+                <div style="font-weight:800; color:var(--text); font-size:0.86rem; margin-bottom:0.4rem;">
+                  3. Analýza a průnik 8 klíčových kotev pro losování ${dr.denCilTxt} (${m.nazev} · ${m.pocet.toLocaleString("cs-CZ")} tahů)
+                </div>
                 <table style="width:100%; border-collapse:collapse; font-size:0.81rem; text-align:left;">
                   <thead>
-                    <tr style="border-bottom:1px solid var(--border); color:var(--text-dim); font-size:0.73rem; text-transform:uppercase;">
-                      <th style="padding:0.35rem 0.4rem;">Číslo</th>
-                      <th style="padding:0.35rem 0.4rem;">Opora v datech (EMA 150, frekvence &amp; gap)</th>
-                      <th style="padding:0.35rem 0.4rem;">Stav vlny</th>
+                    <tr style="border-bottom:1px solid var(--border); color:var(--text-dim); font-size:0.74rem; text-transform:uppercase;">
+                      <th style="padding:0.4rem 0.45rem;">Číslo</th>
+                      <th style="padding:0.4rem 0.45rem;">Opora v datech &amp; Reportu</th>
+                      <th style="padding:0.4rem 0.45rem;">Stav a role pro ${dr.cilovyCasTxt}</th>
                     </tr>
                   </thead>
                   <tbody>${kotvyRows}</tbody>
                 </table>
-                ${dr.zmrzlaVarovani.length ? `<div style="margin-top:0.45rem; font-size:0.75rem; color:var(--amber);">Filtr zmrzlých čísel (vyřazeno z hlavních skupin): ${dr.zmrzlaVarovani.join(", ")}.</div>` : ""}
+                ${dr.zmrzlaVarovani.length ? `<div style="margin-top:0.45rem; font-size:0.75rem; color:var(--amber);">Poznámka k filtru zmrzlých čísel: V hlasování vyskakují čísla ${dr.zmrzlaVarovani.join(", ")} s 0 zásahy za posledních 20 tahů — v souladu s ochranou proti zmrzlým číslům je do hlavních skupin nezařazujeme.</div>` : ""}
               </div>
             `;
             break;
           }
+
 
               case 1:
               bodyHtml =
