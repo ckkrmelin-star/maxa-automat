@@ -1827,7 +1827,7 @@
         s1: coldTop3.slice(2, 3)
       };
     }
-    window.copyCardNumbers = function(btn) {
+       window.copyCardNumbers = function(btn) {
       const card = btn.closest(".card");
       if (!card) return;
       const title = card.querySelector(".card-title")?.textContent?.trim() || "Maxa tip";
@@ -1852,6 +1852,44 @@
         });
       }
     };
+
+    window.checkCustomTicket = function() {
+      const inp = document.getElementById("userTicketInput");
+      const out = document.getElementById("userTicketResult");
+      if (!inp || !out) return;
+      const raw = inp.value.trim();
+      localStorage.setItem("maxa_user_ticket", raw);
+
+      const nums = Array.from(new Set(
+        (raw.match(/\d+/g) || [])
+          .map(Number)
+          .filter(n => n >= 1 && n <= 49)
+      )).sort((a, b) => a - b);
+
+      const m = regimeModels ? regimeModels[currentRegime] : null;
+      const target = m?.denniRozbor?.poslCisla || [];
+
+      if (!nums.length) {
+        out.innerHTML = `<span style="color:var(--text-dim); font-size:0.77rem;">Zadejte svá čísla (1–49) oddělená mezerou nebo čárkou a klikněte na Vyhodnotit.</span>`;
+        return;
+      }
+
+      const hits = nums.filter(n => target.includes(n));
+      const ballsHtml = nums.map(n => {
+        const isHit = target.includes(n);
+        return `<span class="ball ${isHit ? "green" : "muted"}" style="width:26px;height:26px;font-size:0.78rem;display:inline-flex;align-items:center;justify-content:center;">${String(n).padStart(2, "0")}</span>`;
+      }).join("");
+
+      out.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem; margin-top:0.45rem;">
+          <div style="display:flex; flex-wrap:wrap; gap:0.3rem; align-items:center;">${ballsHtml}</div>
+          <div style="font-weight:800; color:${hits.length ? "var(--green)" : "var(--text-dim)"}; font-size:0.82rem;">
+            Trefeno: ${hits.length} z ${nums.length} čísel ${hits.length ? `(${hits.map(n => String(n).padStart(2, "0")).join(", ")})` : ""}
+          </div>
+        </div>
+      `;
+    };
+
 
     function renderCards() {
       const grid = document.getElementById("cardsGrid");
@@ -2046,18 +2084,6 @@
             const singleBall = (n, color = "blue") =>
               `<span class="ball ${color}" style="width:28px;height:28px;font-size:0.8rem;display:inline-flex;align-items:center;justify-content:center;">${String(n).padStart(2, "0")}</span>`;
 
-            const evalHtml = dr.vyhodnoceniMinuleho
-              ? dr.vyhodnoceniMinuleho.map(g => {
-                  const hitBadge = g.hits.length
-                    ? `<span style="color:var(--green); font-weight:700; display:inline-flex; align-items:center; gap:0.3rem;">✓ ${g.hits.length} zásah ${bGroup(g.hits, "green")}</span>`
-                    : `<span style="color:var(--text-dim); font-size:0.76rem;">0 zásahů</span>`;
-                  return `<div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; padding:0.35rem 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
-                    <span style="display:inline-flex; align-items:center; gap:0.45rem; flex-wrap:wrap;"><b>Skupina ${g.kod}:</b> ${bGroup(g.nums, "muted")}</span>
-                    <span>${hitBadge}</span>
-                  </div>`;
-                }).join("")
-              : "";
-
             const kotvyRows = dr.jadro8.map((x, idx) => {
               const ballColor = idx === 0 ? "amber" : (x.rezim.includes("ROZJETA") ? "green" : "blue");
               return `
@@ -2069,15 +2095,26 @@
               `;
             }).join("");
 
+            const savedTicket = (localStorage.getItem("maxa_user_ticket") || "").replace(/"/g, "&quot;");
+
             bodyHtml = `
               <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; font-size:0.83rem;">
                 <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.95rem;">
-                  <div style="font-weight:800; color:var(--accent); margin-bottom:0.55rem;">1. Vyhodnocení minulého tahu (${dr.poslDatum})</div>
-                  <div style="margin-bottom:0.6rem; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                  <div style="font-weight:800; color:var(--accent); margin-bottom:0.55rem;">1. Kontrola vlastního tiketu &amp; Minulý tah (${dr.poslDatum})</div>
+                  <div style="margin-bottom:0.65rem; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
                     <span>Tažená šestice:</span> ${bGroup(dr.poslCisla, "green")}
                   </div>
-                  ${evalHtml}
-                  <div style="margin-top:0.6rem; font-size:0.78rem; color:var(--text-dim); line-height:1.5;">
+
+                  <div style="background:rgba(2,6,23,0.45); border:1px solid var(--border); border-radius:8px; padding:0.65rem; margin-bottom:0.65rem;">
+                    <div style="font-size:0.76rem; font-weight:700; color:var(--text); margin-bottom:0.35rem;">Vložte svá čísla nebo celý text tiketu k vyhodnocení:</div>
+                    <div style="display:flex; gap:0.4rem;">
+                      <input type="text" id="userTicketInput" value="${savedTicket}" placeholder="Např. 15 24 36 43 44" style="flex:1; min-width:0; padding:0.42rem 0.6rem; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:0.82rem;" />
+                      <button type="button" onclick="checkCustomTicket()" style="padding:0.42rem 0.75rem; font-size:0.78rem; white-space:nowrap;">Vyhodnotit</button>
+                    </div>
+                    <div id="userTicketResult"></div>
+                  </div>
+
+                  <div style="font-size:0.78rem; color:var(--text-dim); line-height:1.5;">
                     ${dr.nejdelsiUkoncena ? `<div style="display:flex; align-items:center; gap:0.35rem; margin-bottom:0.25rem;">• Ukončená nejdelší mezera: ${singleBall(dr.nejdelsiUkoncena.c, "amber")} <span>(${dr.nejdelsiUkoncena.prevGap} tahů bez zásahu)</span></div>` : ""}
                     <div style="display:flex; align-items:center; gap:0.35rem;">• Opakování z předchozího tahu (back-to-back): ${dr.b2bCisla.length ? bGroup(dr.b2bCisla, "blue") : "<b>žádné</b>"}</div>
                   </div>
