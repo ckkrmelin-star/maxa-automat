@@ -1326,6 +1326,23 @@
         }
       }
 
+      // Aktuální predikce všech 6 auditovaných modelů pro příští losování
+      const uCurSet = new Set();
+      const curEma3 = aktivniVlna.slice().sort((a, b) => b.ema - a.ema).slice(0, 3).map(x => x.c);
+      curEma3.forEach(c => uCurSet.add(c));
+      const curMkv3 = aktivniVlna.filter(x => !uCurSet.has(x.c)).sort((a, b) => b.mkvHits - a.mkvHits).slice(0, 3).map(x => x.c);
+      curMkv3.forEach(c => uCurSet.add(c));
+      const curCold3 = vysledky.filter(x => !uCurSet.has(x.c)).sort((a, b) => b.gap - a.gap).slice(0, 3).map(x => x.c);
+
+      const aktPredsMap = {
+        vlna: aktivniVlna.slice(0, 8).map(x => x.c).sort((a, b) => a - b),
+        rep: byRep.slice(0, 8).map(x => x.c).sort((a, b) => a - b),
+        combo: byCombo.slice(0, 8).map(x => x.c).sort((a, b) => a - b),
+        orto9: [...curEma3, ...curMkv3, ...curCold3].sort((a, b) => a - b),
+        cold: byCold.slice(0, 8),
+        ksink: t5.slice().sort((a, b) => a - b)
+      };
+
       const auditModelu = {
         pocetTahu: auditWindow,
         radky: modelySpec.map(m => {
@@ -1334,16 +1351,21 @@
           const hit1Pct = auditWindow ? ((st.drawsHit1 / auditWindow) * 100) : 0;
           const hit2Pct = auditWindow ? ((st.drawsHit2 / auditWindow) * 100) : 0;
           return {
+            key: m.key,
             nazev: m.nazev,
             size: m.size,
             lastHitNums: st.lastHitNums,
+            avgHitNum: avgHit,
             avgHit: avgHit.toFixed(2),
             hit1Pct: hit1Pct.toFixed(1),
             hit2Pct: hit2Pct.toFixed(1),
-            maxHit: st.maxHit
+            maxHit: st.maxHit,
+            aktCisla: aktPredsMap[m.key] || []
           };
         })
       };
+
+
 
 
       // --- 3. AUTOMATICKÝ DENNÍ ROZBOR, VYHODNOCENÍ MINULÉHO TAHU & SESTAVA A–F + SNIPER 7 ---
@@ -2547,13 +2569,20 @@
               bodyHtml = `<div class="empty-msg">Nedostatek dat pro výpočet zpětného auditu…</div>`;
               break;
             }
+            const bestModel = au.radky
+              .slice()
+              .sort((a, b) => (b.avgHitNum - a.avgHitNum) || (parseFloat(b.hit1Pct) - parseFloat(a.hit1Pct)))[0];
+
             const rowsHtml = au.radky.map(r => {
+              const isWinner = bestModel && r.key === bestModel.key;
               const hitText = r.lastHitNums.length
                 ? r.lastHitNums.map(n => String(n).padStart(2, "0")).join(", ")
                 : "0 zásahů";
               return `
-                <tr style="border-bottom:1px solid var(--border);">
-                  <td style="padding:0.5rem 0.45rem; font-weight:700; color:var(--text);">${r.nazev}</td>
+                <tr style="border-bottom:1px solid var(--border); ${isWinner ? "background:rgba(16,185,129,0.08);" : ""}">
+                  <td style="padding:0.5rem 0.45rem; font-weight:700; color:${isWinner ? "var(--green)" : "var(--text)"};">
+                    ${r.nazev} ${isWinner ? `<span style="font-size:0.7rem; background:rgba(16,185,129,0.2); color:var(--green); padding:1px 6px; border-radius:999px; margin-left:4px;">LÍDR 500 TAHŮ</span>` : ""}
+                  </td>
                   <td style="padding:0.5rem 0.45rem;">
                     <b>${r.lastHitNums.length} / ${r.size}</b>
                     <div style="font-size:0.74rem; color:var(--accent);">${hitText}</div>
@@ -2564,6 +2593,20 @@
                 </tr>
               `;
             }).join("");
+
+            const winnerBoxHtml = bestModel ? `
+              <div style="margin-top:0.85rem; padding:0.85rem 1rem; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.35); border-left:4px solid var(--green); border-radius:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+                <div>
+                  <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--green); margin-bottom:0.2rem;">
+                    🏆 Nejúspěšnější teorie v okně ${au.pocetTahu} tahů (${bestModel.avgHit} zásahu/tah · ${bestModel.hit1Pct} % tahů se zásahem)
+                  </div>
+                  <div style="font-size:0.9rem; font-weight:800; color:var(--text);">
+                    ${bestModel.nazev} — aktuální výběr pro příští losování:
+                  </div>
+                </div>
+                <div>${renderBallGroup(bestModel.aktCisla, "green")}</div>
+              </div>
+            ` : "";
 
             bodyHtml = `
               <div style="font-size:0.79rem; color:var(--text-dim); margin-bottom:0.65rem;">
@@ -2583,9 +2626,11 @@
                   <tbody>${rowsHtml}</tbody>
                 </table>
               </div>
+              ${winnerBoxHtml}
             `;
             break;
           }
+
 
 
                  case 19: {
