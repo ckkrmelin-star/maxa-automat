@@ -1415,11 +1415,26 @@
       const shoda = cTop.filter(c => rTop.includes(c) && vTop.includes(c));
 
       const gA = (shoda.length >= 3 ? shoda.slice(0, 3) : comboTroj).slice().sort((a, b) => a - b);
-      const gB = [jadro8[0]?.c, jadro8[1]?.c, jadro8[2]?.c].filter(Boolean).sort((a, b) => a - b);
+      // Skupina B: 3 nejsilnější z Maxa Reportu (jiná trojice než A)
+      const gB = (
+        repTroj.join(",") !== gA.join(",") ? repTroj : repTroj2
+      ).slice().sort((a, b) => a - b);
+
+      // Skupina C: Dvojice ze Spojeného průniku (pozice #1 a #2)
       const gC = comboDvoj.slice().sort((a, b) => a - b);
-      const gD = [jadro8[0]?.c, jadro8[1]?.c].filter(Boolean).sort((a, b) => a - b);
-      const gE = [jadro8[2]?.c, jadro8[3]?.c].filter(Boolean).sort((a, b) => a - b);
+      // Skupina D: Dvojice z Živé vlny (pozice #3 a #4, zaručeně odlišná od C)
+      const gD = (
+        vlnaDvoj2.join(",") !== gC.join(",") ? vlnaDvoj2 : comboDvoj2
+      ).slice().sort((a, b) => a - b);
+      // Skupina E: Dvojice z Maxa Reportu (dlouhodobý tlak + přechody)
+      const gE = (
+        repDvoj.join(",") !== gC.join(",") && repDvoj.join(",") !== gD.join(",")
+          ? repDvoj
+          : repDvoj2
+      ).slice().sort((a, b) => a - b);
+      // Skupina F: Sólo pojistka (#1 tahoun z kotev)
       const gF = [jadro8[0]?.c || comboSola[0]];
+
 
       const sCore = jadro8.slice(0, 6).map(x => x.c);
       const sniper = {
