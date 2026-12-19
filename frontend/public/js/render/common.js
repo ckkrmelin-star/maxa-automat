@@ -1,25 +1,28 @@
-// Shared HTML building blocks. All dynamic values are escaped.
-import { esc, fmtDateTime, fmtP, slotLabel } from "../util.js";
+// Sdílené stavební bloky HTML. Všechny dynamické hodnoty se escapují.
+import { escapuj, formatujDatumCas, formatujP, popisekCasuTahu } from "../util.js";
 
-export function ball(n, cls = "") {
-  return `<span class="ball ${esc(cls)}">${esc(String(n).padStart(2, "0"))}</span>`;
+/** Jedna kulička s číslem. */
+export function kulicka(n, cls = "") {
+  return `<span class="ball ${escapuj(cls)}">${escapuj(String(n).padStart(2, "0"))}</span>`;
 }
 
-/** Colour of an extra pool (Eurojackpot euro numbers etc.), as in the original "gold" balls. */
-export const POOL_COLORS = ["", "gold"];
+/** Barva dalšího osudí (např. euro čísla Eurojackpotu), jako „zlaté“ kuličky v původní aplikaci. */
+export const BARVY_OSUDI = ["", "gold"];
 
-export function balls(list, cls = "") {
+/** Řada kuliček; prázdný seznam jako pomlčka. */
+export function kulicky(list, cls = "") {
   if (!Array.isArray(list) || list.length === 0) return `<span class="stat-val">—</span>`;
-  return `<div class="balls-row">${list.map((n) => ball(n, cls)).join("")}</div>`;
+  return `<div class="balls-row">${list.map((n) => kulicka(n, cls)).join("")}</div>`;
 }
 
-export function card({ title, kicker = "", body, wide = false, footer = "" }) {
+/** Rám karty: nadpis, nadtitulek, tělo a patička. */
+export function karta({ title, kicker = "", body, wide = false, footer = "" }) {
   return `
     <article class="card${wide ? " span-full" : ""}">
       <div>
         <div class="card-top">
-          ${kicker ? `<span class="card-kicker">${esc(kicker)}</span>` : ""}
-          <h2 class="card-title">${esc(title)}</h2>
+          ${kicker ? `<span class="card-kicker">${escapuj(kicker)}</span>` : ""}
+          <h2 class="card-title">${escapuj(title)}</h2>
         </div>
         <div class="card-body">${body}</div>
       </div>
@@ -27,42 +30,45 @@ export function card({ title, kicker = "", body, wide = false, footer = "" }) {
     </article>`;
 }
 
-export function row(label, valueHtml) {
-  return `<div class="stat-row"><span class="stat-label">${esc(label)}</span><span class="stat-val">${valueHtml}</span></div>`;
+/** Řádek karty „popisek – hodnota“. */
+export function radek(label, valueHtml) {
+  return `<div class="stat-row"><span class="stat-label">${escapuj(label)}</span><span class="stat-val">${valueHtml}</span></div>`;
 }
 
-/** p or q value with a hint whether it is below 0.05. */
-export function pValue(p, label = "p") {
+/** Hodnota p nebo q se zvýrazněním, zda je pod 0,05. */
+export function hodnotaP(p, label = "p") {
   const cls = p != null && p < 0.05 ? "sig" : "nonsig";
-  return `<span class="pval ${cls}">${esc(label)} = ${fmtP(p)}</span>`;
+  return `<span class="pval ${cls}">${escapuj(label)} = ${formatujP(p)}</span>`;
 }
 
-export function uniformityHtml(test) {
+/** Řádek chí² testu rovnoměrnosti s verdiktem. */
+export function htmlRovnomernosti(test) {
   if (!test) return "";
   const verdict = test.p < 0.05
     ? "Odchylka od rovnoměrnosti je statisticky významná – zkontrolujte kvalitu dat."
     : "Četnosti odpovídají férovému losování (žádné číslo není „zvýhodněné“).";
-  return `${row("Chí² test rovnoměrnosti", `${esc(String(test.stat))} (df ${esc(String(test.df))}) · ${pValue(test.p)}`)}
-    <p class="card-note">${esc(verdict)}</p>`;
+  return `${radek("Chí² test rovnoměrnosti", `${escapuj(String(test.stat))} (df ${escapuj(String(test.df))}) · ${hodnotaP(test.p)}`)}
+    <p class="card-note">${escapuj(verdict)}</p>`;
 }
 
-/** All pools of one draw in a single row; extra pools are separated by "+" and coloured gold. */
-export function poolDrawHtml(game, numbers) {
+/** Všechna osudí jednoho tahu v jednom řádku; další osudí jsou oddělena „+“ a obarvena zlatě. */
+export function htmlTahuOsudi(game, numbers) {
   const groups = game.pools
     .filter((p) => numbers && numbers[p.name])
     .map((p, i) => {
       const nums = p.ordered ? numbers[p.name] : [...numbers[p.name]].sort((a, b) => a - b);
-      return nums.map((n) => ball(n, POOL_COLORS[i] ?? "gold")).join("");
+      return nums.map((n) => kulicka(n, BARVY_OSUDI[i] ?? "gold")).join("");
     });
   return `<div class="balls-row">${groups.join(`<span class="ball-sep">+</span>`)}</div>`;
 }
 
-export function lastDrawsCard(game, draws) {
+/** Karta s posledními tahy hry. */
+export function kartaPoslednichTahu(game, draws) {
   const rows = (draws || []).map((d) => `
     <div class="draw-line">
-      <span class="stat-label">${fmtDateTime(d.drawn_at)}${d.slot ? ` · ${esc(slotLabel(d.slot))}` : ""}</span>
-      <span>${poolDrawHtml(game, d.numbers)}</span>
+      <span class="stat-label">${formatujDatumCas(d.drawn_at)}${d.slot ? ` · ${escapuj(popisekCasuTahu(d.slot))}` : ""}</span>
+      <span>${htmlTahuOsudi(game, d.numbers)}</span>
     </div>`).join("");
-  return card({ title: "Posledních 10 tahů", kicker: `${game.name} · ${game.operator}`,
+  return karta({ title: "Posledních 10 tahů", kicker: `${game.name} · ${game.operator}`,
     body: rows || `<div class="empty-msg">Zatím žádná data.</div>` });
 }

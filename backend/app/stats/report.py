@@ -1,17 +1,17 @@
-"""Port of the values the original app took from `vypocet.py` / `pokrocile_analyzy_modul.py`:
-final group of ten (card 4), convergence point (card 18), positional maxima, transitions after
-the last draw and most frequent pairs/triples (cards 20-22), Markov top transitions (FREE card)."""
+"""Převod hodnot, které původní aplikace brala z `vypocet.py` / `pokrocile_analyzy_modul.py`:
+finální desítka (karta 4), bod konvergence (karta 18), poziční maxima, přechody po posledním
+tahu a nejčastější dvojice/trojice (karty 20–22), nejčastější Markovovy přechody (karta ZDARMA)."""
 import math
 from collections import Counter
 from collections.abc import Sequence
 from itertools import combinations
 
 MAX_TRIPLE_WORK = 3_000_000
-MAX_FINAL_WORK = 1_500_000  # final ten + convergence point recount triples several times
+MAX_FINAL_WORK = 1_500_000  # finální desítka a bod konvergence přepočítávají trojice několikrát
 
 
-def build_counts(sample: Sequence[Sequence[int]]) -> tuple[dict, dict]:
-    """Pair and triple counts; Counter keeps first-insertion order like the original dicts."""
+def spocitej_dvojice_a_trojice(sample: Sequence[Sequence[int]]) -> tuple[dict, dict]:
+    """Četnosti dvojic a trojic; Counter drží pořadí prvního vložení jako původní slovníky."""
     pairs: Counter = Counter()
     triples: Counter = Counter()
     for d in sample:
@@ -20,15 +20,15 @@ def build_counts(sample: Sequence[Sequence[int]]) -> tuple[dict, dict]:
     return pairs, triples
 
 
-def pick_from_links(pairs: dict, triples: dict, hot: list[int], delayed: list[int], target: int,
-                    best_triple: tuple | None = None) -> dict:
-    """Original `vyber_z_vazeb`: strongest triple + pairs + one cold solo number, topped up by hot numbers."""
+def vyber_z_vazeb(pairs: dict, triples: dict, hot: list[int], delayed: list[int], target: int,
+                  best_triple: tuple | None = None) -> dict:
+    """Původní `vyber_z_vazeb`: nejsilnější trojice + dvojice + jedno studené sólo, doplněno horkými čísly."""
     pool: set[int] = set()
     triple: list[int] = []
     if best_triple is not None:
         triple = list(best_triple)
     elif triples:
-        triple = list(max(triples.items(), key=lambda kv: kv[1])[0])  # first maximum = stable sort order
+        triple = list(max(triples.items(), key=lambda kv: kv[1])[0])  # první maximum = stabilní pořadí
     if triple:
         pool.update(triple)
     cap, max_pairs = target - 1, max((target - 4) // 2, 0)
@@ -59,7 +59,7 @@ def pick_from_links(pairs: dict, triples: dict, hot: list[int], delayed: list[in
     return {"cisla": result, "trojice": triple, "dvojice": chosen, "solo": solo}
 
 
-def hot_and_delayed(recent_first: Sequence[Sequence[int]], size: int) -> tuple[list[int], list[int]]:
+def horka_a_opozdena(recent_first: Sequence[Sequence[int]], size: int) -> tuple[list[int], list[int]]:
     counts: dict[int, int] = {}
     gaps = {c: len(recent_first) for c in range(1, size + 1)}
     for idx, d in enumerate(recent_first):
@@ -72,30 +72,30 @@ def hot_and_delayed(recent_first: Sequence[Sequence[int]], size: int) -> tuple[l
     return hot, delayed
 
 
-def final_ten(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -> dict | None:
-    """Card 4 and the convergence point of card 18 (horizons 200 / 1000 / all, weighted union)."""
+def finalni_desitka(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -> dict | None:
+    """Karta 4 a bod konvergence z karty 18 (horizonty 200 / 1000 / vše, vážené sjednocení)."""
     n = len(seqs)
     if n < 30 or drawn < 3 or n * math.comb(drawn, 3) > MAX_FINAL_WORK:
         return None
     recent = [sorted(d) for d in reversed(seqs)]
-    hot, delayed = hot_and_delayed(recent, size)
+    hot, delayed = horka_a_opozdena(recent, size)
     horizons = {}
     sums_p: dict[tuple, int] = {}
     sums_t: dict[tuple, int] = {}
     for name, sample in (("h200", recent[:200]), ("h1000", recent[:1000]), ("all", recent)):
-        p_d, t_d = build_counts(sample)
-        horizons[name] = pick_from_links(p_d, t_d, hot, delayed, pick)
+        p_d, t_d = spocitej_dvojice_a_trojice(sample)
+        horizons[name] = vyber_z_vazeb(p_d, t_d, hot, delayed, pick)
         for k, v in t_d.items():
             sums_t[k] = sums_t.get(k, 0) + v
         for k, v in p_d.items():
             sums_p[k] = sums_p.get(k, 0) + v
-    ten = pick_from_links(sums_p, sums_t, hot, delayed, pick + 2)
+    ten = vyber_z_vazeb(sums_p, sums_t, hot, delayed, pick + 2)
     target = horizons["all"]["cisla"]
     point, run_p, run_t, start = n, {}, {}, 0
-    order: dict[tuple, int] = {}  # insertion position of every triple, for the original tie-break
+    order: dict[tuple, int] = {}  # pořadí vložení každé trojice, kvůli původnímu rozhodování shod
     best: tuple | None = None
     for w in range(10, n, 20):
-        p_add, t_add = build_counts(recent[start:w])
+        p_add, t_add = spocitej_dvojice_a_trojice(recent[start:w])
         for k, v in p_add.items():
             run_p[k] = run_p.get(k, 0) + v
         for k, v in t_add.items():
@@ -105,15 +105,15 @@ def final_ten(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -
             if best is None or run_t[k] > run_t[best] or (run_t[k] == run_t[best] and order[k] < order[best]):
                 best = k
         start = w
-        if pick_from_links(run_p, run_t, hot, delayed, pick, best)["cisla"] == target:
+        if vyber_z_vazeb(run_p, run_t, hot, delayed, pick, best)["cisla"] == target:
             point = w
             break
     return {"final_ten": ten, "horizons": horizons, "convergence_point": point}
 
 
-def advanced(seqs: Sequence[Sequence[int]], size: int, drawn: int, cloud: bool, window: int = 1000) -> dict:
-    """Cards 20-22. `cloud` = the variant the original computed in Python for "all draws";
-    otherwise the browser variant used for the afternoon/evening regimes."""
+def pokrocile_analyzy(seqs: Sequence[Sequence[int]], size: int, drawn: int, cloud: bool, window: int = 1000) -> dict:
+    """Karty 20–22. `cloud` = varianta, kterou originál počítal v Pythonu pro „všechny tahy“;
+    jinak varianta z prohlížeče, použitá pro odpolední/večerní režim."""
     sorted_draws = [sorted(d) for d in seqs]
     n = len(sorted_draws)
     win = sorted_draws[-min(window, n):]
@@ -122,7 +122,7 @@ def advanced(seqs: Sequence[Sequence[int]], size: int, drawn: int, cloud: bool, 
         cnt = Counter(d[j] for d in win)
         best = cnt.most_common(3) if cloud else sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
         positions.append({"pozice": j + 1, "top": [{"cislo": c, "pocet": v, "podil_pct": round(100 * v / len(win), 1)}
-                                                    for c, v in best]})
+                                                   for c, v in best]})
     trans = [[0] * (size + 1) for _ in range(size + 1)]
     occ = [0] * (size + 1)
     for prev, nxt in zip(sorted_draws[:-1], sorted_draws[1:], strict=False):
@@ -168,8 +168,8 @@ def advanced(seqs: Sequence[Sequence[int]], size: int, drawn: int, cloud: bool, 
             "kombi_dvojice": tops[0], "kombi_trojice": tops[1], "okno": len(win)}
 
 
-def markov_top(seqs: Sequence[Sequence[int]], top: int = 5) -> dict:
-    """Most frequent transitions a -> b inside one chain of draws (FREE card)."""
+def nejcastejsi_markovovy_prechody(seqs: Sequence[Sequence[int]], top: int = 5) -> dict:
+    """Nejčastější přechody a -> b uvnitř jednoho řetězce tahů (karta ZDARMA)."""
     cnt: Counter = Counter()
     for prev, nxt in zip(seqs[:-1], seqs[1:], strict=False):
         for a in prev:

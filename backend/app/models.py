@@ -1,11 +1,14 @@
-"""ORM models: users, subscriptions, one-time auth tokens, draws and stored analyses."""
+"""ORM modely: uživatelé, předplatné, jednorázové tokeny, tahy a uložené analýzy.
+
+Názvy tříd, atributů, tabulek a sloupců jsou součástí schématu databáze, proto zůstávají anglicky.
+"""
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.db import Base, utcnow
+from app.db import Base, ted_utc
 
 
 class User(Base):
@@ -16,7 +19,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     stripe_customer_id: Mapped[str | None] = mapped_column(String(255), index=True, default=None)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc)
 
     subscription: Mapped["Subscription | None"] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan"
@@ -34,11 +37,12 @@ class Subscription(Base):
     valid_until: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     stripe_subscription_id: Mapped[str | None] = mapped_column(String(255), index=True, default=None)
     withdrawal_waiver_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc, onupdate=ted_utc)
 
     user: Mapped[User] = relationship(back_populates="subscription")
 
-    def is_active(self, now: datetime) -> bool:
+    def je_aktivni(self, now: datetime) -> bool:
+        """Platí předplatné v okamžiku `now`?"""
         return (
             self.status in ("active", "trialing")
             and self.valid_until is not None
@@ -47,7 +51,7 @@ class Subscription(Base):
 
 
 class AuthToken(Base):
-    """One-time tokens for e-mail verification and password reset (only the hash is stored)."""
+    """Jednorázové tokeny pro ověření e-mailu a obnovu hesla (ukládá se jen hash)."""
 
     __tablename__ = "auth_tokens"
 
@@ -60,10 +64,10 @@ class AuthToken(Base):
 
 
 class Draw(Base):
-    """One drawing. `numbers` maps pool name -> numbers in drawing order.
+    """Jeden tah. `numbers` mapuje název osudí -> čísla v pořadí tažení.
 
-    `drawn_at` is local Europe/Prague time. `line` separates several drawings
-    published under one source id (Sportka draws two rows: line 1 and 2).
+    `drawn_at` je místní čas Europe/Prague. `line` rozlišuje více tahů zveřejněných
+    pod jedním zdrojovým ID (Sportka losuje dva řádky: line 1 a 2).
     """
 
     __tablename__ = "draws"
@@ -83,13 +87,13 @@ class Draw(Base):
 
 
 class Analysis(Base):
-    """Precomputed statistics for one game, written by the compute job."""
+    """Předpočítané statistiky jedné hry, zapisuje je úloha compute."""
 
     __tablename__ = "analyses"
     __table_args__ = (Index("ix_analyses_game_time", "game", "computed_at"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     game: Mapped[str] = mapped_column(String(32))
-    computed_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    computed_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc)
     draws_count: Mapped[int] = mapped_column(Integer)
     data: Mapped[dict] = mapped_column(JSONB)

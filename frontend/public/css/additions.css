@@ -1,4 +1,4 @@
-/* Additions for elements the original page did not have, in the same visual language. */
+/* Doplňky pro prvky, které původní stránka neměla, ve stejném vizuálním jazyce. */
 a { color: var(--accent); }
 .hidden { display: none !important; }
 .muted { color: var(--text-dim); }
@@ -52,7 +52,7 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, 0.85); }
 .site-footer { text-align: center; font-size: 0.78rem; color: var(--text-dim); padding: 1.5rem 0 0.5rem; }
 .draw-meta { gap: 0.6rem; }
 
-/* ---- Original cards (#1–#28) without inline styles ---- */
+/* ---- Původní karty (#1–#28) bez inline stylů ---- */
 .ball.mini { width: 22px; height: 22px; font-size: 0.72rem; }
 .mini-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.7rem; font-size: 0.81rem; }
 .mini-head { font-weight: 700; font-size: 0.78rem; margin-bottom: 0.35rem; color: var(--accent); }
@@ -101,7 +101,7 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, 0.85); }
 .audit-line { color: var(--accent); }
 .matrix-table td, .matrix-table th { white-space: nowrap; }
 
-/* ---- Statistical tests section ---- */
+/* ---- Sekce statistických testů ---- */
 .extra-section { grid-column: 1 / -1; margin-top: 0.5rem; }
 .extra-section > summary { cursor: pointer; font-weight: 700; padding: 0.8rem 1rem; border: 1px solid var(--border);
   border-radius: 10px; background: var(--surface); margin-bottom: 1rem; }

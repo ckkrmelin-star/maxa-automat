@@ -1,9 +1,9 @@
-"""Stripe integration: checkout, customer portal and webhook event handling.
+"""Napojení na Stripe: objednávka (checkout), zákaznický portál a zpracování událostí webhooku.
 
-Plans (prices come from Stripe, ids from configuration):
-  weekly    one-time payment, grants APP_WEEKLY_PASS_DAYS days, no renewal
-  monthly   recurring subscription
-  quarterly recurring subscription
+Tarify (ceny jsou ve Stripe, jejich ID v konfiguraci):
+  weekly    jednorázová platba, dává APP_WEEKLY_PASS_DAYS dní přístupu, bez obnovy
+  monthly   opakované předplatné
+  quarterly opakované předplatné
 """
 import logging
 from datetime import UTC, datetime, timedelta
@@ -13,9 +13,9 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import Settings
-from app.db import utcnow
-from app.mailer import purchase_mail
+from app.config import Nastaveni
+from app.db import ted_utc
+from app.mailer import mail_o_nakupu
 from app.models import Subscription, User
 
 log = logging.getLogger(__name__)
@@ -25,16 +25,18 @@ PLANS = {
     "monthly": {"mode": "subscription", "price": "stripe_price_monthly", "label": "Měsíční předplatné"},
     "quarterly": {"mode": "subscription", "price": "stripe_price_quarterly", "label": "Čtvrtletní předplatné"},
 }
-GRACE = timedelta(days=1)  # Stripe retries renewals; do not cut access mid-retry
+GRACE = timedelta(days=1)  # Stripe obnovu opakuje; během opakování přístup neodřízneme
 
 
-def _configure(settings: Settings) -> None:
+def _nastav_stripe(settings: Nastaveni) -> None:
+    """Nastaví API klíč Stripe; bez něj 503."""
     if not settings.stripe_secret_key:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Platby nejsou nakonfigurované.")
     stripe.api_key = settings.stripe_secret_key
 
 
-def _ensure_customer(db: Session, user: User) -> str:
+def _zajisti_zakaznika(db: Session, user: User) -> str:
+    """ID zákazníka ve Stripe; při první objednávce ho založí."""
     if not user.stripe_customer_id:
         customer = stripe.Customer.create(email=user.email, metadata={"user_id": str(user.id)})
         user.stripe_customer_id = customer["id"]
@@ -42,21 +44,21 @@ def _ensure_customer(db: Session, user: User) -> str:
     return user.stripe_customer_id
 
 
-def create_checkout(db: Session, settings: Settings, user: User, plan: str) -> str:
-    """Returns the Stripe Checkout URL. Consent was checked by the caller."""
+def vytvor_objednavku(db: Session, settings: Nastaveni, user: User, plan: str) -> str:
+    """Vrátí URL platební stránky Stripe Checkout. Souhlasy už ověřil volající."""
     spec = PLANS.get(plan)
     if spec is None:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neznámý tarif.")
-    _configure(settings)
+    _nastav_stripe(settings)
     price = getattr(settings, spec["price"])
     if not price:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Tarif není nakonfigurovaný.")
-    waiver_at = utcnow().isoformat(timespec="seconds")
+    waiver_at = ted_utc().isoformat(timespec="seconds")
     metadata = {"user_id": str(user.id), "plan": plan, "withdrawal_waiver_at": waiver_at}
     base = settings.public_base_url.rstrip("/")
     params = {
         "mode": spec["mode"],
-        "customer": _ensure_customer(db, user),
+        "customer": _zajisti_zakaznika(db, user),
         "client_reference_id": str(user.id),
         "line_items": [{"price": price, "quantity": 1}],
         "metadata": metadata,
@@ -70,8 +72,9 @@ def create_checkout(db: Session, settings: Settings, user: User, plan: str) -> s
     return session["url"]
 
 
-def create_portal(settings: Settings, user: User) -> str:
-    _configure(settings)
+def vytvor_portal(settings: Nastaveni, user: User) -> str:
+    """URL zákaznického portálu Stripe pro správu předplatného."""
+    _nastav_stripe(settings)
     if not user.stripe_customer_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Žádné předplatné ke správě.")
     session = stripe.billing_portal.Session.create(customer=user.stripe_customer_id,
@@ -79,30 +82,33 @@ def create_portal(settings: Settings, user: User) -> str:
     return session["url"]
 
 
-def cancel_subscription(settings: Settings, subscription_id: str) -> None:
+def zrus_predplatne(settings: Nastaveni, subscription_id: str) -> None:
+    """Zruší předplatné ve Stripe; chyba se jen zaloguje."""
     try:
-        _configure(settings)
+        _nastav_stripe(settings)
         stripe.Subscription.cancel(subscription_id)
-    except Exception:  # noqa: BLE001  account deletion must not fail on Stripe errors
-        log.exception("Cancelling Stripe subscription %s failed", subscription_id)
+    except Exception:  # noqa: BLE001  smazání účtu nesmí selhat kvůli chybě Stripe
+        log.exception("Zrušení předplatného %s ve Stripe selhalo", subscription_id)
 
 
-def _ts(value) -> datetime | None:
+def _cas_z_razitka(value) -> datetime | None:
+    """Unixové razítko Stripe -> naivní UTC čas (prázdná hodnota -> None)."""
     if not value:
         return None
     return datetime.fromtimestamp(int(value), UTC).replace(tzinfo=None)
 
 
-def _period_end(sub: dict) -> datetime | None:
-    """current_period_end moved from the subscription to its items in newer API versions."""
+def _konec_obdobi(sub: dict) -> datetime | None:
+    """current_period_end se v novějších verzích API přesunul z předplatného do jeho položek."""
     end = sub.get("current_period_end")
     if not end:
         items = (sub.get("items") or {}).get("data") or []
         end = items[0].get("current_period_end") if items else None
-    return _ts(end)
+    return _cas_z_razitka(end)
 
 
-def _user_for(db: Session, metadata: dict | None, customer: str | None) -> User | None:
+def _uzivatel_pro(db: Session, metadata: dict | None, customer: str | None) -> User | None:
+    """Najde uživatele podle user_id v metadatech, jinak podle zákazníka Stripe."""
     uid = (metadata or {}).get("user_id")
     if uid and str(uid).isdigit():
         user = db.get(User, int(uid))
@@ -113,21 +119,23 @@ def _user_for(db: Session, metadata: dict | None, customer: str | None) -> User 
     return None
 
 
-def _subscription_row(db: Session, user: User, plan: str) -> Subscription:
+def _radek_predplatneho(db: Session, user: User, plan: str) -> Subscription:
+    """Řádek předplatného uživatele; pokud chybí, založí ho."""
     if user.subscription is None:
         user.subscription = Subscription(plan=plan, status="incomplete")
         db.flush()
     return user.subscription
 
 
-def _on_checkout_completed(db: Session, settings: Settings, obj: dict, now: datetime) -> None:
-    user = _user_for(db, obj.get("metadata"), obj.get("customer"))
+def _po_dokonceni_objednavky(db: Session, settings: Nastaveni, obj: dict, now: datetime) -> None:
+    """Zaplacená objednávka: týdenní přístup prodlouží, předplatné aktivuje, pošle potvrzení."""
+    user = _uzivatel_pro(db, obj.get("metadata"), obj.get("customer"))
     if user is None:
-        log.error("checkout %s: user not found", obj.get("id"))
+        log.error("objednávka %s: uživatel nenalezen", obj.get("id"))
         return
     meta = obj.get("metadata") or {}
     plan = meta.get("plan", "monthly")
-    row = _subscription_row(db, user, plan)
+    row = _radek_predplatneho(db, user, plan)
     row.plan = plan
     if meta.get("withdrawal_waiver_at"):
         row.withdrawal_waiver_at = datetime.fromisoformat(meta["withdrawal_waiver_at"])
@@ -136,44 +144,46 @@ def _on_checkout_completed(db: Session, settings: Settings, obj: dict, now: date
     if obj.get("mode") == "payment":
         if obj.get("payment_status") != "paid":
             return
-        start = row.valid_until if row.is_active(now) and row.valid_until else now
+        start = row.valid_until if row.je_aktivni(now) and row.valid_until else now
         row.valid_until = start + timedelta(days=settings.weekly_pass_days)
         row.status = "active"
     else:
         row.stripe_subscription_id = obj.get("subscription")
         row.status = "active"
-        row.valid_until = max(row.valid_until or now, now + GRACE)  # refined by subscription events
+        row.valid_until = max(row.valid_until or now, now + GRACE)  # upřesní události předplatného
     db.commit()
-    purchase_mail(settings, user.email, PLANS.get(plan, {}).get("label", plan), meta.get("withdrawal_waiver_at"))
+    mail_o_nakupu(settings, user.email, PLANS.get(plan, {}).get("label", plan), meta.get("withdrawal_waiver_at"))
 
 
-def _on_subscription_changed(db: Session, obj: dict, deleted: bool) -> None:
+def _po_zmene_predplatneho(db: Session, obj: dict, deleted: bool) -> None:
+    """Promítne stav a konec období předplatného ze Stripe do databáze."""
     row = db.scalars(select(Subscription).where(Subscription.stripe_subscription_id == obj.get("id"))).first()
     if row is None:
-        user = _user_for(db, obj.get("metadata"), obj.get("customer"))
+        user = _uzivatel_pro(db, obj.get("metadata"), obj.get("customer"))
         if user is None:
-            log.error("subscription %s: user not found", obj.get("id"))
+            log.error("předplatné %s: uživatel nenalezen", obj.get("id"))
             return
-        row = _subscription_row(db, user, (obj.get("metadata") or {}).get("plan", "monthly"))
+        row = _radek_predplatneho(db, user, (obj.get("metadata") or {}).get("plan", "monthly"))
         row.stripe_subscription_id = obj.get("id")
     row.status = "canceled" if deleted else obj.get("status", row.status)
-    end = _period_end(obj)
+    end = _konec_obdobi(obj)
     if end and not deleted:
         row.valid_until = end + GRACE
     elif deleted:
-        row.valid_until = min(row.valid_until or utcnow(), end or utcnow())
+        row.valid_until = min(row.valid_until or ted_utc(), end or ted_utc())
     db.commit()
 
 
-def handle_event(db: Session, settings: Settings, event: dict, now: datetime | None = None) -> None:
-    now = now or utcnow()
+def zpracuj_udalost(db: Session, settings: Nastaveni, event: dict, now: datetime | None = None) -> None:
+    """Rozdělí událost webhooku Stripe podle typu; ostatní typy ignoruje."""
+    now = now or ted_utc()
     kind = event.get("type")
     obj = (event.get("data") or {}).get("object") or {}
     if kind == "checkout.session.completed" or kind == "checkout.session.async_payment_succeeded":
-        _on_checkout_completed(db, settings, obj, now)
+        _po_dokonceni_objednavky(db, settings, obj, now)
     elif kind in ("customer.subscription.created", "customer.subscription.updated"):
-        _on_subscription_changed(db, obj, deleted=False)
+        _po_zmene_predplatneho(db, obj, deleted=False)
     elif kind == "customer.subscription.deleted":
-        _on_subscription_changed(db, obj, deleted=True)
+        _po_zmene_predplatneho(db, obj, deleted=True)
     else:
-        log.debug("Ignoring Stripe event %s", kind)
+        log.debug("Ignoruji událost Stripe %s", kind)

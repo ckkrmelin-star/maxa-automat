@@ -1,4 +1,4 @@
-"""Descriptive statistics of one number pool: frequencies, gaps, trends, sums."""
+"""Popisné statistiky jednoho osudí: četnosti, mezery, trendy, součty."""
 import math
 from collections.abc import Sequence
 
@@ -6,9 +6,9 @@ WINDOWS = (20, 50, 100, 500)
 EMA_SPAN = 150
 
 
-def number_table(seqs: Sequence[Sequence[int]], size: int, drawn: int,
-                 windows: Sequence[int] = WINDOWS) -> list[dict]:
-    """Per-number overview. `seqs` are draws in chronological order."""
+def tabulka_cisel(seqs: Sequence[Sequence[int]], size: int, drawn: int,
+                  windows: Sequence[int] = WINDOWS) -> list[dict]:
+    """Přehled po jednotlivých číslech. `seqs` jsou tahy v chronologickém pořadí."""
     n = len(seqs)
     p = drawn / size
     alpha = 2.0 / (EMA_SPAN + 1)
@@ -62,14 +62,14 @@ def number_table(seqs: Sequence[Sequence[int]], size: int, drawn: int,
     return rows
 
 
-def theoretical_gap(size: int, drawn: int) -> float:
-    """Mean number of draws between two hits of one number (geometric, memoryless)."""
+def teoreticka_mezera(size: int, drawn: int) -> float:
+    """Průměrný počet tahů mezi dvěma výskyty jednoho čísla (geometrické rozdělení, bez paměti)."""
     p = drawn / size
     return (1 - p) / p
 
 
-def sum_stats(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> dict:
-    """Observed sum and even-count statistics against exact theoretical moments."""
+def statistiky_souctu(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> dict:
+    """Pozorované statistiky součtu a počtu sudých proti přesným teoretickým momentům."""
     n = len(seqs)
     sums = [sum(d) for d in seqs]
     evens = [sum(1 for x in d if x % 2 == 0) for d in seqs]
@@ -97,9 +97,9 @@ def sum_stats(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> dict:
     }
 
 
-def ordered_positions(seqs: Sequence[Sequence[int]], size: int, drawn: int, top: int = 3) -> list[dict]:
-    """For games where order matters: most frequent numbers at each drawing position."""
-    from app.stats.hypothesis import uniformity_test
+def poradi_na_pozicich(seqs: Sequence[Sequence[int]], size: int, drawn: int, top: int = 3) -> list[dict]:
+    """Pro hry, kde záleží na pořadí: nejčastější čísla na každé pozici tažení."""
+    from app.stats.hypothesis import testuj_rovnomernost
 
     out = []
     for pos in range(drawn):
@@ -108,8 +108,8 @@ def ordered_positions(seqs: Sequence[Sequence[int]], size: int, drawn: int, top:
             if pos < len(d):
                 counts[d[pos]] += 1
         n = len(seqs)
-        # One number per position and draw: a plain 1-of-N uniformity test.
-        test = uniformity_test(counts[1:], n, size, 1)
+        # Jedno číslo na pozici a tah: obyčejný test rovnoměrnosti 1 z N.
+        test = testuj_rovnomernost(counts[1:], n, size, 1)
         best = sorted(range(1, size + 1), key=lambda x: -counts[x])[:top]
         out.append({
             "position": pos + 1,

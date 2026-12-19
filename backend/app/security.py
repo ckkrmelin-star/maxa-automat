@@ -1,4 +1,4 @@
-"""Password hashing, session tokens and one-time tokens."""
+"""Hashování hesel, tokeny relací a jednorázové tokeny."""
 import hashlib
 import secrets
 from datetime import datetime, timedelta
@@ -7,7 +7,7 @@ import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
-from app.db import utcnow
+from app.db import ted_utc
 
 _hasher = PasswordHasher()
 _DUMMY_HASH = _hasher.hash("dummy-password-for-timing")
@@ -15,50 +15,55 @@ SESSION_COOKIE = "session"
 JWT_ALG = "HS256"
 
 
-def hash_password(password: str) -> str:
+def zahashuj_heslo(password: str) -> str:
+    """Hash hesla algoritmem Argon2."""
     return _hasher.hash(password)
 
 
-def verify_password(password_hash: str | None, password: str) -> bool:
-    """Constant-ish time check; also burns time when the user does not exist."""
+def over_heslo(password_hash: str | None, password: str) -> bool:
+    """Kontrola v téměř konstantním čase; čas spálí i tehdy, když uživatel neexistuje."""
     try:
         return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 
 
-def password_fingerprint(password_hash: str) -> str:
-    """Short digest embedded in sessions: changing the password invalidates them."""
+def otisk_hesla(password_hash: str) -> str:
+    """Krátký otisk vložený do relace: změna hesla tak zneplatní všechny staré relace."""
     return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
 
 
-def create_session_token(user_id: int, password_hash: str, secret: str, ttl_hours: int) -> str:
-    now = utcnow()
+def vytvor_token_relace(user_id: int, password_hash: str, secret: str, ttl_hours: int) -> str:
+    """Podepsaný JWT s ID uživatele, otiskem hesla a dobou platnosti."""
+    now = ted_utc()
     payload = {
         "sub": str(user_id),
-        "pwf": password_fingerprint(password_hash),
+        "pwf": otisk_hesla(password_hash),
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(hours=ttl_hours)).timestamp()),
     }
     return jwt.encode(payload, secret, algorithm=JWT_ALG)
 
 
-def decode_session_token(token: str, secret: str) -> dict | None:
+def dekoduj_token_relace(token: str, secret: str) -> dict | None:
+    """Obsah platného tokenu, nebo None (špatný podpis, vypršení, chybějící údaje)."""
     try:
         return jwt.decode(token, secret, algorithms=[JWT_ALG], options={"require": ["sub", "exp"]})
     except jwt.PyJWTError:
         return None
 
 
-def new_one_time_token() -> tuple[str, str]:
-    """Returns (token for the user, sha256 hash to store)."""
+def novy_jednorazovy_token() -> tuple[str, str]:
+    """Vrací (token pro uživatele, jeho sha256 hash k uložení)."""
     token = secrets.token_urlsafe(32)
-    return token, hash_token(token)
+    return token, zahashuj_token(token)
 
 
-def hash_token(token: str) -> str:
+def zahashuj_token(token: str) -> str:
+    """SHA-256 jednorázového tokenu (v databázi je jen hash)."""
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def expires_in(hours: float) -> datetime:
-    return utcnow() + timedelta(hours=hours)
+def vyprsi_za(hours: float) -> datetime:
+    """Okamžik vypršení za daný počet hodin od teď (UTC)."""
+    return ted_utc() + timedelta(hours=hours)

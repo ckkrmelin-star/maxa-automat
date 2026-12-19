@@ -1,9 +1,9 @@
-"""Small statistics toolbox without scipy: chi-square, normal, Poisson and BH."""
+"""Malá statistická výbava bez scipy: chí-kvadrát, normální rozdělení, Poisson a BH korekce."""
 import math
 from collections.abc import Sequence
 
 
-def _gamma_series(a: float, x: float, itmax: int = 500, eps: float = 3e-12) -> float:
+def _gamma_rada(a: float, x: float, itmax: int = 500, eps: float = 3e-12) -> float:
     term = total = 1.0 / a
     ap = a
     for _ in range(itmax):
@@ -15,7 +15,7 @@ def _gamma_series(a: float, x: float, itmax: int = 500, eps: float = 3e-12) -> f
     return total * math.exp(-x + a * math.log(x) - math.lgamma(a))
 
 
-def _gamma_cf(a: float, x: float, itmax: int = 500, eps: float = 3e-12) -> float:
+def _gamma_retezovy_zlomek(a: float, x: float, itmax: int = 500, eps: float = 3e-12) -> float:
     tiny = 1e-300
     b = x + 1 - a
     c = 1 / tiny
@@ -36,30 +36,30 @@ def _gamma_cf(a: float, x: float, itmax: int = 500, eps: float = 3e-12) -> float
     return math.exp(-x + a * math.log(x) - math.lgamma(a)) * h
 
 
-def chi2_sf(stat: float, df: int) -> float:
-    """Survival function (p-value) of the chi-square distribution."""
+def chi2_p_hodnota(stat: float, df: int) -> float:
+    """Funkce přežití (p-hodnota) chí-kvadrát rozdělení."""
     if stat <= 0:
         return 1.0
     a, x = df / 2.0, stat / 2.0
     if x < a + 1:
-        return max(0.0, 1.0 - _gamma_series(a, x))
-    return min(1.0, _gamma_cf(a, x))
+        return max(0.0, 1.0 - _gamma_rada(a, x))
+    return min(1.0, _gamma_retezovy_zlomek(a, x))
 
 
-def normal_sf(z: float) -> float:
+def normalni_horni_p(z: float) -> float:
     return 0.5 * math.erfc(z / math.sqrt(2))
 
 
-def two_sided_normal_p(z: float) -> float:
-    return min(1.0, 2 * normal_sf(abs(z)))
+def dvoustranna_normalni_p(z: float) -> float:
+    return min(1.0, 2 * normalni_horni_p(abs(z)))
 
 
-def uniformity_test(counts: Sequence[int], n_draws: int, size: int, drawn: int) -> dict:
-    """Pearson chi-square for "every number equally likely" in a k-of-N lottery.
+def testuj_rovnomernost(counts: Sequence[int], n_draws: int, size: int, drawn: int) -> dict:
+    """Pearsonův chí-kvadrát test „všechna čísla stejně pravděpodobná“ pro loterii k z N.
 
-    Numbers within one draw are drawn without replacement, so under H0 the
-    Pearson statistic has mean N-k instead of N-1; scaling by (N-1)/(N-k)
-    restores the chi2(N-1) reference distribution.
+    Čísla v jednom tahu se losují bez vracení, takže za H0 má Pearsonova
+    statistika střední hodnotu N-k místo N-1; vynásobení (N-1)/(N-k)
+    obnoví referenční rozdělení chi2(N-1).
     """
     if n_draws == 0:
         return {"stat": 0.0, "df": size - 1, "p": 1.0, "expected": 0.0}
@@ -67,30 +67,30 @@ def uniformity_test(counts: Sequence[int], n_draws: int, size: int, drawn: int) 
     raw = sum((c - expected) ** 2 / expected for c in counts)
     scale = (size - 1) / (size - drawn) if drawn < size else 1.0
     stat = raw * scale
-    return {"stat": round(stat, 2), "df": size - 1, "p": chi2_sf(stat, size - 1),
+    return {"stat": round(stat, 2), "df": size - 1, "p": chi2_p_hodnota(stat, size - 1),
             "expected": round(expected, 2)}
 
 
-def _log_poisson_pmf(k: int, lam: float) -> float:
+def _log_poissonova_pravdepodobnost(k: int, lam: float) -> float:
     return k * math.log(lam) - lam - math.lgamma(k + 1)
 
 
-def poisson_two_sided(k: int, lam: float) -> float:
-    """Exact two-sided Poisson p-value: total mass of outcomes no likelier than k."""
+def poissonova_p_dvoustranna(k: int, lam: float) -> float:
+    """Přesná dvoustranná Poissonova p-hodnota: součet pravděpodobností výsledků nejvýše tak pravděpodobných jako k."""
     if lam <= 0:
         return 1.0 if k == 0 else 0.0
-    ref = _log_poisson_pmf(k, lam) + 1e-9
+    ref = _log_poissonova_pravdepodobnost(k, lam) + 1e-9
     hi = int(max(k, lam) + 12 * math.sqrt(lam) + 20)
     total = 0.0
     for i in range(hi + 1):
-        lp = _log_poisson_pmf(i, lam)
+        lp = _log_poissonova_pravdepodobnost(i, lam)
         if lp <= ref:
             total += math.exp(lp)
     return min(1.0, total)
 
 
-def bh_adjust(pvalues: Sequence[float]) -> list[float]:
-    """Benjamini-Hochberg q-values, returned in the input order."""
+def bh_korekce(pvalues: Sequence[float]) -> list[float]:
+    """q-hodnoty podle Benjaminiho-Hochberga, vrácené v pořadí vstupu."""
     m = len(pvalues)
     if m == 0:
         return []
@@ -104,25 +104,25 @@ def bh_adjust(pvalues: Sequence[float]) -> list[float]:
     return q
 
 
-def mean_ci(mean: float, sd: float, n: int, z: float = 1.96) -> tuple[float, float]:
+def interval_spolehlivosti_prumeru(mean: float, sd: float, n: int, z: float = 1.96) -> tuple[float, float]:
     if n <= 0:
         return (mean, mean)
     half = z * sd / math.sqrt(n)
     return (mean - half, mean + half)
 
 
-def hypergeom_pmf(total: int, good: int, sample: int, x: int) -> float:
-    """P(X = x): x "good" items in a sample of `sample` drawn without replacement."""
+def hypergeometricka_pravdepodobnost(total: int, good: int, sample: int, x: int) -> float:
+    """P(X = x): x „úspěšných“ prvků ve vzorku velikosti `sample` taženém bez vracení."""
     if x < 0 or x > good or sample - x > total - good or x > sample:
         return 0.0
     return math.comb(good, x) * math.comb(total - good, sample - x) / math.comb(total, sample)
 
 
-def gof_test(observed: Sequence[int], probs: Sequence[float], min_expected: float = 5.0) -> dict:
-    """Pearson goodness of fit against known cell probabilities.
+def testuj_dobrou_shodu(observed: Sequence[int], probs: Sequence[float], min_expected: float = 5.0) -> dict:
+    """Pearsonův test dobré shody se známými pravděpodobnostmi buněk.
 
-    Neighbouring cells are merged until each has an expected count of at least
-    `min_expected`, so sparse tails do not inflate the statistic.
+    Sousední buňky se slučují, dokud každá nemá očekávaný počet aspoň
+    `min_expected`, aby řídké konce nenafukovaly statistiku.
     """
     n = sum(observed)
     if n == 0:
@@ -145,14 +145,14 @@ def gof_test(observed: Sequence[int], probs: Sequence[float], min_expected: floa
     if df < 1:
         return {"stat": 0.0, "df": 0, "p": 1.0}
     stat = sum((o - e) ** 2 / e for o, e in cells if e > 0)
-    return {"stat": round(stat, 2), "df": df, "p": chi2_sf(stat, df)}
+    return {"stat": round(stat, 2), "df": df, "p": chi2_p_hodnota(stat, df)}
 
 
-def contingency_test(table: Sequence[Sequence[float]], scale: float = 1.0) -> dict:
-    """Chi-square test of independence of an r x c table (empty rows/columns dropped).
+def testuj_kontingenci(table: Sequence[Sequence[float]], scale: float = 1.0) -> dict:
+    """Chí-kvadrát test nezávislosti tabulky r × c (prázdné řádky/sloupce se vynechají).
 
-    `scale` corrects for cells that are not independent multinomial counts, e.g.
-    (N-1)/(N-k) for number counts of a k-of-N lottery.
+    `scale` koriguje buňky, které nejsou nezávislé multinomické četnosti, např.
+    (N-1)/(N-k) pro četnosti čísel v loterii k z N.
     """
     rows = [r for r in table if sum(r) > 0]
     if len(rows) < 2:
@@ -171,11 +171,11 @@ def contingency_test(table: Sequence[Sequence[float]], scale: float = 1.0) -> di
                 stat += (r[j] - e) ** 2 / e
     stat *= scale
     df = (len(rows) - 1) * (len(cols) - 1)
-    return {"stat": round(stat, 2), "df": df, "p": chi2_sf(stat, df)}
+    return {"stat": round(stat, 2), "df": df, "p": chi2_p_hodnota(stat, df)}
 
 
-def runs_test(seq: Sequence[bool]) -> dict | None:
-    """Wald-Wolfowitz runs test: do equal values cluster more or less than chance?"""
+def testuj_behy(seq: Sequence[bool]) -> dict | None:
+    """Waldův-Wolfowitzův test běhů: shlukují se stejné hodnoty víc nebo míň, než dává náhoda?"""
     n1 = sum(1 for x in seq if x)
     n2 = len(seq) - n1
     if n1 == 0 or n2 == 0 or len(seq) < 20:
@@ -185,11 +185,11 @@ def runs_test(seq: Sequence[bool]) -> dict | None:
     mean = 2 * n1 * n2 / n + 1
     var = 2 * n1 * n2 * (2 * n1 * n2 - n) / (n * n * (n - 1))
     z = (runs - mean) / math.sqrt(var) if var > 0 else 0.0
-    return {"runs": runs, "expected": round(mean, 1), "z": round(z, 2), "p": two_sided_normal_p(z)}
+    return {"runs": runs, "expected": round(mean, 1), "z": round(z, 2), "p": dvoustranna_normalni_p(z)}
 
 
-def mann_kendall(seq: Sequence[float]) -> dict | None:
-    """Mann-Kendall monotonic trend test in O(n log n) (Fenwick tree), with tie correction."""
+def mann_kendall_test(seq: Sequence[float]) -> dict | None:
+    """Mannův-Kendallův test monotónního trendu v O(n log n) (Fenwickův strom) s korekcí na shody."""
     n = len(seq)
     if n < 8:
         return None
@@ -197,7 +197,7 @@ def mann_kendall(seq: Sequence[float]) -> dict | None:
     m = len(ranks)
     tree = [0] * (m + 1)
 
-    def prefix(j: int) -> int:
+    def prefixovy_soucet(j: int) -> int:
         total = 0
         while j > 0:
             total += tree[j]
@@ -207,7 +207,8 @@ def mann_kendall(seq: Sequence[float]) -> dict | None:
     s = 0
     for i, v in enumerate(seq):
         r = ranks[v]
-        s += prefix(r - 1) - (i - prefix(r))  # earlier smaller values count +1, earlier larger -1
+        # dřívější menší hodnoty se počítají +1, dřívější větší -1
+        s += prefixovy_soucet(r - 1) - (i - prefixovy_soucet(r))
         j = r
         while j <= m:
             tree[j] += 1
@@ -217,11 +218,11 @@ def mann_kendall(seq: Sequence[float]) -> dict | None:
         ties[v] = ties.get(v, 0) + 1
     var = (n * (n - 1) * (2 * n + 5) - sum(t * (t - 1) * (2 * t + 5) for t in ties.values())) / 18
     z = 0.0 if var <= 0 or s == 0 else (s - 1 if s > 0 else s + 1) / math.sqrt(var)
-    return {"s": s, "tau": round(s / (n * (n - 1) / 2), 4), "z": round(z, 2), "p": two_sided_normal_p(z)}
+    return {"s": s, "tau": round(s / (n * (n - 1) / 2), 4), "z": round(z, 2), "p": dvoustranna_normalni_p(z)}
 
 
-def pearson(xs: Sequence[float], ys: Sequence[float]) -> dict | None:
-    """Pearson r with a large-sample two-sided p-value (Fisher z)."""
+def pearsonova_korelace(xs: Sequence[float], ys: Sequence[float]) -> dict | None:
+    """Pearsonovo r s dvoustrannou p-hodnotou pro velké vzorky (Fisherovo z)."""
     n = len(xs)
     if n < 10:
         return None
@@ -233,4 +234,4 @@ def pearson(xs: Sequence[float], ys: Sequence[float]) -> dict | None:
     r = sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=True)) / math.sqrt(sxx * syy)
     r = max(-0.999999, min(0.999999, r))
     z = math.atanh(r) * math.sqrt(n - 3)
-    return {"r": round(r, 4), "n": n, "p": two_sided_normal_p(z)}
+    return {"r": round(r, 4), "n": n, "p": dvoustranna_normalni_p(z)}

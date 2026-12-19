@@ -1,14 +1,14 @@
-"""Port of the original "Audit úspěšnosti modelů" (card 27): walk-forward test of the selection rules.
+"""Převod původního „Auditu úspěšnosti modelů“ (karta 27): postupný zpětný test pravidel výběru.
 
-At step t every rule sees only the previous (at most) 500 draws, exactly like the original
-JavaScript. The window statistics are updated incrementally, so 500 steps stay cheap.
-The result is compared with a random pick of the same size (exact hypergeometric values).
+V kroku t vidí každé pravidlo jen předchozích (nejvýše) 500 tahů, přesně jako původní
+JavaScript. Statistiky okna se aktualizují přírůstkově, takže 500 kroků zůstává levných.
+Výsledek se porovnává s náhodným výběrem stejné velikosti (přesné hypergeometrické hodnoty).
 """
 import math
 from collections.abc import Sequence
 
-from app.stats.hypothesis import hypergeom_pmf, two_sided_normal_p
-from app.stats.wave import ALPHA, Thresholds
+from app.stats.hypothesis import dvoustranna_normalni_p, hypergeometricka_pravdepodobnost
+from app.stats.wave import ALPHA, Prahy
 
 WINDOW = 500
 MODELS = (
@@ -21,13 +21,13 @@ MODELS = (
 )
 
 
-def score_rows(c20: list[int], c100: list[int], c500: list[int], gap: list[int], mkv: list[int], ema: list[float],
-               n_hist: int, len20: int, len100: int, th: Thresholds) -> list[dict]:
+def ohodnot_radky(c20: list[int], c100: list[int], c500: list[int], gap: list[int], mkv: list[int], ema: list[float],
+                  n_hist: int, len20: int, len100: int, th: Prahy) -> list[dict]:
     rows = []
     for c in range(1, len(c20)):
         mom = (c20[c] / len20 - c500[c] / n_hist) * 100.0
         ema_pct = ema[c] * 100.0
-        frozen = th.frozen(c20[c], gap[c])
+        frozen = th.je_zmrzle(c20[c], gap[c])
         sc_v = ema_pct * 2.1 + mom * 0.4 + (mkv[c] / n_hist) * 170.0 - (7.5 if frozen else 0.0)
         sc_r = ((c500[c] / n_hist) * 120.0 + (c100[c] / len100) * 80.0 + (mkv[c] / n_hist) * 220.0
                 + min(gap[c], th.gap_cap) * 0.45 + ema_pct * 0.9)
@@ -36,10 +36,10 @@ def score_rows(c20: list[int], c100: list[int], c500: list[int], gap: list[int],
     return rows
 
 
-def window_rows(hist: Sequence[Sequence[int]], size: int, drawn: int, fixed_denoms: bool = False) -> list[dict]:
-    """Direct (non-incremental) scoring of one history window; reference for tests and card 28."""
+def radky_okna(hist: Sequence[Sequence[int]], size: int, drawn: int, fixed_denoms: bool = False) -> list[dict]:
+    """Přímé (nepřírůstkové) ohodnocení jednoho okna historie; reference pro testy a kartu 28."""
     n = len(hist)
-    th = Thresholds(size, drawn)
+    th = Prahy(size, drawn)
     ema = [drawn / size] * (size + 1)
     last = [-1] * (size + 1)
     tr = [[0] * (size + 1) for _ in range(size + 1)]
@@ -62,11 +62,11 @@ def window_rows(hist: Sequence[Sequence[int]], size: int, drawn: int, fixed_deno
     gap = [n - 1 - last[c] if last[c] >= 0 else n for c in range(size + 1)]
     mkv = [sum(tr[a][c] for a in hist[-1]) for c in range(size + 1)]
     len20, len100 = (20, 100) if fixed_denoms else (min(20, n), min(100, n))
-    return score_rows(counts[20], counts[100], counts[n], gap, mkv, ema, n, len20, len100, th)
+    return ohodnot_radky(counts[20], counts[100], counts[n], gap, mkv, ema, n, len20, len100, th)
 
 
-def predictions(rows: list[dict], pick: int) -> dict[str, list[int]]:
-    def top(key: str, only_active: bool) -> list[int]:
+def predikce(rows: list[dict], pick: int) -> dict[str, list[int]]:
+    def nejlepsi(key: str, only_active: bool) -> list[int]:
         pool = [r for r in rows if not (only_active and r["zmrzle"])]
         return [r["c"] for r in sorted(pool, key=lambda r: -r[key])[:pick]]
 
@@ -77,24 +77,24 @@ def predictions(rows: list[dict], pick: int) -> dict[str, list[int]]:
     order = {k: {r["c"]: i for i, r in enumerate(sorted(rows, key=lambda r, k=k: -r[k]))}
              for k in ("c500", "gap", "mkv")}
     ksink = sorted(rows, key=lambda r: order["c500"][r["c"]] + order["gap"][r["c"]] + order["mkv"][r["c"]])
-    return {"vlna": top("scV", True), "rep": top("scR", False), "combo": top("scC", True), "orto9": used,
+    return {"vlna": nejlepsi("scV", True), "rep": nejlepsi("scR", False), "combo": nejlepsi("scC", True), "orto9": used,
             "cold": [r["c"] for r in sorted(rows, key=lambda r: (-r["gap"], r["c"]))[:pick]],
             "ksink": [r["c"] for r in ksink[:pick]]}
 
 
-def _random_baseline(size: int, drawn: int, ticket: int) -> dict:
-    pmf = [hypergeom_pmf(size, drawn, ticket, m) for m in range(min(ticket, drawn) + 1)]
+def _nahodna_zakladna(size: int, drawn: int, ticket: int) -> dict:
+    pmf = [hypergeometricka_pravdepodobnost(size, drawn, ticket, m) for m in range(min(ticket, drawn) + 1)]
     mean = ticket * drawn / size
     var = sum((m - mean) ** 2 * p for m, p in enumerate(pmf))
     return {"avg": mean, "hit1": 1 - pmf[0], "hit2": 1 - pmf[0] - (pmf[1] if len(pmf) > 1 else 0), "sd": math.sqrt(var)}
 
 
-def model_audit(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -> dict | None:
+def audit_modelu(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -> dict | None:
     n = len(seqs)
     steps = min(WINDOW, max(0, n - 60))
     if steps < 10:
         return None
-    th = Thresholds(size, drawn)
+    th = Prahy(size, drawn)
     start_step = n - steps
     cum = [[0] * (size + 1)]
     for d in seqs:
@@ -109,7 +109,7 @@ def model_audit(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
     decay = ALPHA * (1 - ALPHA) ** WINDOW
     p0 = drawn / size
 
-    def add(i: int, dropping: Sequence[int] | None) -> None:
+    def pridej_tah(i: int, dropping: Sequence[int] | None) -> None:
         hit = set(seqs[i])
         old = set(dropping) if dropping is not None else ()
         for c in range(1, size + 1):
@@ -121,7 +121,7 @@ def model_audit(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
             last[x] = i
 
     for i in range(lo, start_step):
-        add(i, None)
+        pridej_tah(i, None)
         if i > lo:
             for a in seqs[i - 1]:
                 for b in seqs[i]:
@@ -137,9 +137,9 @@ def model_audit(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
         gap = [step - 1 - last[c] if last[c] >= w_lo else n_hist for c in range(size + 1)]
         prev = seqs[step - 1]
         mkv = [sum(tr[a][c] for a in prev) for c in range(size + 1)]
-        rows = score_rows(c20, c100, c500, gap, mkv, ema, n_hist, min(20, n_hist), min(100, n_hist), th)
+        rows = ohodnot_radky(c20, c100, c500, gap, mkv, ema, n_hist, min(20, n_hist), min(100, n_hist), th)
         target = set(seqs[step])
-        for key, chosen in predictions(rows, pick).items():
+        for key, chosen in predikce(rows, pick).items():
             hits = [x for x in chosen if x in target]
             st = stats[key]
             st["hits"] += len(hits)
@@ -148,9 +148,9 @@ def model_audit(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
             st["max"] = max(st["max"], len(hits))
             if step == n - 1:
                 st["last"] = sorted(hits)
-        # slide the window by one draw
+        # posun okna o jeden tah
         dropping = seqs[w_lo] if n_hist == WINDOW else None
-        add(step, dropping)
+        pridej_tah(step, dropping)
         tr_prev = seqs[step - 1]
         for a in tr_prev:
             for b in seqs[step]:
@@ -162,7 +162,7 @@ def model_audit(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
     out = []
     for key, label in MODELS:
         size_k = min(9, size) if key == "orto9" else pick
-        base = _random_baseline(size, drawn, size_k)
+        base = _nahodna_zakladna(size, drawn, size_k)
         st = stats[key]
         avg = st["hits"] / steps
         z = (avg - base["avg"]) / (base["sd"] / math.sqrt(steps)) if base["sd"] else 0.0
@@ -171,5 +171,5 @@ def model_audit(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
                     "hit2_pct": round(100 * st["hit2"] / steps, 1), "max": st["max"],
                     "random_avg": round(base["avg"], 3), "random_hit1_pct": round(100 * base["hit1"], 1),
                     "random_hit2_pct": round(100 * base["hit2"], 1), "z": round(z, 2),
-                    "p": round(two_sided_normal_p(z), 4)})
+                    "p": round(dvoustranna_normalni_p(z), 4)})
     return {"steps": steps, "window": WINDOW, "rows": out}

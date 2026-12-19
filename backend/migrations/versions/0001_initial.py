@@ -1,4 +1,4 @@
-"""Initial schema: users, subscriptions, auth tokens, draws, analyses.
+"""Počáteční schéma: uživatelé, předplatné, tokeny, tahy, analýzy.
 
 Revision ID: 0001
 Revises:

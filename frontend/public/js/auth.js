@@ -1,29 +1,32 @@
-// Login, registration, password reset, e-mail verification and the account dialog.
-import { ApiError, del, get, post } from "./api.js";
-import { $, esc, fmtDateTime, show } from "./util.js";
+// Přihlášení, registrace, obnova hesla, ověření e-mailu a dialog účtu.
+import { ChybaApi, smaz, nacti, odesli } from "./api.js";
+import { $, escapuj, formatujDatumCas, zobraz } from "./util.js";
 
 const PLAN_LABELS = { weekly: "Týdenní přístup", monthly: "Měsíční předplatné", quarterly: "Čtvrtletní předplatné" };
 
 let me = null;
-let mode = "login"; // "login" | "register" | "forgot"
+let mode = "login"; // "login" (přihlášení) | "register" (registrace) | "forgot" (zapomenuté heslo)
 let onChange = () => {};
 
-export function currentUser() {
+/** Aktuálně přihlášený uživatel (nebo null). */
+export function aktualniUzivatel() {
   return me;
 }
 
-export async function refreshMe() {
+/** Znovu načte přihlášeného uživatele z API. */
+export async function obnovUzivatele() {
   try {
-    me = await get("/api/auth/me");
+    me = await nacti("/api/auth/me");
   } catch (err) {
-    if (!(err instanceof ApiError) || err.status !== 401) console.warn(err);
+    if (!(err instanceof ChybaApi) || err.status !== 401) console.warn(err);
     me = null;
   }
-  renderBadge();
+  vykresliStitek();
   return me;
 }
 
-function renderBadge() {
+/** Vykreslí štítek FREE/PRO a tlačítka přihlášení a účtu. */
+function vykresliStitek() {
   const badge = $("authStatusBadge");
   badge.classList.remove("pill-free", "pill-anon");
   if (!me) {
@@ -35,13 +38,13 @@ function renderBadge() {
     badge.textContent = `FREE · ${me.email}`;
     badge.classList.add("pill-free");
   }
-  show($("btnLogin"), !me);
-  show($("btnAccount"), Boolean(me));
-  renderAdminLink();
+  zobraz($("btnLogin"), !me);
+  zobraz($("btnAccount"), Boolean(me));
+  vykresliOdkazSpravy();
 }
 
-// "Správa dat" link for administrators, inserted next to the account button.
-function renderAdminLink() {
+// Odkaz „Správa dat“ pro správce, vložený vedle tlačítka účtu.
+function vykresliOdkazSpravy() {
   let link = document.getElementById("btnAdmin");
   if (!link && me && me.admin) {
     link = document.createElement("a");
@@ -51,10 +54,11 @@ function renderAdminLink() {
     link.textContent = "Správa dat";
     $("btnAccount").insertAdjacentElement("afterend", link);
   }
-  if (link) show(link, Boolean(me && me.admin));
+  if (link) zobraz(link, Boolean(me && me.admin));
 }
 
-function setMode(next) {
+/** Přepne dialog mezi přihlášením, registrací a zapomenutým heslem. */
+function nastavRezimFormulare(next) {
   mode = next;
   const titles = { login: "Účet předplatitele", register: "Nová registrace", forgot: "Zapomenuté heslo" };
   const intros = {
@@ -68,17 +72,19 @@ function setMode(next) {
   $("authSubmit").textContent = submit[mode];
   $("authSwitch").textContent = mode === "register" ? "Mám účet" : "Nová registrace";
   $("authPass").autocomplete = mode === "register" ? "new-password" : "current-password";
-  show($("authPass"), mode !== "forgot");
+  zobraz($("authPass"), mode !== "forgot");
   $("authMsg").textContent = "";
 }
 
-export function openLogin(message = "") {
-  setMode("login");
+/** Otevře dialog přihlášení, volitelně se zprávou. */
+export function otevriPrihlaseni(message = "") {
+  nastavRezimFormulare("login");
   $("authMsg").textContent = message;
   $("authDialog").showModal();
 }
 
-async function submitAuth(event) {
+/** Odešle formulář přihlášení, registrace nebo žádosti o nové heslo. */
+async function odesliPrihlaseni(event) {
   event.preventDefault();
   const email = $("authEmail").value.trim();
   const password = $("authPass").value;
@@ -86,38 +92,40 @@ async function submitAuth(event) {
   msg.textContent = "Pracuji…";
   try {
     if (mode === "forgot") {
-      await post("/api/auth/password-reset/request", { email });
+      await odesli("/api/auth/password-reset/request", { email });
       msg.textContent = "Pokud účet existuje, poslali jsme na e-mail odkaz pro nastavení hesla.";
       return;
     }
     const path = mode === "register" ? "/api/auth/register" : "/api/auth/login";
-    me = await post(path, { email, password });
+    me = await odesli(path, { email, password });
     $("authPass").value = "";
     $("authDialog").close();
-    renderBadge();
+    vykresliStitek();
     onChange(me);
-    if (mode === "register") flash("Účet je vytvořený. Na e-mail jsme poslali odkaz pro jeho potvrzení.");
+    if (mode === "register") oznam("Účet je vytvořený. Na e-mail jsme poslali odkaz pro jeho potvrzení.");
   } catch (err) {
     msg.textContent = err.message;
   }
 }
 
-function renderAccount() {
+/** Vykreslí údaje v dialogu účtu (e-mail, ověření, předplatné). */
+function vykresliUcet() {
   const sub = me.plan
-    ? `${esc(PLAN_LABELS[me.plan] || me.plan)} – ${me.pro ? "aktivní" : esc(me.status || "neaktivní")}` +
-      (me.valid_until ? `, platí do ${fmtDateTime(me.valid_until)}` : "")
+    ? `${escapuj(PLAN_LABELS[me.plan] || me.plan)} – ${me.pro ? "aktivní" : escapuj(me.status || "neaktivní")}` +
+      (me.valid_until ? `, platí do ${formatujDatumCas(me.valid_until)}` : "")
     : "Bez předplatného";
   $("accountInfo").innerHTML = `
-    <div class="stat-row"><span class="stat-label">E-mail</span><span class="stat-val">${esc(me.email)}</span></div>
+    <div class="stat-row"><span class="stat-label">E-mail</span><span class="stat-val">${escapuj(me.email)}</span></div>
     <div class="stat-row"><span class="stat-label">Ověření</span><span class="stat-val">${me.verified ? "ověřený" : "neověřený"}</span></div>
     <div class="stat-row"><span class="stat-label">Předplatné</span><span class="stat-val">${sub}</span></div>
     ${me.verified ? "" : `<p class="warn-msg">Bez ověření e-mailu nelze objednat předplatné.</p>`}`;
-  show($("btnResend"), !me.verified);
-  show($("btnPortal"), Boolean(me.can_manage_billing));
+  zobraz($("btnResend"), !me.verified);
+  zobraz($("btnPortal"), Boolean(me.can_manage_billing));
   $("accountMsg").textContent = "";
 }
 
-async function accountAction(fn) {
+/** Provede akci v dialogu účtu a chybu vypíše do zprávy. */
+async function akceUctu(fn) {
   const msg = $("accountMsg");
   msg.textContent = "Pracuji…";
   try {
@@ -127,13 +135,15 @@ async function accountAction(fn) {
   }
 }
 
-function flash(text) {
+/** Zobrazí oznámení v horní části stránky. */
+function oznam(text) {
   const box = $("notice");
   box.textContent = text;
-  show(box, true);
+  zobraz(box, true);
 }
 
-async function handleHashTokens() {
+/** Zpracuje tokeny z části # adresy (ověření e-mailu, obnova hesla, výsledek platby). */
+async function zpracujTokenyZAdresy() {
   const params = new URLSearchParams(location.hash.slice(1));
   const verify = params.get("verify");
   const reset = params.get("reset");
@@ -141,23 +151,23 @@ async function handleHashTokens() {
   if (verify || reset || checkout) history.replaceState(null, "", location.pathname + location.search);
   if (verify) {
     try {
-      await post("/api/auth/verify", { token: verify });
-      flash("E-mail je ověřený. Děkujeme.");
+      await odesli("/api/auth/verify", { token: verify });
+      oznam("E-mail je ověřený. Děkujeme.");
     } catch (err) {
-      flash(err.message);
+      oznam(err.message);
     }
   }
-  if (checkout === "success") flash("Platba proběhla. Přístup se aktivuje během několika sekund – případně obnovte stránku.");
-  if (checkout === "cancel") flash("Platba byla zrušena, nic jsme neúčtovali.");
+  if (checkout === "success") oznam("Platba proběhla. Přístup se aktivuje během několika sekund – případně obnovte stránku.");
+  if (checkout === "cancel") oznam("Platba byla zrušena, nic jsme neúčtovali.");
   if (reset) {
     $("resetForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       try {
-        me = await post("/api/auth/password-reset/confirm", { token: reset, password: $("resetPass").value });
+        me = await odesli("/api/auth/password-reset/confirm", { token: reset, password: $("resetPass").value });
         $("resetDialog").close();
-        renderBadge();
+        vykresliStitek();
         onChange(me);
-        flash("Heslo je změněné a jste přihlášeni.");
+        oznam("Heslo je změněné a jste přihlášeni.");
       } catch (err) {
         $("resetMsg").textContent = err.message;
       }
@@ -166,50 +176,51 @@ async function handleHashTokens() {
   }
 }
 
-export async function initAuth(changeHandler) {
+/** Napojí ovládání přihlášení a účtu; vrátí přihlášeného uživatele. */
+export async function inicializujPrihlaseni(changeHandler) {
   onChange = changeHandler;
-  $("btnLogin").addEventListener("click", () => openLogin());
-  $("authForm").addEventListener("submit", submitAuth);
+  $("btnLogin").addEventListener("click", () => otevriPrihlaseni());
+  $("authForm").addEventListener("submit", odesliPrihlaseni);
   $("authCancel").addEventListener("click", () => $("authDialog").close());
-  $("authSwitch").addEventListener("click", () => setMode(mode === "register" ? "login" : "register"));
+  $("authSwitch").addEventListener("click", () => nastavRezimFormulare(mode === "register" ? "login" : "register"));
   $("authForgot").addEventListener("click", (e) => {
     e.preventDefault();
-    setMode("forgot");
+    nastavRezimFormulare("forgot");
   });
 
   $("btnAccount").addEventListener("click", () => {
-    renderAccount();
+    vykresliUcet();
     $("accountDialog").showModal();
   });
   $("accountClose").addEventListener("click", () => $("accountDialog").close());
-  $("btnResend").addEventListener("click", () => accountAction(async (msg) => {
-    await post("/api/auth/verify/resend");
+  $("btnResend").addEventListener("click", () => akceUctu(async (msg) => {
+    await odesli("/api/auth/verify/resend");
     msg.textContent = "Ověřovací e-mail je na cestě.";
   }));
-  $("btnPortal").addEventListener("click", () => accountAction(async () => {
-    const { url } = await post("/api/billing/portal");
+  $("btnPortal").addEventListener("click", () => akceUctu(async () => {
+    const { url } = await odesli("/api/billing/portal");
     location.assign(url);
   }));
-  $("btnLogout").addEventListener("click", () => accountAction(async () => {
-    await post("/api/auth/logout");
+  $("btnLogout").addEventListener("click", () => akceUctu(async () => {
+    await odesli("/api/auth/logout");
     me = null;
     $("accountDialog").close();
-    renderBadge();
+    vykresliStitek();
     onChange(me);
   }));
-  $("btnDelete").addEventListener("click", () => accountAction(async (msg) => {
+  $("btnDelete").addEventListener("click", () => akceUctu(async (msg) => {
     if (!confirm("Opravdu trvale smazat účet?")) {
       msg.textContent = "";
       return;
     }
-    await del("/api/auth/me", { password: $("deletePass").value });
+    await smaz("/api/auth/me", { password: $("deletePass").value });
     me = null;
     $("accountDialog").close();
-    renderBadge();
+    vykresliStitek();
     onChange(me);
-    flash("Účet byl smazán.");
+    oznam("Účet byl smazán.");
   }));
 
-  await handleHashTokens();
-  return refreshMe();
+  await zpracujTokenyZAdresy();
+  return obnovUzivatele();
 }

@@ -1,67 +1,72 @@
-// "Poslední tahy" card: paged list of stored draws with delete buttons, plus manual recompute.
-import { del, get, post } from "./api.js";
-import { $, esc, fmtInt, slotLabel, show } from "./util.js";
+// Karta „Poslední tahy“: stránkovaný seznam uložených tahů s tlačítky pro smazání a ruční přepočet.
+import { smaz, nacti, odesli } from "./api.js";
+import { $, escapuj, formatujCele, popisekCasuTahu, zobraz } from "./util.js";
 
 const PAGE = 50;
 const view = { game: null, offset: 0, total: 0, seq: 0 };
 let onCount = () => {};
 
-function fmtLocal(iso) {
-  // drawn_at is Prague local time without an offset: show it as is, Czech style.
+/** Datum a čas tahu (bez časového posunu) v českém formátu. */
+function formatujMistniCas(iso) {
+  // drawn_at je pražský místní čas bez posunu: zobrazí se tak, jak je, v českém formátu.
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso || "");
-  return m ? `${Number(m[3])}. ${Number(m[2])}. ${m[1]} ${m[4]}:${m[5]}` : esc(iso);
+  return m ? `${Number(m[3])}. ${Number(m[2])}. ${m[1]} ${m[4]}:${m[5]}` : escapuj(iso);
 }
 
-function renderHead() {
-  const pools = view.game.pools.map((p) => `<th>${esc(p.label)}</th>`).join("");
-  const slot = view.game.slots.length ? `<th>${esc(view.game.slot_label || "Čas tahu")}</th>` : "";
+/** Vykreslí záhlaví tabulky podle osudí hry. */
+function vykresliHlavicku() {
+  const pools = view.game.pools.map((p) => `<th>${escapuj(p.label)}</th>`).join("");
+  const slot = view.game.slots.length ? `<th>${escapuj(view.game.slot_label || "Čas tahu")}</th>` : "";
   $("drawsHead").innerHTML = `<tr><th>Datum</th>${slot}<th>Ř.</th>${pools}<th>Zdroj</th><th></th></tr>`;
 }
 
-function renderRows(items) {
+/** Vykreslí řádky tahů s tlačítky pro smazání. */
+function vykresliRadky(items) {
   const cols = 4 + view.game.pools.length + (view.game.slots.length ? 1 : 0);
   if (!items.length) {
     $("drawsBody").innerHTML = `<tr><td colspan="${cols}" class="admin-empty">Pro tuto hru zatím nejsou uložené žádné tahy.</td></tr>`;
     return;
   }
   $("drawsBody").innerHTML = items.map((d) => {
-    const slot = view.game.slots.length ? `<td>${esc(d.slot ? slotLabel(d.slot) : "–")}</td>` : "";
-    const pools = view.game.pools.map((p) => `<td class="admin-nums">${esc((d.numbers[p.name] || []).join(" "))}</td>`).join("");
+    const slot = view.game.slots.length ? `<td>${escapuj(d.slot ? popisekCasuTahu(d.slot) : "–")}</td>` : "";
+    const pools = view.game.pools.map((p) => `<td class="admin-nums">${escapuj((d.numbers[p.name] || []).join(" "))}</td>`).join("");
     return `<tr>
-      <td>${fmtLocal(d.drawn_at)}</td>${slot}<td>${esc(d.line)}</td>${pools}
+      <td>${formatujMistniCas(d.drawn_at)}</td>${slot}<td>${escapuj(d.line)}</td>${pools}
       <td class="small">${d.manual ? "ručně" : "import"}</td>
-      <td><button type="button" class="btn-outline admin-del" data-id="${esc(d.id)}"
-                  data-label="${esc(fmtLocal(d.drawn_at))}">Smazat</button></td>
+      <td><button type="button" class="btn-outline admin-del" data-id="${escapuj(d.id)}"
+                  data-label="${escapuj(formatujMistniCas(d.drawn_at))}">Smazat</button></td>
     </tr>`;
   }).join("");
   $("drawsBody").querySelectorAll(".admin-del").forEach((btn) => {
-    btn.addEventListener("click", () => removeDraw(btn.dataset.id, btn.dataset.label));
+    btn.addEventListener("click", () => smazTah(btn.dataset.id, btn.dataset.label));
   });
 }
 
-function renderPager() {
+/** Vykreslí informace o stránce a tlačítka stránkování. */
+function vykresliStrankovani() {
   const from = view.total ? view.offset + 1 : 0;
   const to = Math.min(view.offset + PAGE, view.total);
-  $("pageInfo").textContent = `${fmtInt(from)}–${fmtInt(to)} z ${fmtInt(view.total)}`;
+  $("pageInfo").textContent = `${formatujCele(from)}–${formatujCele(to)} z ${formatujCele(view.total)}`;
   $("btnNewer").disabled = view.offset === 0;
   $("btnOlder").disabled = to >= view.total;
-  show($("btnNewer").parentElement, view.total > PAGE);
+  zobraz($("btnNewer").parentElement, view.total > PAGE);
 }
 
-export async function loadDraws(game, offset = view.offset) {
+/** Načte stránku uložených tahů hry. */
+export async function nactiTahy(game, offset = view.offset) {
   if (game !== view.game) {
     view.game = game;
-    renderHead();
+    vykresliHlavicku();
   }
   const seq = ++view.seq;
   const msg = $("drawsMsg");
   try {
-    const res = await get(`/api/admin/games/${encodeURIComponent(game.slug)}/draws?limit=${PAGE}&offset=${Math.max(0, offset)}`);
-    if (seq !== view.seq) return; // a newer request (other game/page) won
+    const res = await nacti(`/api/admin/games/${encodeURIComponent(game.slug)}/draws?limit=${PAGE}&offset=${Math.max(0, offset)}`);
+    if (seq !== view.seq) return; // mezitím vyhrál novější požadavek (jiná hra/stránka)
     view.offset = res.offset;
     view.total = res.total;
-    renderRows(res.items);
-    renderPager();
+    vykresliRadky(res.items);
+    vykresliStrankovani();
     onCount(res.total);
     msg.textContent = "";
   } catch (err) {
@@ -69,28 +74,30 @@ export async function loadDraws(game, offset = view.offset) {
   }
 }
 
-async function removeDraw(id, label) {
+/** Smaže tah po potvrzení a znovu načte tabulku. */
+async function smazTah(id, label) {
   if (!confirm(`Opravdu smazat tah ${label}? Statistiky se přepočítají.`)) return;
   const msg = $("drawsMsg");
   msg.textContent = "Mažu a přepočítávám statistiky…";
   try {
-    const res = await del(`/api/admin/games/${encodeURIComponent(view.game.slug)}/draws/${encodeURIComponent(id)}`);
+    const res = await smaz(`/api/admin/games/${encodeURIComponent(view.game.slug)}/draws/${encodeURIComponent(id)}`);
     const offset = view.offset >= res.draws_count ? Math.max(0, view.offset - PAGE) : view.offset;
-    await loadDraws(view.game, offset);
+    await nactiTahy(view.game, offset);
     msg.textContent = `Tah ${label} byl smazán.`;
   } catch (err) {
     msg.textContent = err.message;
   }
 }
 
-async function recompute() {
+/** Ručně spustí přepočet statistik hry. */
+async function prepocitej() {
   const msg = $("drawsMsg");
   $("btnRecompute").disabled = true;
   msg.textContent = "Přepočítávám statistiky…";
   try {
-    const res = await post(`/api/admin/games/${encodeURIComponent(view.game.slug)}/recompute`);
+    const res = await odesli(`/api/admin/games/${encodeURIComponent(view.game.slug)}/recompute`);
     msg.textContent = res.recomputed
-      ? `Statistiky přepočítány (${fmtInt(res.draws_count)} tahů).`
+      ? `Statistiky přepočítány (${formatujCele(res.draws_count)} tahů).`
       : "Přepočet selhal, podrobnosti jsou v logu serveru.";
   } catch (err) {
     msg.textContent = err.message;
@@ -99,9 +106,10 @@ async function recompute() {
   }
 }
 
-export function initDrawTable(countHandler) {
+/** Napojí stránkování a tlačítko přepočtu. */
+export function inicializujTabulkuTahu(countHandler) {
   onCount = countHandler;
-  $("btnNewer").addEventListener("click", () => loadDraws(view.game, view.offset - PAGE));
-  $("btnOlder").addEventListener("click", () => loadDraws(view.game, view.offset + PAGE));
-  $("btnRecompute").addEventListener("click", recompute);
+  $("btnNewer").addEventListener("click", () => nactiTahy(view.game, view.offset - PAGE));
+  $("btnOlder").addEventListener("click", () => nactiTahy(view.game, view.offset + PAGE));
+  $("btnRecompute").addEventListener("click", prepocitej);
 }

@@ -1,4 +1,4 @@
-/* Original design of the app (unchanged), part 2: auth bar, paywall, pricing, modal, disclaimer. */
+/* Původní design aplikace (beze změny), část 2: lišta přihlášení, zamčená sekce, ceník, modální okno, upozornění. */
 /* --- PŘIHLÁŠENÍ A ZAMČENÁ SEKCE --- */
 .auth-bar {
   display: flex;

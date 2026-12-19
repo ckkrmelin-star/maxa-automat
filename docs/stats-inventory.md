@@ -15,7 +15,7 @@ ani tlačítko „Kopírovat tip“; každá karta s výběrem čísel nese pozn
 nezvyšuje šanci na výhru.“ a tam, kde je pravidlo auditované, i zpětnou úspěšnost proti náhodě.
 
 Zobecnění na ostatní hry: konstanty 6/49 se počítají z p = k/N (prahy režimů se škálují poměrem p/p_MAXA, mezery
-opačně), velikost výběru = `default_pick` (8 u 6/49), náhodná základna auditu (12,24 % u MAXA) se počítá pro každou hru.
+opačně), velikost výběru = `vychozi_pocet_vyberu` (8 u 6/49), náhodná základna auditu (12,24 % u MAXA) se počítá pro každou hru.
 Karty s časy tahů jen u her se sloty; dodatkové osudí (Euro čísla, doplňkové číslo) má jen kartu četností.
 U velkých osudí (Šťastných 10) se model počítá z posledních ⌊6 000 000 / k²⌋ tahů a finální desítka se přeskočí
 nad limitem práce.

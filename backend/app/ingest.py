@@ -1,4 +1,4 @@
-"""Store draws: shared by the admin upload API and the CLI file import."""
+"""Ukládání tahů: společné pro nahrávání přes API správce i pro import souboru z CLI."""
 import logging
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -9,16 +9,16 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.games import Game, get_game
-from app.importer import ParseResult, parse_file
+from app.games import Hra, najdi_hru
+from app.importer import VysledekRozboru, rozeber_soubor
 from app.models import Draw
-from app.sources.types import DrawIn
+from app.sources.types import VstupniTah
 
 log = logging.getLogger(__name__)
 
 
-def store_draws(db: Session, draws: Iterable[DrawIn], batch: int = 1000) -> int:
-    """Insert draws, silently skipping ones already stored. Safe when imports overlap."""
+def uloz_tahy(db: Session, draws: Iterable[VstupniTah], batch: int = 1000) -> int:
+    """Vloží tahy a tiše přeskočí už uložené. Bezpečné i při souběžných importech."""
     rows = [
         {"game": d.game, "source_id": d.source_id, "line": d.line, "drawn_at": d.drawn_at,
          "slot": d.slot, "numbers": d.numbers, "meta": d.meta or {}}
@@ -33,10 +33,10 @@ def store_draws(db: Session, draws: Iterable[DrawIn], batch: int = 1000) -> int:
     return added
 
 
-def split_existing(db: Session, game: Game, draws: list[DrawIn]) -> tuple[list[DrawIn], int]:
-    """Separate draws that are already stored, matched by source key or by (time, slot, line).
+def oddel_existujici(db: Session, game: Hra, draws: list[VstupniTah]) -> tuple[list[VstupniTah], int]:
+    """Oddělí už uložené tahy — shoda podle zdrojového klíče nebo podle (čas, čas tahu, řádek).
 
-    The second key catches draws stored earlier under another source id (older scraper data).
+    Druhý klíč zachytí tahy uložené dřív pod jiným zdrojovým ID (starší stažená data).
     """
     if not draws:
         return [], 0
@@ -52,7 +52,9 @@ def split_existing(db: Session, game: Game, draws: list[DrawIn]) -> tuple[list[D
 
 
 @dataclass
-class ImportReport:
+class VysledekImportu:
+    """Souhrn importu; jako_slovnik() je odpověď API (klíče jsou kontrakt s frontendem)."""
+
     parsed: int = 0
     valid: int = 0
     inserted: int = 0
@@ -60,32 +62,33 @@ class ImportReport:
     error_count: int = 0
     errors: list[dict] = field(default_factory=list)
 
-    def as_dict(self) -> dict:
+    def jako_slovnik(self) -> dict:
+        """Kopie polí jako slovník pro JSON."""
         return dict(self.__dict__)
 
 
-def import_parsed(db: Session, game: Game, result: ParseResult, dry_run: bool = False) -> ImportReport:
-    """Store the valid rows of a parse result (or only count them when dry_run)."""
-    new, existing = split_existing(db, game, result.draws)
-    report = ImportReport(parsed=result.parsed, valid=len(result.draws) + result.in_file_duplicates,
-                          duplicates=existing + result.in_file_duplicates,
-                          error_count=result.error_count, errors=result.errors)
+def importuj_rozebrane(db: Session, game: Hra, result: VysledekRozboru, dry_run: bool = False) -> VysledekImportu:
+    """Uloží platné řádky výsledku rozboru (při dry_run je jen spočítá)."""
+    new, existing = oddel_existujici(db, game, result.draws)
+    report = VysledekImportu(parsed=result.parsed, valid=len(result.draws) + result.in_file_duplicates,
+                             duplicates=existing + result.in_file_duplicates,
+                             error_count=result.error_count, errors=result.errors)
     if dry_run:
         report.inserted = 0
         return report
-    report.inserted = store_draws(db, new)
-    report.duplicates += len(new) - report.inserted  # lost a race with a concurrent import
+    report.inserted = uloz_tahy(db, new)
+    report.duplicates += len(new) - report.inserted  # souběžný import byl rychlejší
     return report
 
 
-def import_file(db: Session, game: Game, path: Path, dry_run: bool = False) -> ImportReport:
-    """CLI entry: import a CSV or JSON file (see app.importer for the formats)."""
-    return import_parsed(db, game, parse_file(game, path.read_bytes(), path.name), dry_run)
+def importuj_soubor(db: Session, game: Hra, path: Path, dry_run: bool = False) -> VysledekImportu:
+    """Vstup z CLI: import souboru CSV nebo JSON (formáty popisuje app.importer)."""
+    return importuj_rozebrane(db, game, rozeber_soubor(game, path.read_bytes(), path.name), dry_run)
 
 
-def import_maxa_json(db: Session, path: Path) -> int:
-    """Import the historical MAXA file (keys: draws, dates, times). Returns the number of new draws."""
-    report = import_file(db, get_game("maxa"), path)
+def importuj_historii_maxa(db: Session, path: Path) -> int:
+    """Importuje historický soubor MAXA (klíče draws, dates, times). Vrací počet nových tahů."""
+    report = importuj_soubor(db, najdi_hru("maxa"), path)
     if report.error_count:
-        log.warning("maxa seed: %d invalid rows skipped, first: %s", report.error_count, report.errors[:3])
+        log.warning("historie MAXA: přeskočeno %d neplatných řádků, první: %s", report.error_count, report.errors[:3])
     return report.inserted

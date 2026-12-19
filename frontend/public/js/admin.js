@@ -1,82 +1,87 @@
-// Admin page entry: checks the session, renders game tabs and wires the upload, form and table modules.
-import { ApiError, get } from "./api.js";
-import { initDrawForm, setFormGame } from "./admin-form.js";
-import { initDrawTable, loadDraws } from "./admin-table.js";
-import { initUpload, setUploadGame } from "./admin-upload.js";
-import { $, esc, fmtInt, show } from "./util.js";
+// Vstupní bod stránky Správa dat: ověří přihlášení, vykreslí záložky her a propojí moduly nahrávání, formuláře a tabulky.
+import { ChybaApi, nacti } from "./api.js";
+import { inicializujFormularTahu, nastavHruFormulare } from "./admin-form.js";
+import { inicializujTabulkuTahu, nactiTahy } from "./admin-table.js";
+import { inicializujNahravani, nastavHruNahravani } from "./admin-upload.js";
+import { $, escapuj, formatujCele, zobraz } from "./util.js";
 
 const state = { games: [], game: null };
 
-function deny(html) {
+/** Skryje správu dat a zobrazí důvod odepření přístupu. */
+function odepriPristup(html) {
   const box = $("denied");
   box.innerHTML = html;
-  show(box, true);
-  show($("adminApp"), false);
+  zobraz(box, true);
+  zobraz($("adminApp"), false);
   $("drawsBadge").textContent = "Bez přístupu";
   $("adminStatus").textContent = "Správa dat je dostupná jen správcům.";
 }
 
-function setCount(total) {
-  $("drawsBadge").textContent = `${fmtInt(total)} tahů`;
-  $("regimeMeta").textContent = `Hra: ${state.game.name} · ${state.game.operator} · ${fmtInt(total)} tahů v databázi`;
+/** Zobrazí počet tahů zvolené hry v databázi. */
+function nastavPocet(total) {
+  $("drawsBadge").textContent = `${formatujCele(total)} tahů`;
+  $("regimeMeta").textContent = `Hra: ${state.game.name} · ${state.game.operator} · ${formatujCele(total)} tahů v databázi`;
 }
 
-function renderTabs() {
+/** Vykreslí záložky her. */
+function vykresliZalozky() {
   $("gameTabs").innerHTML = state.games.map((g) => `
-    <button type="button" class="regime-btn${g.slug === state.game.slug ? " active" : ""}" data-game="${esc(g.slug)}">
-      ${esc(g.name)}</button>`).join("");
+    <button type="button" class="regime-btn${g.slug === state.game.slug ? " active" : ""}" data-game="${escapuj(g.slug)}">
+      ${escapuj(g.name)}</button>`).join("");
   $("gameTabs").querySelectorAll("[data-game]").forEach((btn) => {
-    btn.addEventListener("click", () => selectGame(btn.dataset.game));
+    btn.addEventListener("click", () => vyberHru(btn.dataset.game));
   });
 }
 
-async function selectGame(slug) {
+/** Přepne hru ve všech kartách správy dat. */
+async function vyberHru(slug) {
   state.game = state.games.find((g) => g.slug === slug) || state.games[0];
   localStorage.setItem("adminHra", state.game.slug);
   $("gameTitle").textContent = `Správa dat – ${state.game.name}`;
-  renderTabs();
-  setUploadGame(state.game);
-  setFormGame(state.game);
-  await loadDraws(state.game, 0);
+  vykresliZalozky();
+  nastavHruNahravani(state.game);
+  nastavHruFormulare(state.game);
+  await nactiTahy(state.game, 0);
 }
 
-async function main() {
+/** Ověří přihlášení správce a spustí stránku. */
+async function hlavni() {
   let me;
   try {
-    me = await get("/api/auth/me");
+    me = await nacti("/api/auth/me");
   } catch (err) {
-    if (err instanceof ApiError && err.status === 401) {
-      deny(`Nejste přihlášeni. <a href="/">Přihlaste se na hlavní stránce</a> účtem správce a vraťte se sem.`);
+    if (err instanceof ChybaApi && err.status === 401) {
+      odepriPristup(`Nejste přihlášeni. <a href="/">Přihlaste se na hlavní stránce</a> účtem správce a vraťte se sem.`);
     } else {
-      deny(`Nepodařilo se ověřit přihlášení: ${esc(err.message)}`);
+      odepriPristup(`Nepodařilo se ověřit přihlášení: ${escapuj(err.message)}`);
     }
     return;
   }
   $("adminUser").textContent = me.email;
   if (!me.admin) {
     const why = me.verified ? "Tento účet nemá oprávnění správce." : "Nejprve potvrďte e-mail účtu správce.";
-    deny(`${esc(why)} <a href="/">Zpět na přehled</a>`);
+    odepriPristup(`${escapuj(why)} <a href="/">Zpět na přehled</a>`);
     return;
   }
   $("adminUser").classList.remove("pill-anon");
   $("adminStatus").textContent = "Nahrané tahy se ihned uloží a statistiky hry se přepočítají.";
-  show($("adminApp"), true);
+  zobraz($("adminApp"), true);
 
   try {
-    state.games = await get("/api/games");
+    state.games = await nacti("/api/games");
   } catch (err) {
-    deny(`Nepodařilo se načíst seznam her: ${esc(err.message)}`);
+    odepriPristup(`Nepodařilo se načíst seznam her: ${escapuj(err.message)}`);
     return;
   }
-  const changed = (total) => {
-    setCount(total);
-    loadDraws(state.game, 0);
+  const poZmene = (total) => {
+    nastavPocet(total);
+    nactiTahy(state.game, 0);
   };
-  initUpload(changed);
-  initDrawForm(changed);
-  initDrawTable(setCount);
+  inicializujNahravani(poZmene);
+  inicializujFormularTahu(poZmene);
+  inicializujTabulkuTahu(nastavPocet);
   const wanted = new URLSearchParams(location.search).get("hra") || localStorage.getItem("adminHra");
-  await selectGame(wanted);
+  await vyberHru(wanted);
 }
 
-main();
+hlavni();

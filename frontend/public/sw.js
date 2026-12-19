@@ -1,5 +1,5 @@
-// Offline shell: static assets are cached, API responses never are.
-const CACHE = "shell-v4";
+// Offline obálka: statické soubory se ukládají do mezipaměti, odpovědi API nikdy.
+const CACHE = "shell-v5";
 const SHELL = [
   "/", "/index.html", "/metodika.html", "/admin.html", "/css/admin.css", "/manifest.json", "/icon.svg",
   "/css/base.css", "/css/mobile.css", "/css/components.css", "/css/additions.css", "/css/doc.css",
@@ -24,7 +24,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
-  // Network first so deploys are picked up immediately; cache only as an offline fallback.
+  // Nejdřív síť, aby se nové nasazení projevilo hned; mezipaměť jen jako záloha bez připojení.
   event.respondWith(
     fetch(event.request)
       .then((res) => {

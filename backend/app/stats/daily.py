@@ -1,23 +1,23 @@
-"""Port of the original cards 28 (daily analysis of the last draw + groups A-F + group of 7)
-and 16 (last draw: frequency rank, gap before the draw, strongest transitions)."""
+"""Převod původních karet 28 (denní rozbor posledního tahu + skupiny A–F + sedmička)
+a 16 (poslední tah: pořadí podle četnosti, mezera před tahem, nejsilnější přechody)."""
 import math
 from collections.abc import Sequence
 from datetime import datetime
 
-from app.stats.audit import window_rows
-from app.stats.hypothesis import bh_adjust, chi2_sf
+from app.stats.audit import radky_okna
+from app.stats.hypothesis import bh_korekce, chi2_p_hodnota
 
 DAY_ADJ = ("pondělním", "úterním", "středečním", "čtvrtečním", "pátečním", "sobotním", "nedělním")
 
 
-def poisson_upper(obs: int, lam: float) -> float:
-    """P(X >= obs) for X ~ Poisson(lam); 1 when obs <= lam (one-sided, as in the original)."""
+def poisson_horni_p(obs: int, lam: float) -> float:
+    """P(X >= obs) pro X ~ Poisson(lam); 1, když obs <= lam (jednostranně, jako v originálu)."""
     if obs <= lam or lam <= 0:
         return 1.0
-    return max(0.0, min(1.0, 1.0 - chi2_sf(2 * lam, 2 * obs)))
+    return max(0.0, min(1.0, 1.0 - chi2_p_hodnota(2 * lam, 2 * obs)))
 
 
-def _strongest_transition(seqs: Sequence[Sequence[int]], a: int, size: int, drawn: int) -> dict:
+def _nejsilnejsi_prechod(seqs: Sequence[Sequence[int]], a: int, size: int, drawn: int) -> dict:
     counts = [0] * (size + 1)
     for prev, nxt in zip(seqs[:-1], seqs[1:], strict=False):
         if a in prev:
@@ -26,37 +26,37 @@ def _strongest_transition(seqs: Sequence[Sequence[int]], a: int, size: int, draw
     total = sum(counts)
     exp = total / drawn * (drawn / size)
     best = max(range(1, size + 1), key=lambda b: (counts[b], -b))
-    return {"to": best, "observed": counts[best], "expected": round(exp, 1), "p": poisson_upper(counts[best], exp)}
+    return {"to": best, "observed": counts[best], "expected": round(exp, 1), "p": poisson_horni_p(counts[best], exp)}
 
 
-def last_draw_table(rows: list[dict], last: Sequence[int], all_seqs: Sequence[Sequence[int]],
-                    same_seqs: Sequence[Sequence[int]] | None, size: int, drawn: int) -> dict:
-    """Card 16: transitions over all draws and over the chain of draws at the same time of day."""
+def tabulka_posledniho_tahu(rows: list[dict], last: Sequence[int], all_seqs: Sequence[Sequence[int]],
+                            same_seqs: Sequence[Sequence[int]] | None, size: int, drawn: int) -> dict:
+    """Karta 16: přechody přes všechny tahy a přes řetězec tahů ve stejném čase dne."""
     rank = {r["c"]: i + 1 for i, r in enumerate(sorted(rows, key=lambda r: (-r["cAll"], r["c"])))}
     by_c = {r["c"]: r for r in rows}
     out = []
     for c in sorted(last):
         r = by_c[c]
         item = {"n": c, "rank": rank[c], "count": r["cAll"], "gap_before": r["lastGap"],
-                "all": _strongest_transition(all_seqs, c, size, drawn)}
+                "all": _nejsilnejsi_prechod(all_seqs, c, size, drawn)}
         if same_seqs is not None:
-            item["same"] = _strongest_transition(same_seqs, c, size, drawn)
+            item["same"] = _nejsilnejsi_prechod(same_seqs, c, size, drawn)
         out.append(item)
     for key in ("all", "same"):
         items = [o for o in out if key in o]
-        for o, q in zip(items, bh_adjust([o[key]["p"] for o in items]), strict=True):
+        for o, q in zip(items, bh_korekce([o[key]["p"] for o in items]), strict=True):
             o[key]["q"] = round(q, 4)
             o[key]["p"] = round(o[key]["p"], 4)
     return {"numbers": sorted(last), "rows": out, "size": size}
 
 
-def _neq(a: list[int], b: list[int]) -> bool:
+def _lisi_se(a: list[int], b: list[int]) -> bool:
     return sorted(a) != sorted(b)
 
 
-def daily_analysis(model: dict, seqs: Sequence[Sequence[int]], dates: Sequence[datetime], size: int, drawn: int,
-                   target_day: int, target_label: str) -> dict:
-    """Card 28. `target_day` is the weekday (0 = Monday) of the next draw."""
+def denni_analyza(model: dict, seqs: Sequence[Sequence[int]], dates: Sequence[datetime], size: int, drawn: int,
+                  target_day: int, target_label: str) -> dict:
+    """Karta 28. `target_day` je den v týdnu (0 = pondělí) příštího tahu."""
     pick = model["pick"]
     p = drawn / size
     n = len(seqs)
@@ -83,19 +83,19 @@ def daily_analysis(model: dict, seqs: Sequence[Sequence[int]], dates: Sequence[d
     shared = [c for c in c_top if c in r_top and c in v_top]
     vl, rep, combo = model["vlna"], model["rep"], model["combo"]
     g_a = sorted(shared[:3] if len(shared) >= 3 else combo["troj"])
-    g_b = rep["troj"] if _neq(rep["troj"], g_a) else rep["troj2"]
+    g_b = rep["troj"] if _lisi_se(rep["troj"], g_a) else rep["troj2"]
     g_c = combo["dvoj"]
-    g_d = vl["dvoj2"] if _neq(vl["dvoj2"], g_c) else combo["dvoj2"]
-    g_e = rep["dvoj"] if _neq(rep["dvoj"], g_c) and _neq(rep["dvoj"], g_d) else rep["dvoj2"]
+    g_d = vl["dvoj2"] if _lisi_se(vl["dvoj2"], g_c) else combo["dvoj2"]
+    g_e = rep["dvoj"] if _lisi_se(rep["dvoj"], g_c) and _lisi_se(rep["dvoj"], g_d) else rep["dvoj2"]
     g_f = [core[0]["c"]] if core else combo["sola"][:1]
     s = [x["c"] for x in core[:6]]
 
-    def pick_at(i: int, fallback: int) -> int | None:
+    def vyber_na(i: int, fallback: int) -> int | None:
         return s[i] if i < len(s) else (s[fallback] if fallback < len(s) else None)
 
-    seven = {"T1": sorted(x for x in s[:3]), "D1": sorted(x for x in (pick_at(0, 0), pick_at(3, 1)) if x),
-             "D2": sorted(x for x in (pick_at(1, 1), pick_at(2, 2)) if x),
-             "D3": sorted(x for x in (pick_at(4, 0), pick_at(5, 2)) if x), "S1": g_f}
+    seven = {"T1": sorted(x for x in s[:3]), "D1": sorted(x for x in (vyber_na(0, 0), vyber_na(3, 1)) if x),
+             "D2": sorted(x for x in (vyber_na(1, 1), vyber_na(2, 2)) if x),
+             "D3": sorted(x for x in (vyber_na(4, 0), vyber_na(5, 2)) if x), "S1": g_f}
 
     last = sorted(seqs[-1])
     prev = set(seqs[-2]) if n >= 2 else set()
@@ -110,7 +110,7 @@ def daily_analysis(model: dict, seqs: Sequence[Sequence[int]], dates: Sequence[d
     ended.sort(key=lambda x: -x["gap"])
     evaluation = None
     if n > 65:
-        prow = window_rows(seqs[max(0, n - 501): n - 1], size, drawn, fixed_denoms=True)
+        prow = radky_okna(seqs[max(0, n - 501): n - 1], size, drawn, fixed_denoms=True)
         p_rep = sorted(prow, key=lambda r: -r["scR"])
         p_com = sorted((r for r in prow if not r["zmrzle"]), key=lambda r: -r["scC"])
         groups = [("A (Trojice)", p_com[0:3]), ("B (Trojice)", p_com[3:6]), ("C (Dvojice)", p_com[0:2]),

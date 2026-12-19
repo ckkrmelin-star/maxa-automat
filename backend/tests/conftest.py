@@ -14,61 +14,61 @@ TEST_DB_URL = os.environ.get("APP_TEST_DATABASE_URL",
 
 
 @pytest.fixture()
-def db_url(monkeypatch):
-    """A clean Postgres schema per test, migrated with Alembic."""
+def url_testovaci_db(monkeypatch):
+    """Čisté schéma Postgresu pro každý test, migrované Alembicem."""
     monkeypatch.setenv("APP_DATABASE_URL", TEST_DB_URL)
     from sqlalchemy import text
 
     from app import config, db
 
-    config.get_settings.cache_clear()
-    db.reset_engine()
-    with db.get_engine().begin() as conn:
+    config.nacti_nastaveni.cache_clear()
+    db.zahod_engine()
+    with db.nacti_engine().begin() as conn:
         conn.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public"))
-    db.init_db()
+    db.inicializuj_db()
     yield TEST_DB_URL
-    db.reset_engine()
-    config.get_settings.cache_clear()
+    db.zahod_engine()
+    config.nacti_nastaveni.cache_clear()
 
 
 @pytest.fixture()
-def session(db_url):
-    from app.db import new_session
+def relace_db(url_testovaci_db):
+    from app.db import nova_db_relace
 
-    with new_session() as s:
+    with nova_db_relace() as s:
         yield s
 
 
 @pytest.fixture()
-def client(db_url):
+def klient(url_testovaci_db):
     from fastapi.testclient import TestClient
 
     from app.deps import auth_limiter, mail_limiter
-    from app.main import create_app
+    from app.main import vytvor_aplikaci
 
-    auth_limiter.reset()
-    mail_limiter.reset()
-    with TestClient(create_app(), headers={"X-Requested-With": "fetch"}) as c:
+    auth_limiter.vynuluj()
+    mail_limiter.vynuluj()
+    with TestClient(vytvor_aplikaci(), headers={"X-Requested-With": "fetch"}) as c:
         yield c
 
 
-def random_draws(n: int, size: int = 49, drawn: int = 6, seed: int = 1) -> list[list[int]]:
+def nahodne_tahy(n: int, size: int = 49, drawn: int = 6, seed: int = 1) -> list[list[int]]:
     rng = random.Random(seed)
     return [rng.sample(range(1, size + 1), drawn) for _ in range(n)]
 
 
 @pytest.fixture()
-def maxa_draws(session):
-    """300 random MAXA draws stored in the database."""
-    from app.ingest import store_draws
-    from app.sources.types import DrawIn
+def tahy_maxa(relace_db):
+    """300 náhodných tahů MAXA uložených v databázi."""
+    from app.ingest import uloz_tahy
+    from app.sources.types import VstupniTah
 
     start = datetime(2025, 1, 1)
     items = []
-    for i, nums in enumerate(random_draws(300)):
+    for i, nums in enumerate(nahodne_tahy(300)):
         slot = "odpoledne" if i % 2 == 0 else "vecer"
         day = start + timedelta(days=i // 2)
-        items.append(DrawIn("maxa", f"{day.date()}|{slot}", 1, day.replace(hour=14 if i % 2 == 0 else 18),
-                            slot, {"main": nums}))
-    store_draws(session, items)
+        items.append(VstupniTah("maxa", f"{day.date()}|{slot}", 1, day.replace(hour=14 if i % 2 == 0 else 18),
+                                slot, {"main": nums}))
+    uloz_tahy(relace_db, items)
     return items

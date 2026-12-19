@@ -1,26 +1,28 @@
-"""Source-independent representation of a parsed drawing and its validation."""
+"""Na zdroji nezávislá podoba rozebraného tahu a jeho kontrola."""
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from app.games import Game
+from app.games import Hra
 
 
 @dataclass
-class DrawIn:
+class VstupniTah:
+    """Tah připravený k uložení (ještě bez ID v databázi)."""
+
     game: str
     source_id: str
     line: int
-    drawn_at: datetime  # local Europe/Prague time, naive
+    drawn_at: datetime  # místní čas Europe/Prague, bez časové zóny
     slot: str | None
     numbers: dict[str, list[int]]
     meta: dict = field(default_factory=dict)
 
 
-def validation_error(game: Game, draw: DrawIn) -> str | None:
-    """Why the draw is invalid (Czech, shown to the administrator), or None when it is fine.
+def chyba_validace(game: Hra, draw: VstupniTah) -> str | None:
+    """Proč je tah neplatný (text pro správce), nebo None, když je v pořádku.
 
-    Every pool needs the right count of distinct numbers within range, the slot must be one the
-    game knows, and no unknown pools are allowed.
+    Každé osudí musí mít správný počet různých čísel v rozsahu, čas tahu musí být jeden
+    z těch, které hra zná, a neznámá osudí nejsou povolena.
     """
     if not isinstance(draw.numbers, dict):
         return "Čísla musí být zadána po osudích."
@@ -47,5 +49,6 @@ def validation_error(game: Game, draw: DrawIn) -> str | None:
     return None
 
 
-def is_valid(game: Game, draw: DrawIn) -> bool:
-    return validation_error(game, draw) is None
+def je_platny(game: Hra, draw: VstupniTah) -> bool:
+    """Projde tah kontrolou?"""
+    return chyba_validace(game, draw) is None

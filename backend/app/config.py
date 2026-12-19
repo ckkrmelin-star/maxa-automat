@@ -1,24 +1,26 @@
-"""Application settings, loaded from environment variables with the APP_ prefix."""
+"""Nastavení aplikace, načtené z proměnných prostředí s prefixem APP_."""
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class Settings(BaseSettings):
+class Nastaveni(BaseSettings):
+    """Názvy polí odpovídají proměnným prostředí (APP_ + název velkými písmeny), proto zůstávají anglicky."""
+
     model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env", extra="ignore")
 
-    env: str = "prod"  # "dev" relaxes the secret checks and enables /api/docs
+    env: str = "prod"  # "dev" zmírní kontrolu tajemství a zapne /api/docs
     log_level: str = "INFO"
     database_url: str = "postgresql+psycopg://lottery:lottery@localhost:5432/lottery"
 
-    # Sessions (JWT in an HttpOnly cookie)
+    # Relace (JWT v HttpOnly cookie)
     jwt_secret: str = "change-me"
     session_ttl_hours: int = 24 * 7
     cookie_secure: bool = True
     public_base_url: str = "http://localhost:8080"
 
-    # Outgoing e-mail (verification, password reset). Without a host, mails are only logged.
+    # Odchozí e-maily (ověření, obnova hesla). Bez hostitele se maily jen zapíšou do logu.
     smtp_host: str | None = None
     smtp_port: int = 587
     smtp_user: str | None = None
@@ -26,7 +28,7 @@ class Settings(BaseSettings):
     smtp_from: str = "noreply@example.com"
     smtp_starttls: bool = True
 
-    # Stripe. The weekly price must be a one-time price, the others recurring.
+    # Stripe. Týdenní cena musí být jednorázová, ostatní opakované.
     stripe_secret_key: str | None = None
     stripe_webhook_secret: str | None = None
     stripe_price_weekly: str | None = None
@@ -34,28 +36,31 @@ class Settings(BaseSettings):
     stripe_price_quarterly: str | None = None
     weekly_pass_days: int = 7
 
-    # Static frontend served at `/` (the image sets /app/static; the default is the repo checkout)
+    # Statický frontend servírovaný na `/` (obraz nastaví /app/static; výchozí je adresář v repozitáři)
     static_dir: str = str(Path(__file__).resolve().parents[2] / "frontend" / "public")
 
-    # Administrators (comma-separated e-mails). They upload draw data through /admin.html.
+    # Správci (e-maily oddělené čárkou). Data tahů nahrávají přes /admin.html.
     admin_emails: str = ""
     upload_max_bytes: int = 20 * 1024 * 1024
 
-    # Analysis limits (keep CronJob runtimes bounded)
+    # Limity analýzy (aby běh CronJobu zůstal omezený)
     analysis_max_draws: int = 20000
     backtest_max_steps: int = 2000
 
     @property
-    def admin_email_set(self) -> frozenset[str]:
+    def mnozina_mailu_spravcu(self) -> frozenset[str]:
+        """E-maily správců malými písmeny, bez prázdných položek."""
         return frozenset(e.strip().lower() for e in self.admin_emails.split(",") if e.strip())
 
-    def validate_for_runtime(self) -> None:
+    def over_pro_provoz(self) -> None:
+        """Mimo vývoj odmítne start se slabým nebo výchozím tajemstvím JWT."""
         if self.env == "dev":
             return
         if self.jwt_secret == "change-me" or len(self.jwt_secret) < 32:
-            raise RuntimeError("APP_JWT_SECRET must be a random string of at least 32 characters")
+            raise RuntimeError("APP_JWT_SECRET musí být náhodný řetězec o délce alespoň 32 znaků")
 
 
 @lru_cache
-def get_settings() -> Settings:
-    return Settings()
+def nacti_nastaveni() -> Nastaveni:
+    """Nastavení načtené jednou a uložené v cache (testy ji mažou přes cache_clear)."""
+    return Nastaveni()

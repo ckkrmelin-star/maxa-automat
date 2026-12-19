@@ -1,28 +1,30 @@
-"""Alembic environment: the database URL comes from APP_DATABASE_URL, never from alembic.ini."""
+"""Prostředí Alembicu: URL databáze se bere z APP_DATABASE_URL, nikdy z alembic.ini."""
 from alembic import context
 
-from app import models  # noqa: F401  registers the tables on Base.metadata
-from app.db import Base, get_engine
+from app import models  # noqa: F401  zaregistruje tabulky v Base.metadata
+from app.db import Base, nacti_engine
 
 target_metadata = Base.metadata
 
 
-def run_migrations_offline() -> None:
-    from app.config import get_settings
+def spust_migrace_offline() -> None:
+    """Vygeneruje SQL bez připojení k databázi."""
+    from app.config import nacti_nastaveni
 
-    context.configure(url=get_settings().database_url, target_metadata=target_metadata, literal_binds=True)
+    context.configure(url=nacti_nastaveni().database_url, target_metadata=target_metadata, literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
 
 
-def run_migrations_online() -> None:
-    with get_engine().connect() as connection:
+def spust_migrace_online() -> None:
+    """Aplikuje migrace přes připojení aplikace."""
+    with nacti_engine().connect() as connection:
         context.configure(connection=connection, target_metadata=target_metadata)
         with context.begin_transaction():
             context.run_migrations()
 
 
 if context.is_offline_mode():
-    run_migrations_offline()
+    spust_migrace_offline()
 else:
-    run_migrations_online()
+    spust_migrace_online()

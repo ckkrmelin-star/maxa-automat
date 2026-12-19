@@ -1,6 +1,6 @@
-// Pricing box with the consents required before checkout (terms + withdrawal waiver, § 1837 l) OZ).
-import { post } from "./api.js";
-import { openLogin } from "./auth.js";
+// Ceník se souhlasy povinnými před platbou (obchodní podmínky + vzdání se práva na odstoupení, § 1837 písm. l) OZ).
+import { odesli } from "./api.js";
+import { otevriPrihlaseni } from "./auth.js";
 
 const PLANS = [
   { id: "weekly", name: "Týdenní přístup", price: "78 Kč", per: "/ 7 dní", note: "Jednorázová platba, bez automatického obnovení" },
@@ -8,7 +8,8 @@ const PLANS = [
   { id: "quarterly", name: "Čtvrtletní předplatné", price: "690 Kč", per: "/ 3 měsíce", note: "Obnovuje se každé 3 měsíce, kdykoli zrušitelné" },
 ];
 
-export function pricingHtml(me) {
+/** HTML ceníku s tarify a povinnými souhlasy. */
+export function htmlCeniku(me) {
   const plans = PLANS.map((p) => `
     <div class="plan-card${p.featured ? " featured" : ""}">
       <div>
@@ -42,12 +43,13 @@ export function pricingHtml(me) {
     </div>`;
 }
 
-export function bindPricing(root, me) {
+/** Napojí tlačítka „Objednat“ na vytvoření objednávky a přesměrování k platbě. */
+export function navazCenik(root, me) {
   root.querySelectorAll("[data-plan]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const msg = root.querySelector("#checkoutMsg");
       if (!me) {
-        openLogin("Pro objednávku se nejprve přihlaste nebo zaregistrujte.");
+        otevriPrihlaseni("Pro objednávku se nejprve přihlaste nebo zaregistrujte.");
         return;
       }
       const accept = root.querySelector("#consentTerms").checked;
@@ -58,7 +60,7 @@ export function bindPricing(root, me) {
       }
       msg.textContent = "Přesměrovávám na platební bránu…";
       try {
-        const { url } = await post("/api/billing/checkout", { plan: btn.dataset.plan, accept_terms: accept, waive_withdrawal: waive });
+        const { url } = await odesli("/api/billing/checkout", { plan: btn.dataset.plan, accept_terms: accept, waive_withdrawal: waive });
         location.assign(url);
       } catch (err) {
         msg.textContent = err.message;

@@ -1,26 +1,29 @@
-// Thin wrapper around fetch for the same-origin API. The session lives in an HttpOnly cookie,
-// and every unsafe request carries X-Requested-With, which the API requires against CSRF.
+// Tenká obálka nad fetch pro API na stejném původu. Relace žije v HttpOnly cookie
+// a každý nebezpečný požadavek nese X-Requested-With, které API vyžaduje kvůli ochraně proti CSRF.
 
-export class ApiError extends Error {
+/** Chyba vrácená API (nebo selhání spojení) s HTTP stavem. */
+export class ChybaApi extends Error {
   constructor(status, detail) {
-    super(detail || `HTTP ${status}`);
+    super(detail || `Chyba HTTP ${status}`);
     this.status = status;
   }
 }
 
-function detailText(body) {
+/** Vytáhne čitelný text chyby z odpovědi API. */
+function textChyby(body) {
   if (!body || !body.detail) return null;
   if (typeof body.detail === "string") return body.detail;
   if (Array.isArray(body.detail)) return "Zkontrolujte zadané údaje.";
   return null;
 }
 
-export async function api(method, path, body) {
+/** Zavolá API a vrátí rozparsovaný JSON; při chybě vyhodí ChybaApi. */
+export async function volejApi(method, path, body) {
   const headers = { Accept: "application/json" };
   const init = { method, headers, credentials: "same-origin" };
   if (method !== "GET") headers["X-Requested-With"] = "fetch";
   if (body instanceof FormData) {
-    init.body = body; // multipart upload: the browser sets Content-Type with the boundary
+    init.body = body; // multipart nahrávání: Content-Type i s hranicí nastaví prohlížeč
   } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
@@ -29,15 +32,19 @@ export async function api(method, path, body) {
   try {
     res = await fetch(path, init);
   } catch (_) {
-    throw new ApiError(0, "Spojení se serverem selhalo.");
+    throw new ChybaApi(0, "Spojení se serverem selhalo.");
   }
   if (res.status === 204) return null;
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, detailText(data));
+  if (!res.ok) throw new ChybaApi(res.status, textChyby(data));
   return data;
 }
 
-export const get = (path) => api("GET", path);
-export const post = (path, body = {}) => api("POST", path, body);
-export const del = (path, body = {}) => api("DELETE", path, body);
-export const upload = (path, formData) => api("POST", path, formData);
+/** GET požadavek. */
+export const nacti = (path) => volejApi("GET", path);
+/** POST požadavek s JSON tělem. */
+export const odesli = (path, body = {}) => volejApi("POST", path, body);
+/** DELETE požadavek s JSON tělem. */
+export const smaz = (path, body = {}) => volejApi("DELETE", path, body);
+/** POST požadavek s multipart formulářem (nahrání souboru). */
+export const nahraj = (path, formData) => volejApi("POST", path, formData);

@@ -1,14 +1,14 @@
-"""Profile of the most recent draw against the history before it (purely descriptive)."""
+"""Profil posledního tahu vůči historii před ním (čistě popisně)."""
 import math
 from collections.abc import Sequence
 
-from app.stats.hypothesis import hypergeom_pmf, poisson_two_sided
-from app.stats.structure import draw_profile
+from app.stats.hypothesis import hypergeometricka_pravdepodobnost, poissonova_p_dvoustranna
+from app.stats.structure import profil_tahu
 
 
-def last_draw_profile(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> dict | None:
-    """For each number of the last draw: rank by frequency, gap before the draw and its record gap;
-    then how unusual the draw's structure is and how many earlier draws shared many numbers with it."""
+def profil_posledniho_tahu(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> dict | None:
+    """Pro každé číslo posledního tahu: pořadí podle četnosti, mezera před tahem a rekordní mezera;
+    dále jak neobvyklá je struktura tahu a kolik dřívějších tahů s ním sdílelo mnoho čísel."""
     n = len(seqs)
     if n < 30 or drawn >= size:
         return None
@@ -32,19 +32,19 @@ def last_draw_profile(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> d
         numbers.append({"n": x, "count": counts[x], "rank": rank[x], "gap_before": gap,
                         "max_gap": max(max_gap[x], gap), "mean_gap": mean_gap})
 
-    # Analogues: earlier draws sharing at least `need` numbers with the last draw.
+    # Analogie: dřívější tahy, které s posledním tahem sdílejí aspoň `need` čísel.
     need = max(2, math.ceil(drawn / 2))
     mask = sum(1 << x for x in last)
     overlaps = [(sum(1 << x for x in d) & mask).bit_count() for d in history]
     observed = sum(1 for o in overlaps if o >= need)
-    p_need = sum(hypergeom_pmf(size, drawn, drawn, k) for k in range(need, drawn + 1))
+    p_need = sum(hypergeometricka_pravdepodobnost(size, drawn, drawn, k) for k in range(need, drawn + 1))
     expected = h * p_need
     best = max(overlaps) if overlaps else 0
     return {
         "numbers": numbers,
         "expected_count": round(h * drawn / size, 1),
-        "structure": draw_profile(last, size, drawn),
+        "structure": profil_tahu(last, size, drawn),
         "analogues": {"need": need, "observed": observed, "expected": round(expected, 2),
-                      "p": round(poisson_two_sided(observed, expected), 4) if expected > 0 else 1.0,
+                      "p": round(poissonova_p_dvoustranna(observed, expected), 4) if expected > 0 else 1.0,
                       "max_overlap": best, "max_overlap_count": sum(1 for o in overlaps if o == best)},
     }

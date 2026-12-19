@@ -1,4 +1,4 @@
-"""Database engine, session factory and declarative base."""
+"""Databázový engine, továrna relací a deklarativní základ modelů."""
 from collections.abc import Iterator
 from datetime import UTC, datetime
 
@@ -6,15 +6,15 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from app.config import get_settings
+from app.config import nacti_nastaveni
 
 
 class Base(DeclarativeBase):
-    pass
+    """Základ všech ORM modelů (název je konvence SQLAlchemy a Alembicu)."""
 
 
-def utcnow() -> datetime:
-    """Naive UTC timestamp (columns are `timestamp without time zone`, always UTC)."""
+def ted_utc() -> datetime:
+    """Naivní časové razítko v UTC (sloupce jsou `timestamp without time zone`, vždy v UTC)."""
     return datetime.now(UTC).replace(tzinfo=None)
 
 
@@ -22,31 +22,33 @@ _engine: Engine | None = None
 _factory: sessionmaker | None = None
 
 
-def get_engine() -> Engine:
+def nacti_engine() -> Engine:
+    """Engine vytvořený líně při prvním použití (sdílený pro celý proces)."""
     global _engine, _factory
     if _engine is None:
-        _engine = create_engine(get_settings().database_url, pool_pre_ping=True, pool_size=5, max_overflow=5)
+        _engine = create_engine(nacti_nastaveni().database_url, pool_pre_ping=True, pool_size=5, max_overflow=5)
         _factory = sessionmaker(bind=_engine, expire_on_commit=False)
     return _engine
 
 
-def new_session() -> Session:
-    get_engine()
+def nova_db_relace() -> Session:
+    """Nová databázová relace (volající ji musí zavřít)."""
+    nacti_engine()
     assert _factory is not None
     return _factory()
 
 
-def get_db() -> Iterator[Session]:
-    """FastAPI dependency: one session per request."""
-    db = new_session()
+def db_relace_pozadavku() -> Iterator[Session]:
+    """Závislost FastAPI: jedna databázová relace na požadavek."""
+    db = nova_db_relace()
     try:
         yield db
     finally:
         db.close()
 
 
-def init_db() -> None:
-    """Apply all Alembic migrations (idempotent)."""
+def inicializuj_db() -> None:
+    """Aplikuje všechny migrace Alembicu (opakovatelně bez následků)."""
     from pathlib import Path
 
     from alembic import command
@@ -58,8 +60,8 @@ def init_db() -> None:
     command.upgrade(cfg, "head")
 
 
-def reset_engine() -> None:
-    """Drop the cached engine (tests point the app at a fresh database)."""
+def zahod_engine() -> None:
+    """Zahodí uložený engine (testy přesměrují aplikaci na čerstvou databázi)."""
     global _engine, _factory
     if _engine is not None:
         _engine.dispose()

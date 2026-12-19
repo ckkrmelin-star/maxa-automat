@@ -1,32 +1,38 @@
-"""Supported games and their number pools."""
+"""Podporované hry a jejich osudí."""
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class Pool:
-    name: str  # key in Draw.numbers
+class Osudi:
+    """Jedno osudí hry (např. hlavní čísla, Euro čísla)."""
+
+    name: str  # klíč v Draw.numbers
     label: str
-    size: int  # numbers 1..size
-    drawn: int  # how many numbers one drawing produces
-    ordered: bool = False  # the drawing order itself matters (Rychlá 6)
+    size: int  # čísla 1..size
+    drawn: int  # kolik čísel vylosuje jeden tah
+    ordered: bool = False  # záleží i na pořadí tažení (Rychlá 6)
 
 
 @dataclass(frozen=True)
-class Game:
+class Hra:
+    """Loterijní hra: osudí, provozovatel a možné časy tahů."""
+
     slug: str
     name: str
     operator: str
     source: str  # "allwyn" | "maxa"
-    pools: tuple[Pool, ...]
-    quick: bool = False  # drawn every few minutes
-    slots: tuple[str, ...] = ()  # possible values of Draw.slot
+    pools: tuple[Osudi, ...]
+    quick: bool = False  # losuje se každých pár minut
+    slots: tuple[str, ...] = ()  # možné hodnoty Draw.slot (čas tahu)
     slot_label: str | None = None
 
     @property
-    def main(self) -> Pool:
+    def hlavni_osudi(self) -> Osudi:
+        """První osudí hry — hlavní čísla."""
         return self.pools[0]
 
-    def to_public(self) -> dict:
+    def verejna_data(self) -> dict:
+        """Popis hry pro API (klíče JSON jsou kontrakt s frontendem)."""
         return {
             "slug": self.slug,
             "name": self.name,
@@ -41,36 +47,37 @@ class Game:
         }
 
 
-_MAIN_49_6 = Pool("main", "Hlavní čísla", 49, 6)
+_MAIN_49_6 = Osudi("main", "Hlavní čísla", 49, 6)
 
-GAMES: dict[str, Game] = {
+GAMES: dict[str, Hra] = {
     g.slug: g
     for g in (
-        Game("maxa", "Maxa (denní)", "MAXA", "maxa", (_MAIN_49_6,),
-             slots=("odpoledne", "vecer"), slot_label="Čas tahu"),
-        Game("sportka", "Sportka", "Allwyn", "allwyn", (_MAIN_49_6,),
-             slots=("tah1", "tah2"), slot_label="Tah"),
-        Game("eurojackpot", "Eurojackpot", "Allwyn", "allwyn",
-             (Pool("main", "Hlavní čísla", 50, 5), Pool("euro", "Euro čísla", 12, 2))),
-        Game("euromiliony", "Euromiliony", "Allwyn", "allwyn",
-             (Pool("main", "Hlavní čísla", 35, 7), Pool("bonus", "Doplňkové číslo", 5, 1))),
-        Game("stastnych10", "Šťastných 10", "Allwyn", "allwyn",
-             (Pool("main", "Tažená čísla", 80, 20),),
-             slots=("poledne", "vecer"), slot_label="Čas tahu"),
-        Game("keno", "Keno", "Allwyn", "allwyn", (Pool("main", "Tažená čísla", 60, 12),), quick=True),
-        Game("rychla6", "Rychlá 6", "Allwyn", "allwyn",
-             (Pool("main", "Pořadí tažených čísel", 26, 22, ordered=True),), quick=True),
+        Hra("maxa", "Maxa (denní)", "MAXA", "maxa", (_MAIN_49_6,),
+            slots=("odpoledne", "vecer"), slot_label="Čas tahu"),
+        Hra("sportka", "Sportka", "Allwyn", "allwyn", (_MAIN_49_6,),
+            slots=("tah1", "tah2"), slot_label="Tah"),
+        Hra("eurojackpot", "Eurojackpot", "Allwyn", "allwyn",
+            (Osudi("main", "Hlavní čísla", 50, 5), Osudi("euro", "Euro čísla", 12, 2))),
+        Hra("euromiliony", "Euromiliony", "Allwyn", "allwyn",
+            (Osudi("main", "Hlavní čísla", 35, 7), Osudi("bonus", "Doplňkové číslo", 5, 1))),
+        Hra("stastnych10", "Šťastných 10", "Allwyn", "allwyn",
+            (Osudi("main", "Tažená čísla", 80, 20),),
+            slots=("poledne", "vecer"), slot_label="Čas tahu"),
+        Hra("keno", "Keno", "Allwyn", "allwyn", (Osudi("main", "Tažená čísla", 60, 12),), quick=True),
+        Hra("rychla6", "Rychlá 6", "Allwyn", "allwyn",
+            (Osudi("main", "Pořadí tažených čísel", 26, 22, ordered=True),), quick=True),
     )
 }
 
 
-def get_game(slug: str) -> Game:
+def najdi_hru(slug: str) -> Hra:
+    """Hra podle slugu; neznámý slug vyhodí KeyError."""
     try:
         return GAMES[slug]
     except KeyError:
-        raise KeyError(f"Unknown game: {slug}") from None
+        raise KeyError(f"Neznámá hra: {slug}") from None
 
 
-def default_pick(pool: Pool) -> int:
-    """How many numbers a backtested strategy picks (8 of 49 like the original app)."""
+def vychozi_pocet_vyberu(pool: Osudi) -> int:
+    """Kolik čísel vybírá testovaná strategie (8 ze 49 jako v původní aplikaci)."""
     return max(1, min(pool.drawn, round(pool.size * 0.16)))

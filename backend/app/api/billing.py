@@ -1,4 +1,4 @@
-"""Billing endpoints. Checkout requires explicit consent to the terms and the withdrawal waiver."""
+"""Endpointy plateb. Objednávka vyžaduje výslovný souhlas s podmínkami a vzdání se práva na odstoupení."""
 import json
 import logging
 
@@ -8,37 +8,43 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app import billing
-from app.config import get_settings
-from app.db import get_db
-from app.deps import require_user, require_verified
+from app.config import nacti_nastaveni
+from app.db import db_relace_pozadavku
+from app.deps import vyzaduj_overeny_mail, vyzaduj_uzivatele
 from app.models import User
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/billing", tags=["billing"])
 
 
-class CheckoutIn(BaseModel):
+class VstupObjednavky(BaseModel):
+    """Tělo požadavku na objednávku (názvy polí jsou kontrakt s frontendem)."""
+
     plan: str
     accept_terms: bool = False
     waive_withdrawal: bool = False
 
 
 @router.post("/checkout")
-def checkout(body: CheckoutIn, user: User = Depends(require_verified), db: Session = Depends(get_db)) -> dict:
+def objednavka(body: VstupObjednavky, user: User = Depends(vyzaduj_overeny_mail),
+               db: Session = Depends(db_relace_pozadavku)) -> dict:
+    """Vrátí URL platební stránky; bez obou souhlasů 400."""
     if not (body.accept_terms and body.waive_withdrawal):
         raise HTTPException(status.HTTP_400_BAD_REQUEST,
                             "Pro objednávku je potřeba souhlas s podmínkami a s okamžitým zpřístupněním obsahu.")
-    return {"url": billing.create_checkout(db, get_settings(), user, body.plan)}
+    return {"url": billing.vytvor_objednavku(db, nacti_nastaveni(), user, body.plan)}
 
 
 @router.post("/portal")
-def portal(user: User = Depends(require_user)) -> dict:
-    return {"url": billing.create_portal(get_settings(), user)}
+def portal_zakaznika(user: User = Depends(vyzaduj_uzivatele)) -> dict:
+    """Vrátí URL zákaznického portálu Stripe."""
+    return {"url": billing.vytvor_portal(nacti_nastaveni(), user)}
 
 
 @router.post("/webhook", include_in_schema=False)
-async def webhook(request: Request, db: Session = Depends(get_db)) -> dict:
-    settings = get_settings()
+async def webhook_stripe(request: Request, db: Session = Depends(db_relace_pozadavku)) -> dict:
+    """Přijme událost ze Stripe po ověření podpisu."""
+    settings = nacti_nastaveni()
     if not settings.stripe_webhook_secret:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Webhook není nakonfigurovaný.")
     payload = await request.body()
@@ -46,7 +52,7 @@ async def webhook(request: Request, db: Session = Depends(get_db)) -> dict:
         stripe.Webhook.construct_event(payload, request.headers.get("stripe-signature", ""),
                                        settings.stripe_webhook_secret)
     except (ValueError, stripe.SignatureVerificationError) as exc:
-        log.warning("Rejected Stripe webhook: %s", exc)
+        log.warning("Odmítnutý webhook Stripe: %s", exc)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neplatný podpis.") from exc
-    billing.handle_event(db, settings, json.loads(payload))
+    billing.zpracuj_udalost(db, settings, json.loads(payload))
     return {"received": True}

@@ -1,11 +1,11 @@
-# Local development stack. Production runs the same images on Kubernetes (deploy/k8s).
+# Lokální vývojové prostředí. Produkce běží se stejnými obrazy na Kubernetes (deploy/k8s).
 #
-#   docker compose up -d --build                     # db + api (API + static frontend) on http://localhost:8080
-#   docker compose run --rm jobs compute             # recompute statistics of all games
+#   docker compose up -d --build                     # db + api (API + statický frontend) na http://localhost:8080
+#   docker compose run --rm jobs compute             # přepočet statistik všech her
 #   docker compose run --rm -v "$PWD/data:/data:ro" jobs import-csv --game sportka /data/sportka.csv
-#   Draw data is uploaded by administrators at http://localhost:8080/admin.html
-#   (APP_ADMIN_EMAILS below; the account must have a verified e-mail).
-#   docker compose --profile test run --rm test      # backend test suite against Postgres
+#   Data tahů nahrávají správci na http://localhost:8080/admin.html
+#   (APP_ADMIN_EMAILS níže; účet musí mít ověřený e-mail).
+#   docker compose --profile test run --rm test      # testy backendu proti Postgresu
 name: lottery
 
 x-backend-env: &backend-env

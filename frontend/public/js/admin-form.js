@@ -1,45 +1,48 @@
-// "Přidat tah ručně" card: a form generated from the game's pools and slots.
-import { post } from "./api.js";
-import { $, esc, fmtInt, slotLabel, show } from "./util.js";
+// Karta „Přidat tah ručně“: formulář sestavený podle osudí a časů tahů dané hry.
+import { odesli } from "./api.js";
+import { $, escapuj, formatujCele, popisekCasuTahu, zobraz } from "./util.js";
 
 let game = null;
 let onChanged = () => {};
 
-function poolHtml(pool) {
+/** HTML polí pro čísla jednoho osudí. */
+function htmlOsudi(pool) {
   const inputs = Array.from({ length: pool.drawn }, (_, i) => `
     <input type="number" class="modal-input admin-num" inputmode="numeric" min="1" max="${pool.size}"
-           data-pool="${esc(pool.name)}" data-index="${i}" aria-label="${esc(pool.label)} ${i + 1}" required />`).join("");
+           data-pool="${escapuj(pool.name)}" data-index="${i}" aria-label="${escapuj(pool.label)} ${i + 1}" required />`).join("");
   const hint = `${pool.drawn} čísel z 1–${pool.size}${pool.ordered ? ", v pořadí tažení" : ""}`;
   return `
     <fieldset class="admin-pool">
-      <legend class="admin-label">${esc(pool.label)} <span class="small">(${esc(hint)})</span></legend>
+      <legend class="admin-label">${escapuj(pool.label)} <span class="small">(${escapuj(hint)})</span></legend>
       <div class="admin-num-grid">${inputs}</div>
     </fieldset>`;
 }
 
-function defaultDateTime() {
+/** Aktuální místní datum a čas ve formátu pole datetime-local. */
+function vychoziDatumCas() {
   const now = new Date();
   now.setSeconds(0, 0);
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const doplnNulu = (n) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${doplnNulu(now.getMonth() + 1)}-${doplnNulu(now.getDate())}T${doplnNulu(now.getHours())}:${doplnNulu(now.getMinutes())}`;
 }
 
-export function setFormGame(next) {
+/** Sestaví formulář podle osudí a časů tahů zvolené hry. */
+export function nastavHruFormulare(next) {
   game = next;
-  $("poolInputs").innerHTML = game.pools.map(poolHtml).join("");
+  $("poolInputs").innerHTML = game.pools.map(htmlOsudi).join("");
   const hasSlots = game.slots.length > 0;
-  show($("slotField"), hasSlots);
+  zobraz($("slotField"), hasSlots);
   $("slotLabel").textContent = game.slot_label || "Čas tahu";
   $("drawSlot").innerHTML = hasSlots
-    ? game.slots.map((s) => `<option value="${esc(s)}">${esc(slotLabel(s))}</option>`).join("")
+    ? game.slots.map((s) => `<option value="${escapuj(s)}">${escapuj(popisekCasuTahu(s))}</option>`).join("")
     : "";
-  if (!$("drawAt").value) $("drawAt").value = defaultDateTime();
+  if (!$("drawAt").value) $("drawAt").value = vychoziDatumCas();
   $("addMsg").textContent = "";
-  bindPaste();
+  navazVkladani();
 }
 
-// Pasting "1 2 3 4 5 6" into one input spreads the numbers over the following inputs of the pool.
-function bindPaste() {
+// Vložení „1 2 3 4 5 6“ do jednoho pole rozdělí čísla do následujících polí téhož osudí.
+function navazVkladani() {
   $("poolInputs").querySelectorAll(".admin-num").forEach((input) => {
     input.addEventListener("paste", (event) => {
       const text = (event.clipboardData || window.clipboardData).getData("text");
@@ -55,7 +58,8 @@ function bindPaste() {
   });
 }
 
-function collect() {
+/** Posbírá a zkontroluje hodnoty formuláře; vrátí tělo požadavku. */
+function posbirejTah() {
   const numbers = {};
   for (const pool of game.pools) {
     const inputs = [...$("poolInputs").querySelectorAll(`.admin-num[data-pool="${CSS.escape(pool.name)}"]`)];
@@ -73,12 +77,13 @@ function collect() {
   return { drawn_at: drawnAt, slot: game.slots.length ? $("drawSlot").value : null, numbers };
 }
 
-async function submit(event) {
+/** Uloží ručně zadaný tah. */
+async function odesliTah(event) {
   event.preventDefault();
   const msg = $("addMsg");
   let body;
   try {
-    body = collect();
+    body = posbirejTah();
   } catch (err) {
     msg.textContent = err.message;
     return;
@@ -86,8 +91,8 @@ async function submit(event) {
   $("btnAdd").disabled = true;
   msg.textContent = "Ukládám a přepočítávám statistiky…";
   try {
-    const res = await post(`/api/admin/games/${encodeURIComponent(game.slug)}/draws`, body);
-    msg.textContent = `Tah uložen (${fmtInt(res.draws_count)} tahů v databázi).`;
+    const res = await odesli(`/api/admin/games/${encodeURIComponent(game.slug)}/draws`, body);
+    msg.textContent = `Tah uložen (${formatujCele(res.draws_count)} tahů v databázi).`;
     $("poolInputs").querySelectorAll(".admin-num").forEach((i) => { i.value = ""; });
     onChanged(res.draws_count);
   } catch (err) {
@@ -97,11 +102,12 @@ async function submit(event) {
   }
 }
 
-export function initDrawForm(changed) {
+/** Napojí odeslání a vymazání formuláře. */
+export function inicializujFormularTahu(changed) {
   onChanged = changed;
-  $("drawForm").addEventListener("submit", submit);
+  $("drawForm").addEventListener("submit", odesliTah);
   $("drawForm").addEventListener("reset", () => {
     $("addMsg").textContent = "";
-    setTimeout(() => { $("drawAt").value = defaultDateTime(); }, 0);
+    setTimeout(() => { $("drawAt").value = vychoziDatumCas(); }, 0);
   });
 }

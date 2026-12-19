@@ -1,4 +1,4 @@
-/* Admin page (Správa dat): small additions on top of the original design. */
+/* Stránka Správa dat: drobné doplňky nad původním designem. */
 .hidden { display: none !important; }
 
 .admin-body { justify-content: flex-start; gap: 0.35rem; }
