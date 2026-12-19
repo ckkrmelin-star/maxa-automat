@@ -251,8 +251,22 @@ def rozeber_csv(game: Hra, text: str) -> VysledekRozboru:
 # --- JSON ---------------------------------------------------------------------------------------
 
 def _radky_historie_maxa(data: dict):
-    """Řádky historického exportu MAXA (paralelní seznamy draws, dates, times)."""
-    for i, (nums, day, slot) in enumerate(zip(data["draws"], data["dates"], data["times"], strict=False)):
+    """Řádky historického exportu MAXA (paralelní seznamy draws, dates, times).
+
+    O svátcích (24.–26. 12., 31. 12., 1. 1.) bývá večerní tah už odpoledne a export ho podle hodiny
+    označil „odpoledne“. Den se dvěma tahy „odpoledne“ a bez večerního má první z nich večerní
+    (export je řazený od novějšího tahu; ověřeno proti API maxa.cz pro všech 55 takových dní,
+    viz migrace 0004), druhý je skutečný odpolední.
+    """
+    rows = list(zip(data["draws"], data["dates"], data["times"], strict=False))
+    sloty_dne: dict[str, list[str | None]] = {}
+    for _nums, day, slot in rows:
+        sloty_dne.setdefault(str(day), []).append(normalizuj_cas_tahu(slot))
+    prvni_svatecni = {day for day, sloty in sloty_dne.items() if sloty == ["odpoledne", "odpoledne"]}
+    for i, (nums, day, slot) in enumerate(rows):
+        if str(day) in prvni_svatecni:
+            prvni_svatecni.discard(str(day))
+            slot = "vecer"
         yield i + 1, {"day": day, "slot": slot, "numbers": {"main": nums}, "meta": {}}
 
 

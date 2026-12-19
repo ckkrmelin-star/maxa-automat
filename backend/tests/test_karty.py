@@ -26,10 +26,17 @@ class PevneDatum(datetime):
 
 
 def _historie_maxa() -> list[Draw]:
-    from app.importer import rozeber_json
+    """Seed MAXA v tvaru, ze kterého vznikla fixture: sváteční dvojice ještě jako dva odpolední tahy.
+
+    Import historie je od migrace 0004 převádí na večerní + odpolední tah; regresní test karet ale
+    porovnává kód nad stejnými vstupy, proto řádky skládá postaru (bez té úpravy).
+    """
+    from app.importer import VysledekRozboru, _posbirej
 
     data = json.loads((Path(app.__file__).parents[1] / "seed" / "maxa_full_chronological.json").read_text())
-    res = rozeber_json(najdi_hru("maxa"), data)
+    radky = ((i + 1, {"day": day, "slot": slot, "numbers": {"main": nums}, "meta": {}})
+             for i, (nums, day, slot) in enumerate(zip(data["draws"], data["dates"], data["times"], strict=False)))
+    res = _posbirej(najdi_hru("maxa"), VysledekRozboru(), radky)
     draws = [Draw(game="maxa", source_id=t.source_id, line=t.line, drawn_at=t.drawn_at, slot=t.slot,
                   numbers=t.numbers, meta={}) for t in res.draws]
     return sorted(draws, key=lambda d: (d.drawn_at, d.line))
