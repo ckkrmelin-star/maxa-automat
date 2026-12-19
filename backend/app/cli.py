@@ -26,7 +26,7 @@ DEFAULT_SEED = Path(__file__).resolve().parent.parent / "seed" / "maxa_full_chro
 
 
 def prikaz_init_db(args) -> int:
-    """Aplikuje migrace a do prázdné databáze nahraje historii MAXA."""
+    """Aplikuje migrace, do prázdné databáze nahraje historii MAXA a přepočítá zastaralé analýzy."""
     inicializuj_db()
     log.info("Schéma databáze je připravené")
     seed = Path(args.seed_maxa) if args.seed_maxa else DEFAULT_SEED
@@ -36,7 +36,32 @@ def prikaz_init_db(args) -> int:
         with nova_db_relace() as db:
             if not db.scalar(select(func.count()).select_from(Draw).where(Draw.game == "maxa")):
                 log.info("Nahrávám historii MAXA: přidáno %d tahů", importuj_historii_maxa(db, seed))
+    prepocitej_zastarale()
     return 0
+
+
+def prepocitej_zastarale() -> list[str]:
+    """Přepočítá hry, které mají tahy, ale chybí jim analýza nebo je uložená ve starém formátu bez karet.
+
+    Díky tomu nasazení s novým formátem ukáže karty hned, bez čekání na CronJob přepočtu.
+    Chyba přepočtu jen zaloguje (stará data zůstanou), nasazení nezastaví. Vrací slugy přepočítaných her.
+    """
+    from app.analysis import ma_strukturu_karet, posledni_analyza, spocitej_a_uloz
+
+    hotove = []
+    with nova_db_relace() as db:
+        s_tahy = set(db.scalars(select(Draw.game).distinct()).all())
+        for game in GAMES.values():
+            if game.slug not in s_tahy or ma_strukturu_karet(posledni_analyza(db, game.slug)):
+                continue
+            log.info("%s: analýza chybí nebo je ve starém formátu, přepočítávám", game.slug)
+            try:
+                spocitej_a_uloz(db, game)
+                hotove.append(game.slug)
+            except Exception:  # noqa: BLE001  nasazení nesmí padnout kvůli přepočtu jedné hry
+                db.rollback()
+                log.exception("%s: přepočet při init-db selhal", game.slug)
+    return hotove
 
 
 def prikaz_compute(args) -> int:
@@ -130,7 +155,8 @@ def hlavni(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="app.cli")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("init-db", help="vytvoří tabulky a do prázdné databáze nahraje historii MAXA")
+    p = sub.add_parser("init-db", help="vytvoří tabulky, do prázdné databáze nahraje historii MAXA "
+                                       "a přepočítá analýzy ve starém formátu")
     p.add_argument("--seed-maxa", default=None)
     p.set_defaults(func=prikaz_init_db)
 

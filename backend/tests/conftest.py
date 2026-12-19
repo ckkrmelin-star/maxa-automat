@@ -6,6 +6,7 @@ import pytest
 
 os.environ["APP_ENV"] = "dev"
 os.environ["APP_COOKIE_SECURE"] = "false"
+os.environ["APP_JWT_SECRET"] = "testovaci-tajemstvi-jwt-alespon-32-znaku"
 os.environ["APP_STRIPE_WEBHOOK_SECRET"] = ""
 
 

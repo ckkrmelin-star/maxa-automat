@@ -14,6 +14,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import stripe_api
 from app.ceny import BALICEK, PLANS, najdi_cenu, nazev_produktu, produkty, stripe_cena
 from app.config import Nastaveni
 from app.db import ted_utc
@@ -24,18 +25,11 @@ log = logging.getLogger(__name__)
 GRACE = timedelta(days=1)  # Stripe obnovu opakuje; během opakování přístup neodřízneme
 
 
-def _nastav_stripe(settings: Nastaveni) -> None:
-    """Nastaví API klíč Stripe; bez něj 503."""
-    if not settings.stripe_secret_key:
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Platby nejsou nakonfigurované.")
-    stripe.api_key = settings.stripe_secret_key
-
-
-def _zajisti_zakaznika(db: Session, user: User) -> str:
+def _zajisti_zakaznika(db: Session, klient: stripe.StripeClient, user: User) -> str:
     """ID zákazníka ve Stripe; při první objednávce ho založí."""
     if not user.stripe_customer_id:
-        customer = stripe.Customer.create(email=user.email, metadata={"user_id": str(user.id)})
-        user.stripe_customer_id = customer["id"]
+        customer = klient.v1.customers.create(params={"email": user.email, "metadata": {"user_id": str(user.id)}})
+        user.stripe_customer_id = customer.id
         db.commit()
     return user.stripe_customer_id
 
@@ -53,14 +47,14 @@ def vytvor_objednavku(db: Session, settings: Nastaveni, user: User, product: str
     if _ma_obnovovane(user, product):  # týdenní přístup by obnova předplatného stejně přepsala
         raise HTTPException(status.HTTP_409_CONFLICT,
                             "Toto předplatné už máte. Změnit ho můžete v sekci Účet → Spravovat předplatné.")
-    _nastav_stripe(settings)
-    price = stripe_cena(db, row)
+    klient = stripe_api.klient_z_nastaveni(settings)
+    price = stripe_cena(db, klient, row)
     waiver_at = ted_utc().isoformat(timespec="seconds")
     metadata = {"user_id": str(user.id), "product": product, "plan": plan, "withdrawal_waiver_at": waiver_at}
     base = settings.public_base_url.rstrip("/") + ("/" if product == BALICEK else f"/?hra={product}")
     params = {
         "mode": spec["mode"],
-        "customer": _zajisti_zakaznika(db, user),
+        "customer": _zajisti_zakaznika(db, klient, user),
         "client_reference_id": str(user.id),
         "line_items": [{"price": price, "quantity": 1}],
         "metadata": metadata,
@@ -70,8 +64,8 @@ def vytvor_objednavku(db: Session, settings: Nastaveni, user: User, product: str
     }
     if spec["mode"] == "subscription":
         params["subscription_data"] = {"metadata": metadata}
-    session = stripe.checkout.Session.create(**params)
-    return session["url"]
+    session = klient.v1.checkout.sessions.create(params=params)
+    return session.url
 
 
 def _ma_obnovovane(user: User, product: str) -> bool:
@@ -82,19 +76,18 @@ def _ma_obnovovane(user: User, product: str) -> bool:
 
 def vytvor_portal(settings: Nastaveni, user: User) -> str:
     """URL zákaznického portálu Stripe pro správu předplatného."""
-    _nastav_stripe(settings)
+    klient = stripe_api.klient_z_nastaveni(settings)
     if not user.stripe_customer_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Žádné předplatné ke správě.")
-    session = stripe.billing_portal.Session.create(customer=user.stripe_customer_id,
-                                                   return_url=settings.public_base_url)
-    return session["url"]
+    session = klient.v1.billing_portal.sessions.create(params={"customer": user.stripe_customer_id,
+                                                               "return_url": settings.public_base_url})
+    return session.url
 
 
 def zrus_predplatne(settings: Nastaveni, subscription_id: str) -> None:
     """Zruší předplatné ve Stripe; chyba se jen zaloguje."""
     try:
-        _nastav_stripe(settings)
-        stripe.Subscription.cancel(subscription_id)
+        stripe_api.klient_z_nastaveni(settings).v1.subscriptions.cancel(subscription_id)
     except Exception:  # noqa: BLE001  smazání účtu nesmí selhat kvůli chybě Stripe
         log.exception("Zrušení předplatného %s ve Stripe selhalo", subscription_id)
 

@@ -65,3 +65,24 @@ def test_webhook_odmitne_spatny_podpis(klient, monkeypatch):
     nacti_nastaveni.cache_clear()
     resp = klient.post("/api/billing/webhook", content=b"{}", headers={"stripe-signature": "t=1,v1=bad"})
     assert resp.status_code == 400
+
+
+def test_webhook_s_platnym_podpisem_zpracuje_udalost(klient, relace_db, monkeypatch):
+    import hashlib
+    import hmac
+    import json
+    import time
+
+    monkeypatch.setenv("APP_STRIPE_WEBHOOK_SECRET", "whsec_test")
+    nacti_nastaveni.cache_clear()
+    user = _uzivatel(relace_db)
+    obj = {"id": "cs_9", "object": "checkout.session", "mode": "payment", "payment_status": "paid",
+           "metadata": {"user_id": str(user.id), "product": "maxa", "plan": "weekly"}}
+    body = json.dumps({"id": "evt_1", "object": "event", "type": "checkout.session.completed",
+                       "data": {"object": obj}}).encode()
+    ts = int(time.time())
+    sig = hmac.new(b"whsec_test", f"{ts}.".encode() + body, hashlib.sha256).hexdigest()
+    resp = klient.post("/api/billing/webhook", content=body, headers={"stripe-signature": f"t={ts},v1={sig}"})
+    assert resp.status_code == 200 and resp.json() == {"received": True}
+    relace_db.expire_all()
+    assert _sub(user, "maxa").status == "active"

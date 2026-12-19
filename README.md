@@ -16,7 +16,7 @@ prohlížeč ── Ingress (Traefik, TLS) ── lottery (FastAPI: /api + stati
 
 | Část | Technologie | Kde |
 |---|---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Alembic (migrace), PostgreSQL | `backend/` |
+| Backend | Python 3.15, FastAPI, SQLAlchemy 2, Alembic (migrace), PostgreSQL | `backend/` |
 | Frontend | statické HTML + ES moduly bez build kroku; servíruje je týž FastAPI proces (`/`), kód zůstává v `frontend/public` | `frontend/public/` |
 | Úlohy | CLI `python -m app.cli …` (migrace, import, přepočet statistik) | `backend/app/cli.py` |
 | Platby | Stripe Checkout + Customer Portal, webhook | `backend/app/billing.py` |
@@ -41,6 +41,7 @@ stahování v provozu neběží.
 | Admin stránka webu | nahrání CSV/JSON s výsledky (import + přepočet statistik) |
 | `python -m app.cli import-csv --game SLUG soubor.csv` | hromadný import, např. starší historie |
 | Seed MAXA | `backend/seed/maxa_full_chronological.json` – historie MAXA, nahraje se automaticky při `init-db`, pokud je DB prázdná |
+| Přepočet při nasazení | `init-db` přepočítá hry, které mají tahy, ale chybí jim analýza nebo je ve starém formátu bez karet (čerstvé nasazení tak karty ukáže hned) |
 
 Formát CSV (UTF-8, hlavička povinná):
 
@@ -175,7 +176,10 @@ kubectl -n sites create job --from=cronjob/lottery-compute lottery-compute-now
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
 
-   Jeho signing secret patří do `APP_STRIPE_WEBHOOK_SECRET`.
+   Jeho signing secret patří do `APP_STRIPE_WEBHOOK_SECRET`. Verzi API webhooku nastavit na
+   **`2026-12-16.endive`** – stejnou, jakou aplikace posílá ve všech požadavcích (konstanta
+   `STRIPE_API_VERZE` v `backend/app/stripe_api.py`, knihovna `stripe` 17.x přes `StripeClient`).
+   Verze je přišpendlená v kódu; při povýšení knihovny ji měnit vědomě a zároveň u webhooku.
 3. Zapnout Customer Portal (zrušení / změna předplatného).
 4. Nejdřív vyzkoušet v test módu (`sk_test_…`), pak přepnout na live klíče.
 

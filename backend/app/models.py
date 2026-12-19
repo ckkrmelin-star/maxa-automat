@@ -21,10 +21,10 @@ class User(Base):
     stripe_customer_id: Mapped[str | None] = mapped_column(String(255), index=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc)
 
-    subscriptions: Mapped[list["Subscription"]] = relationship(
+    subscriptions: Mapped[list[Subscription]] = relationship(
         back_populates="user", cascade="all, delete-orphan", order_by="Subscription.product"
     )
-    tokens: Mapped[list["AuthToken"]] = relationship(cascade="all, delete-orphan")
+    tokens: Mapped[list[AuthToken]] = relationship(cascade="all, delete-orphan")
 
 
 class Subscription(Base):

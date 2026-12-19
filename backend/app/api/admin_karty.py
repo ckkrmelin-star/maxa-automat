@@ -49,12 +49,12 @@ def uloz_karty_hry(slug: str, polozky: list[PolozkaKarty], db: Session = Depends
     """Ověří a uloží nastavení karet, přepočítá statistiky hry a vrátí novou konfiguraci."""
     game = _hra_nebo_404(slug)
     if len({p.card_key for p in polozky}) != len(polozky):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Karta je v seznamu vícekrát.")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Karta je v seznamu vícekrát.")
     try:
         uloz_konfiguraci(db, game, [p.model_dump() for p in polozky])
     except ChybaParametru as exc:
         db.rollback()
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from None
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
     audit.info("%s: konfigurace karet %s uložena (%d karet)", user.email, game.slug, len(polozky))
     started = time.monotonic()
     row = spocitej_a_uloz(db, game)

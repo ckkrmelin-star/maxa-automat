@@ -12,6 +12,7 @@ import stripe
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import stripe_api
 from app.config import Nastaveni
 from app.games import GAMES
 from app.models import Price
@@ -76,7 +77,7 @@ class Zmena:
     active: bool
 
 
-def _stripe_produkt(db: Session, row: Price) -> str:
+def _stripe_produkt(db: Session, klient: stripe.StripeClient, row: Price) -> str:
     """ID Stripe Productu pro produkt řádku; založí ho jen jednou na produkt."""
     if row.stripe_product_id:
         return row.stripe_product_id
@@ -84,14 +85,14 @@ def _stripe_produkt(db: Session, row: Price) -> str:
         Price.product == row.product, Price.stripe_product_id.is_not(None))).first()
     if known:
         return known
-    created = stripe.Product.create(name=f"Statistiky – {nazev_produktu(row.product)}",
-                                    metadata={"product": row.product})
-    return created["id"]
+    created = klient.v1.products.create(params={"name": f"Statistiky – {nazev_produktu(row.product)}",
+                                                "metadata": {"product": row.product}})
+    return created.id
 
 
-def _synchronizuj(db: Session, row: Price, amount: int, active: bool) -> str:
-    """Promítne požadovaný stav do Stripe (api_key už je nastavený) a pak do řádku. Vrátí popis změny."""
-    product_id = _stripe_produkt(db, row)
+def _synchronizuj(db: Session, klient: stripe.StripeClient, row: Price, amount: int, active: bool) -> str:
+    """Promítne požadovaný stav do Stripe a pak do řádku. Vrátí popis změny."""
+    product_id = _stripe_produkt(db, klient, row)
     old_price = row.stripe_price_id
     msg = "beze změny"
     if active and (old_price is None or amount != row.amount_czk):
@@ -99,13 +100,13 @@ def _synchronizuj(db: Session, row: Price, amount: int, active: bool) -> str:
                   "metadata": {"product": row.product, "plan": row.plan}}
         if PLANS[row.plan]["recurring"]:
             params["recurring"] = PLANS[row.plan]["recurring"]
-        new_price = stripe.Price.create(**params)
+        new_price = klient.v1.prices.create(params=params)
         if old_price:
-            stripe.Price.modify(old_price, active=False)
-        row.stripe_price_id = new_price["id"]
-        msg = f"nová cena ve Stripe {new_price['id']}"
+            klient.v1.prices.update(old_price, params={"active": False})
+        row.stripe_price_id = new_price.id
+        msg = f"nová cena ve Stripe {new_price.id}"
     elif old_price and active != row.active:
-        stripe.Price.modify(old_price, active=active)
+        klient.v1.prices.update(old_price, params={"active": active})
         msg = "znovu aktivováno ve Stripe" if active else "deaktivováno ve Stripe"
     row.stripe_product_id = product_id
     row.amount_czk = amount
@@ -116,6 +117,7 @@ def _synchronizuj(db: Session, row: Price, amount: int, active: bool) -> str:
 def uloz_ceny(db: Session, settings: Nastaveni, zmeny: list[Zmena]) -> list[dict]:
     """Uloží ceny z administrace a sesynchronizuje je se Stripe; vrátí výsledek pro každý řádek."""
     vysledky = []
+    klient = stripe_api.stripe_klient(settings.stripe_secret_key) if settings.stripe_secret_key else None
     for z in zmeny:
         row = db.scalars(select(Price).where(Price.product == z.product, Price.plan == z.plan)).first()
         if row is None:
@@ -123,10 +125,9 @@ def uloz_ceny(db: Session, settings: Nastaveni, zmeny: list[Zmena]) -> list[dict
             db.add(row)
             db.flush()
         vysledek = {"product": z.product, "plan": z.plan, "amount_czk": z.amount_czk, "active": z.active, "ok": True}
-        if settings.stripe_secret_key:
-            stripe.api_key = settings.stripe_secret_key
+        if klient is not None:
             try:
-                vysledek["stripe"] = _synchronizuj(db, row, z.amount_czk, z.active)
+                vysledek["stripe"] = _synchronizuj(db, klient, row, z.amount_czk, z.active)
                 db.commit()
             except stripe.StripeError as exc:
                 db.rollback()
@@ -144,9 +145,9 @@ def uloz_ceny(db: Session, settings: Nastaveni, zmeny: list[Zmena]) -> list[dict
     return vysledky
 
 
-def stripe_cena(db: Session, row: Price) -> str:
-    """ID Stripe ceny pro objednávku; chybí-li (cena uložená bez klíče), vytvoří ji (api_key je nastavený)."""
+def stripe_cena(db: Session, klient: stripe.StripeClient, row: Price) -> str:
+    """ID Stripe ceny pro objednávku; chybí-li (cena uložená bez klíče), vytvoří ji."""
     if not row.stripe_price_id:
-        _synchronizuj(db, row, row.amount_czk, True)
+        _synchronizuj(db, klient, row, row.amount_czk, True)
         db.commit()
     return row.stripe_price_id

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app import billing, ceny
+from app import billing, ceny, stripe_api
 from app.config import nacti_nastaveni
 from app.db import db_relace_pozadavku
 from app.deps import vyzaduj_overeny_mail, vyzaduj_uzivatele
@@ -59,10 +59,10 @@ async def webhook_stripe(request: Request, db: Session = Depends(db_relace_pozad
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Webhook není nakonfigurovaný.")
     payload = await request.body()
     try:
-        stripe.Webhook.construct_event(payload, request.headers.get("stripe-signature", ""),
-                                       settings.stripe_webhook_secret)
+        text = stripe_api.over_podpis_webhooku(payload, request.headers.get("stripe-signature", ""),
+                                               settings.stripe_webhook_secret)
     except (ValueError, stripe.SignatureVerificationError) as exc:
         log.warning("Odmítnutý webhook Stripe: %s", exc)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neplatný podpis.") from exc
-    billing.zpracuj_udalost(db, settings, json.loads(payload))
+    billing.zpracuj_udalost(db, settings, json.loads(text))
     return {"received": True}

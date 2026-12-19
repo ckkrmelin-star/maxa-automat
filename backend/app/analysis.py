@@ -115,6 +115,18 @@ def posledni_analyza(db: Session, slug: str) -> Analysis | None:
     return db.scalars(stmt).first()
 
 
+def ma_strukturu_karet(analyza: Analysis | None) -> bool:
+    """Je uložená analýza ve formátu s kartami (karty, karty_hry a karty v každém výřezu)?
+
+    Starší formát (před kartami) frontend nezobrazí, dokud se statistiky nepřepočítají.
+    """
+    data = analyza.data if analyza is not None else None
+    if not isinstance(data, dict) or not isinstance(data.get("karty"), list) or "karty_hry" not in data:
+        return False
+    slices = data.get("slices")
+    return isinstance(slices, dict) and all(isinstance(sl, dict) and "karty" in sl for sl in slices.values())
+
+
 HLAVICKA = ("game", "computed_at", "draws_count", "first_draw_at", "last_draw_at", "last_draws")
 
 

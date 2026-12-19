@@ -64,7 +64,7 @@ class Zdroj(Protocol):
 1. Zkopíruj šablonu `backend/app/stahovani/ukazka.py` do `backend/app/stahovani/<hra>.py`
    (např. `sportka.py`). Jméno modulu nesmí začínat `_` a nesmí být `zaklad`/`ukazka`.
 2. Nahraď `_nacti_surova_data` skutečným stažením a rozborem (`urllib.request` ze standardní
-   knihovny, nebo přidej např. `httpx` do `backend/requirements.txt` — zatím je jen ve vývojových).
+   knihovny, nebo přidej např. `httpx2` do `backend/requirements.txt` — zatím je jen ve vývojových, kvůli TestClientu).
 3. Označ třídu dekorátorem:
 
 ```python

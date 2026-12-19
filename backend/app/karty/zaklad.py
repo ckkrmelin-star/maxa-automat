@@ -105,7 +105,7 @@ class KontextHry:
     game: Hra
     draws: Sequence[Draw]
     target_day: int  # den v týdnu příštího tahu (0 = pondělí)
-    vyrezy: dict[str, "KontextVyrezu"] = field(default_factory=dict)
+    vyrezy: dict[str, KontextVyrezu] = field(default_factory=dict)
     cache: dict = field(default_factory=dict)
 
     nazev = "hra"

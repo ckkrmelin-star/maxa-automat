@@ -5,7 +5,7 @@
 #                            (python -m app.cli init-db | compute | import-csv | stahni); obsahuje
 #                            Chromium + chromedriver pro zdroj MAXA (app/stahovani/maxa.py)
 #           test           - ruff + pytest; potřebuje Postgres (APP_TEST_DATABASE_URL), viz docker-compose.yml
-FROM python:3.12-slim AS zavislosti
+FROM python:3.15-slim AS zavislosti
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
     APP_STATIC_DIR=/app/static
 WORKDIR /app

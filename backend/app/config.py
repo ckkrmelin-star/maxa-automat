@@ -50,7 +50,10 @@ class Nastaveni(BaseSettings):
         return frozenset(e.strip().lower() for e in self.admin_emails.split(",") if e.strip())
 
     def over_pro_provoz(self) -> None:
-        """Mimo vývoj odmítne start se slabým nebo výchozím tajemstvím JWT."""
+        """Mimo vývoj odmítne start serveru API se slabým nebo výchozím tajemstvím JWT.
+
+        Volá ji jen továrna aplikace (app.main); úlohy CLI (CronJoby) dostávají jen APP_DATABASE_URL.
+        """
         if self.env == "dev":
             return
         if self.jwt_secret == "change-me" or len(self.jwt_secret) < 32:

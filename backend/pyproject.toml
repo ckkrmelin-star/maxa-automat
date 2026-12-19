@@ -1,6 +1,11 @@
+[project]
+name = "lottery-backend"
+version = "0"
+requires-python = ">=3.15"
+
 [tool.ruff]
 line-length = 120
-target-version = "py312"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "BLE"]

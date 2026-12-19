@@ -49,8 +49,10 @@ def db_relace_pozadavku() -> Iterator[Session]:
 
 def inicializuj_db() -> None:
     """Aplikuje všechny migrace Alembicu (opakovatelně bez následků)."""
+    import logging
     from pathlib import Path
 
+    logging.getLogger("alembic.runtime.plugins").setLevel(logging.WARNING)  # nový Alembic hlásí každý plugin
     from alembic import command
     from alembic.config import Config
 

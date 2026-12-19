@@ -66,7 +66,7 @@ def import_tahu(slug: str, file: UploadFile = File(...), dry_run: bool = Form(Fa
     limit = nacti_nastaveni().upload_max_bytes
     raw = file.file.read(limit + 1)
     if len(raw) > limit:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE,
                             f"Soubor je větší než {limit // (1024 * 1024)} MB.")
     if not raw.strip():
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Soubor je prázdný.")
@@ -104,7 +104,7 @@ def pridani_tahu(slug: str, body: TeloTahu, admin: User = Depends(vyzaduj_spravc
     try:
         item = sestav_tah(game, drawn_at=body.drawn_at, slot=body.slot, line=body.line, numbers=body.numbers)
     except ChybaRadku as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from None
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None
     result = VysledekRozboru(draws=[item], parsed=1)
     report = importuj_rozebrane(db, game, result)
     if not report.inserted:

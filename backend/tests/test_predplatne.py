@@ -1,5 +1,6 @@
 """Předplatné per loterie: migrace, přístup, ceník, objednávka, webhook, administrace cen."""
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 import stripe
@@ -7,6 +8,7 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 
+from app import stripe_api
 from app.billing import zpracuj_udalost
 from app.config import nacti_nastaveni
 from app.db import ted_utc
@@ -53,29 +55,48 @@ def _prihlas(klient, db, creds=CREDS):
     return user
 
 
+class _Sluzba:
+    """Falešná služba StripeClient (např. klient.v1.prices) zaznamenávající volání."""
+
+    def __init__(self, fake, nazev, prefix):
+        self.fake, self.nazev, self.prefix = fake, nazev, prefix
+
+    def create(self, params=None, options=None):
+        return self.fake.zaznam(f"{self.nazev}.create", self.prefix, params)
+
+    def update(self, oid, /, params=None, options=None):
+        self.fake.volani.append((f"{self.nazev}.modify", oid, params))
+        return SimpleNamespace(id=oid)
+
+
 class FalesnyStripe:
-    """Zaznamená volání Stripe API místo skutečných požadavků."""
+    """Zaznamená volání Stripe API (přes StripeClient) místo skutečných požadavků."""
 
     def __init__(self, monkeypatch):
         self.volani = []
         self.n = 0
+        self.klice = []
         monkeypatch.setenv("APP_STRIPE_SECRET_KEY", "sk_test_x")
         nacti_nastaveni.cache_clear()
-        monkeypatch.setattr(stripe.Product, "create", self._zaznam("product.create", "prod"))
-        monkeypatch.setattr(stripe.Price, "create", self._zaznam("price.create", "price"))
-        monkeypatch.setattr(stripe.Price, "modify", lambda pid, **kw: self.volani.append(("price.modify", pid, kw)))
-        monkeypatch.setattr(stripe.Customer, "create", self._zaznam("customer.create", "cus"))
-        monkeypatch.setattr(stripe.checkout.Session, "create", self._zaznam("checkout.create", "cs"))
+        self.v1 = SimpleNamespace(
+            products=_Sluzba(self, "product", "prod"), prices=_Sluzba(self, "price", "price"),
+            customers=_Sluzba(self, "customer", "cus"),
+            checkout=SimpleNamespace(sessions=_Sluzba(self, "checkout", "cs")))
+        monkeypatch.setattr(stripe_api, "stripe_klient", lambda key: self.klice.append(key) or self)
 
-    def _zaznam(self, name, prefix):
-        def fn(**kw):
-            self.n += 1
-            self.volani.append((name, kw))
-            return {"id": f"{prefix}_{self.n}", "url": f"https://stripe.test/{prefix}_{self.n}"}
-        return fn
+    def zaznam(self, name, prefix, params):
+        self.n += 1
+        self.volani.append((name, params))
+        return SimpleNamespace(id=f"{prefix}_{self.n}", url=f"https://stripe.test/{prefix}_{self.n}")
 
     def jen(self, name):
         return [v for v in self.volani if v[0] == name]
+
+
+def test_klient_stripe_ma_pevnou_verzi_api():
+    klient = stripe_api.stripe_klient("sk_test_x")
+    assert isinstance(klient, stripe.StripeClient)
+    assert klient._requestor._options.stripe_version == stripe_api.STRIPE_API_VERZE
 
 
 def test_migrace_prevede_predplatne_na_balicek(url_testovaci_db):
@@ -267,10 +288,10 @@ def test_admin_ceny_synchronizace_stripe(klient, relace_db, spravce, monkeypatch
     relace_db.expire_all()
     assert relace_db.scalars(select(Price).where(Price.plan == "weekly")).one().stripe_price_id != old
 
-    def selze(**kw):
+    def selze(params=None, options=None):
         raise stripe.APIConnectionError("down")
 
-    monkeypatch.setattr(stripe.Price, "create", selze)
+    monkeypatch.setattr(fake.v1.prices, "create", selze)
     res = klient.put("/api/admin/prices", json=[{**body[0], "amount_czk": 79}]).json()["results"]
     assert res[0]["ok"] is False
     relace_db.expire_all()
