@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rozpis čísel podle zvolené metody – Loterie v číslech</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/mobile.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/additions.css" />
+  <link rel="stylesheet" href="/css/generator.css" />
+  <script type="module" src="/js/generator.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="no-print">
+      <div class="header-left">
+        <h1>
+          <span>Rozpis čísel podle zvolené metody</span>
+          <span class="badge" id="genBadge">Načítám…</span>
+        </h1>
+        <div class="status-line" id="genStatus">Ověřuji přihlášení…</div>
+      </div>
+      <div class="header-actions auth-bar">
+        <span class="user-pill pill-anon" id="genUser">Nepřihlášen</span>
+        <a href="/sady.html" class="btn-outline">Moje sady</a>
+        <a href="/" class="btn-outline">← Zpět na přehled</a>
+      </div>
+    </header>
+
+    <div class="print-only print-head">
+      <h1>Rozpis čísel podle zvolené metody</h1>
+      <p id="printMeta"></p>
+      <p><strong>Výběr podle historického pravidla, nezvyšuje šanci na výhru.</strong>
+        Určeno osobám starším 18 let. Loterie nemá paměť; každý tah je nezávislý.</p>
+    </div>
+
+    <div class="disclaimer-bar no-print" role="note">
+      <strong>Upozornění:</strong> Výběr podle historického pravidla, nezvyšuje šanci na výhru. Každé losování je
+      nezávislé; zpětný test níže ukazuje, jak by pravidlo dopadlo v minulosti ve srovnání s náhodným výběrem.
+      Určeno osobám starším 18 let. Nejsme spojeni s provozovateli loterií (Allwyn, MAXA).
+    </div>
+
+    <div class="notice-bar hidden" id="denied" role="alert"></div>
+
+    <div id="genApp" class="hidden">
+      <div class="regime-bar no-print">
+        <div class="regime-group">
+          <div class="regime-btns" id="gameTabs" aria-label="Výběr loterie"></div>
+        </div>
+        <div class="regime-meta" id="gameMeta"></div>
+      </div>
+
+      <main class="cards-grid">
+        <section class="card span-full no-print" aria-labelledby="methodTitle">
+          <div class="card-top">
+            <span class="card-kicker">Krok 1</span>
+            <h2 class="card-title" id="methodTitle">Metoda a parametry</h2>
+          </div>
+          <form class="card-body gen-body" id="methodForm" novalidate>
+            <div class="gen-grid">
+              <label class="gen-field">Metoda
+                <select id="metoda" class="modal-input"></select>
+              </label>
+              <label class="gen-field">Počet čísel
+                <input type="number" id="pocet" class="modal-input" step="1" />
+              </label>
+              <label class="gen-field">Okno historie (tahů)
+                <input type="number" id="okno" class="modal-input" step="1" />
+              </label>
+              <label class="gen-field">Kroky zpětného testu
+                <input type="number" id="kroky" class="modal-input" step="1" />
+              </label>
+              <label class="gen-field hidden" id="casTahuField">Čas tahu
+                <select id="casTahu" class="modal-input"></select>
+              </label>
+            </div>
+            <p class="card-note" id="metodaPopis"></p>
+            <div class="gen-grid" id="doplnkova"></div>
+            <details class="gen-details">
+              <summary>Parametry metody</summary>
+              <div class="gen-grid" id="params"></div>
+            </details>
+            <div class="gen-actions">
+              <button type="submit" id="btnVyber">Vybrat</button>
+              <span class="form-msg" id="vyberMsg" role="status"></span>
+            </div>
+          </form>
+        </section>
+
+        <section class="card span-full hidden" id="vyberCard" aria-labelledby="vyberTitle">
+          <div class="card-top">
+            <span class="card-kicker" id="vyberKicker">Výběr</span>
+            <h2 class="card-title" id="vyberTitle">Vybraná čísla a zpětný test</h2>
+          </div>
+          <div class="card-body gen-body" id="vyberBody"></div>
+        </section>
+
+        <section class="card span-full hidden" id="rozpisCard" aria-labelledby="rozpisTitle">
+          <div class="card-top no-print">
+            <span class="card-kicker">Krok 2</span>
+            <h2 class="card-title" id="rozpisTitle">Rozpis do sázek</h2>
+          </div>
+          <form class="card-body gen-body no-print" id="rozpisForm" novalidate>
+            <div class="gen-grid">
+              <label class="gen-field">Typ sázky
+                <select id="typSazky" class="modal-input"></select>
+              </label>
+              <label class="gen-field">Režim rozpisu
+                <select id="rezim" class="modal-input"></select>
+              </label>
+              <label class="gen-field" id="velikostField">Velikost
+                <select id="velikost" class="modal-input"></select>
+              </label>
+              <label class="gen-field hidden" id="zarukaField">Záruka (každá t-tice)
+                <input type="number" id="zaruka" class="modal-input" min="2" step="1" value="3" />
+              </label>
+            </div>
+            <p class="card-note" id="typPopis"></p>
+            <div class="gen-grid hidden" id="struktura"></div>
+            <div class="gen-actions">
+              <button type="submit" id="btnRozpis">Rozepsat</button>
+              <span class="form-msg" id="rozpisMsg" role="status"></span>
+            </div>
+          </form>
+          <div class="gen-body" id="rozpisBody"></div>
+          <div class="gen-actions no-print hidden" id="rozpisAkce">
+            <a class="btn-outline" id="btnCsv" href="#" download>Stáhnout CSV</a>
+            <button type="button" class="btn-outline" id="btnTisk">Tisk</button>
+            <input type="text" id="nazevSady" class="modal-input gen-inline" maxlength="100" placeholder="Název sady" />
+            <button type="button" id="btnUlozit">Uložit sadu</button>
+            <span class="form-msg" id="ulozitMsg" role="status"></span>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="site-footer no-print">
+      <a href="/">Přehled</a> · <a href="/sady.html">Moje sady</a> ·
+      <a href="/metodika.html#generator">Jak funguje rozpis</a> · <a href="/metodika.html#hrani">Zodpovědné hraní</a>
+    </footer>
+  </div>
+</body>
+</html>

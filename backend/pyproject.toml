@@ -1,0 +1,17 @@
+[project]
+name = "lottery-backend"
+version = "0"
+requires-python = ">=3.15"
+
+[tool.ruff]
+line-length = 120
+target-version = "py315"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE"]
+ignore = ["B008"]  # FastAPI Depends() in defaults
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Jen `test_*`: výchozí prefix `test` by sbíral i importované statistické funkce `testuj_*`.
+python_functions = ["test_*"]

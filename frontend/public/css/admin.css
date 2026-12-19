@@ -1,0 +1,40 @@
+/* Stránka Správa dat: drobné doplňky nad původním designem. */
+.hidden { display: none !important; }
+
+.admin-body { justify-content: flex-start; gap: 0.35rem; }
+.admin-help { color: var(--text-dim); font-size: 0.82rem; margin-bottom: 0.6rem; }
+.admin-help code {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0 0.3rem;
+  font-size: 0.78rem;
+  color: var(--accent);
+}
+.admin-label { display: block; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.25rem; }
+
+.admin-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+.admin-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+
+.admin-pool { border: none; margin-bottom: 0.4rem; }
+.admin-num-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.6rem, 1fr)); gap: 0.4rem; }
+.admin-num { margin-bottom: 0; padding: 0.5rem 0.4rem; text-align: center; font-variant-numeric: tabular-nums; }
+
+.admin-summary { margin-top: 0.4rem; }
+.admin-bad { color: var(--red); }
+.admin-errors { margin-top: 0.6rem; max-height: 260px; }
+.admin-wrap { white-space: normal; }
+.admin-nums { font-variant-numeric: tabular-nums; }
+.admin-empty { color: var(--text-dim); text-align: center; padding: 1.2rem; }
+.admin-del { padding: 0.25rem 0.6rem; font-size: 0.76rem; }
+
+.admin-pager { display: flex; justify-content: center; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
+
+input[type="file"].modal-input { padding: 0.5rem; cursor: pointer; }
+select.modal-input { cursor: pointer; }
+#denied a { color: var(--accent); }
+input[type="datetime-local"].modal-input, input[type="number"].modal-input { color-scheme: dark; }
+
+/* Ceník (admin-ceny.html) */
+.admin-check { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.25rem; color: var(--text-dim); white-space: nowrap; }

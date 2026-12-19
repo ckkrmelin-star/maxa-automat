@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ceník – Loterie v číslech</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/mobile.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/additions.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <script type="module" src="/js/admin-ceny.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          <span>Ceník předplatného</span>
+          <span class="badge" id="stripeBadge">Načítám…</span>
+        </h1>
+        <div class="status-line" id="adminStatus">Ověřuji přihlášení…</div>
+      </div>
+      <div class="header-actions auth-bar">
+        <span class="user-pill pill-anon" id="adminUser">Nepřihlášen</span>
+        <a href="/admin.html" class="btn-outline">Správa dat</a>
+        <a href="/" class="btn-outline">← Zpět na přehled</a>
+      </div>
+    </header>
+
+    <div class="notice-bar hidden" id="denied" role="alert"></div>
+
+    <div id="adminApp" class="hidden">
+      <main class="cards-grid">
+        <section class="card span-full" aria-labelledby="pricesTitle">
+          <div class="card-top admin-top">
+            <div>
+              <span class="card-kicker">Předplatné</span>
+              <div class="card-title" id="pricesTitle">Ceny podle loterie (celé Kč)</div>
+            </div>
+            <div class="admin-actions">
+              <button type="button" id="btnSave">Uložit ceny</button>
+            </div>
+          </div>
+          <div class="card-body admin-body">
+            <p class="admin-help">
+              Prázdné pole = tarif se neprodává. Odškrtnuté „v nabídce“ tarif skryje a ve Stripe deaktivuje.
+              Změna částky vytvoří ve Stripe novou cenu (stará se deaktivuje; běžící předplatná zůstávají na staré ceně).
+              Týdenní přístup je jednorázová platba, měsíční a čtvrtletní předplatné se obnovují.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead id="pricesHead"></thead>
+                <tbody id="pricesBody"></tbody>
+              </table>
+            </div>
+            <div class="form-msg" id="pricesMsg" role="status"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <a href="/">Přehled</a> · <a href="/admin.html">Správa dat</a> · <a href="/metodika.html">Metodika</a>
+    </footer>
+  </div>
+</body>
+</html>

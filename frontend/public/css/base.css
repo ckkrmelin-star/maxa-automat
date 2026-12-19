@@ -1,0 +1,305 @@
+/* Původní design aplikace (beze změny), část 1: rozvržení, hlavička, kuličky, karty, tabulky. */
+:root {
+  --bg: #0b1120;
+  --surface: #1e293b;
+  --border: #334155;
+  --text: #f8fafc;
+  --text-dim: #94a3b8;
+  --accent: #38bdf8;
+  --accent-hover: #0284c7;
+  --green: #3fb950;
+  --blue: #58a6ff;
+  --purple: #d2a8ff;
+  --amber: #f59e0b;
+  --red: #f85149;
+  --ball-bg: #f1f5f9;
+  --ball-text: #0f172a;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding: 1.25rem;
+}
+
+.container { max-width: 1460px; margin: 0 auto; }
+
+header {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.header-left h1 {
+  font-size: 1.4rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.badge {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--accent);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 0.85rem;
+  padding: 0.15rem 0.65rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.status-line {
+  font-size: 0.82rem;
+  color: var(--text-dim);
+  margin-top: 0.35rem;
+}
+
+.latest-draws {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.draw-box {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.65rem 0.95rem;
+  min-width: 245px;
+}
+
+.draw-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.82rem;
+  margin-bottom: 0.45rem;
+}
+
+.draw-date-fixed { font-weight: 700; color: var(--accent); }
+.draw-tag { color: var(--text-dim); font-size: 0.74rem; }
+
+.balls-row {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.latest-draws .balls-row {
+  justify-content: flex-start;
+}
+
+.ball {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ball-bg);
+  color: var(--ball-text);
+  font-weight: 700;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.25);
+  position: relative;
+  cursor: default;
+}
+
+.ball.green { background: var(--green); color: #052e16; }
+.ball.blue { background: var(--blue); color: #082f49; }
+.ball.purple { background: var(--purple); color: #2e1065; }
+.ball.gold { background: var(--amber); color: #0f172a; }
+.ball.red { background: var(--red); color: #fff; }
+.ball.muted { background: #334155; color: #e2e8f0; }
+
+.header-actions { display: flex; gap: 0.6rem; align-items: center; }
+
+button {
+  background: var(--accent-hover);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.6rem 1.05rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+button:hover { background: var(--accent); color: #0f172a; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.regime-bar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.85rem 1.25rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.regime-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+.regime-btn {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 0.48rem 0.95rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.regime-btn.active {
+  background: #1f6feb;
+  border-color: #58a6ff;
+  color: #fff;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 1.15rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: border-color 0.2s ease;
+}
+
+.card:hover { border-color: var(--accent); }
+.card.span-full { grid-column: 1 / -1; }
+
+.card-top {
+  border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.65rem;
+}
+
+.card-kicker {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+  padding: 0.15rem 0.5rem;
+  border-radius: 5px;
+  display: inline-block;
+}
+
+.card-title { font-size: 1.02rem; font-weight: 700; margin-top: 0.3rem; }
+
+/* SJEDNOCENÉ ŘÁDKOVÉ ROZLOŽENÍ DLE PRVNÍCH 3 KARET */
+.card-body {
+  font-size: 0.87rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.42rem 0;
+  border-bottom: 1px dashed rgba(51, 65, 85, 0.55);
+  gap: 0.65rem;
+  min-height: 40px;
+}
+
+.stat-row:last-child { border-bottom: none; }
+.stat-label { color: var(--text-dim); font-size: 0.83rem; }
+.stat-val {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text);
+}
+
+.stat-sub {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  font-weight: 500;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  max-height: 480px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.81rem;
+  white-space: nowrap;
+}
+
+th, td {
+  padding: 0.48rem 0.6rem;
+  border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+  text-align: left;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: #162032;
+  color: var(--blue);
+  cursor: pointer;
+  user-select: none;
+  z-index: 2;
+}
+
+th:hover { text-decoration: underline; }
+
+.tag-shoda {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(31, 111, 235, 0.25);
+  color: #58a6ff;
+  margin-left: 4px;
+}
+
+.card-footer {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(51, 65, 85, 0.55);
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  display: flex;
+  justify-content: space-between;
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moje sady – Loterie v číslech</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/mobile.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/additions.css" />
+  <link rel="stylesheet" href="/css/generator.css" />
+  <script type="module" src="/js/sady.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header class="no-print">
+      <div class="header-left">
+        <h1>
+          <span>Moje sady</span>
+          <span class="badge" id="sadyBadge">Načítám…</span>
+        </h1>
+        <div class="status-line">Uložené rozpisy a jejich výsledky v tazích po uložení.</div>
+      </div>
+      <div class="header-actions auth-bar">
+        <span class="user-pill pill-anon" id="sadyUser">Nepřihlášen</span>
+        <a href="/generator.html" class="btn-outline">Rozpis čísel</a>
+        <a href="/" class="btn-outline">← Zpět na přehled</a>
+      </div>
+    </header>
+
+    <div class="print-only print-head">
+      <h1>Moje sady – vyhodnocení</h1>
+      <p><strong>Výběr podle historického pravidla, nezvyšuje šanci na výhru.</strong>
+        Určeno osobám starším 18 let.</p>
+    </div>
+
+    <div class="disclaimer-bar no-print" role="note">
+      <strong>Upozornění:</strong> Výběr podle historického pravidla, nezvyšuje šanci na výhru. Vyhodnocení jen
+      popisuje, kolik čísel sady padlo v tazích po jejím uložení; vedle je průměr, který by dal náhodný výběr.
+      Určeno osobám starším 18 let.
+    </div>
+
+    <div class="notice-bar hidden" id="denied" role="alert"></div>
+
+    <main class="cards-grid hidden" id="sadyApp">
+      <section class="card span-full" aria-labelledby="seznamTitle">
+        <div class="card-top">
+          <span class="card-kicker">Uložené sady</span>
+          <h2 class="card-title" id="seznamTitle">Seznam</h2>
+        </div>
+        <div class="card-body gen-body" id="seznam"></div>
+      </section>
+      <section class="card span-full hidden" id="detailCard" aria-labelledby="detailTitle">
+        <div class="card-top">
+          <span class="card-kicker" id="detailKicker">Detail</span>
+          <h2 class="card-title" id="detailTitle">Vyhodnocení sady</h2>
+        </div>
+        <div class="card-body gen-body" id="detail"></div>
+        <div class="gen-actions no-print">
+          <button type="button" class="btn-outline" id="btnTiskSady">Tisk</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer no-print">
+      <a href="/">Přehled</a> · <a href="/generator.html">Rozpis čísel</a> ·
+      <a href="/metodika.html#generator">Jak funguje rozpis</a> · <a href="/metodika.html#hrani">Zodpovědné hraní</a>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Správa dat – Loterie v číslech</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/mobile.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/additions.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <script type="module" src="/js/admin.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          <span id="gameTitle">Správa dat</span>
+          <span class="badge" id="drawsBadge">Načítám…</span>
+        </h1>
+        <div class="status-line" id="adminStatus">Ověřuji přihlášení…</div>
+      </div>
+      <div class="header-actions auth-bar">
+        <span class="user-pill pill-anon" id="adminUser">Nepřihlášen</span>
+        <a href="/admin-ceny.html" class="btn-outline">Ceník</a>
+        <a href="/admin-karty.html" class="btn-outline">Karty</a>
+        <a href="/admin-sazky.html" class="btn-outline">Ceny sázek</a>
+        <a href="/" class="btn-outline">← Zpět na přehled</a>
+      </div>
+    </header>
+
+    <div class="notice-bar hidden" id="denied" role="alert"></div>
+
+    <div id="adminApp" class="hidden">
+      <div class="regime-bar">
+        <div class="regime-group">
+          <div class="regime-btns" id="gameTabs" aria-label="Výběr hry"></div>
+        </div>
+        <div class="regime-meta" id="regimeMeta">Hra: –</div>
+      </div>
+
+      <main class="cards-grid">
+        <section class="card" aria-labelledby="uploadTitle">
+          <div class="card-top">
+            <span class="card-kicker">Import</span>
+            <div class="card-title" id="uploadTitle">Nahrát soubor</div>
+          </div>
+          <div class="card-body admin-body">
+            <p class="admin-help">
+              CSV s hlavičkou <code id="csvHeader">drawn_at,slot,line,main</code> (oddělovač čárka nebo středník;
+              čísla v buňce oddělená mezerou) nebo JSON. Datum <code>RRRR-MM-DD HH:MM</code> nebo
+              <code>D.M.RRRR HH:MM</code>, čas Praha. Již uložené tahy se přeskočí.
+            </p>
+            <input type="file" id="uploadFile" class="modal-input" accept=".csv,.json,.txt,text/csv,application/json" />
+            <div class="admin-actions">
+              <button type="button" class="btn-outline" id="btnCheck">Zkontrolovat</button>
+              <button type="button" id="btnUpload">Nahrát</button>
+              <a class="btn-outline admin-link" id="templateLink" href="#" download>Stáhnout šablonu CSV</a>
+            </div>
+            <div class="form-msg" id="uploadMsg" role="status"></div>
+            <div id="uploadResult"></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="manualTitle">
+          <div class="card-top">
+            <span class="card-kicker">Ruční zadání</span>
+            <div class="card-title" id="manualTitle">Přidat tah ručně</div>
+          </div>
+          <form class="card-body admin-body" id="drawForm" novalidate>
+            <label class="admin-label" for="drawAt">Datum a čas tahu (Praha)</label>
+            <input type="datetime-local" id="drawAt" class="modal-input" required />
+            <div id="slotField" class="hidden">
+              <label class="admin-label" for="drawSlot" id="slotLabel">Čas tahu</label>
+              <select id="drawSlot" class="modal-input"></select>
+            </div>
+            <div id="poolInputs"></div>
+            <p class="admin-help small">Tip: do prvního políčka osudí lze vložit všechna čísla najednou (např. „3 12 19 27 33 41“).</p>
+            <div class="admin-actions">
+              <button type="submit" id="btnAdd">Uložit tah</button>
+              <button type="reset" class="btn-outline">Vymazat</button>
+            </div>
+            <div class="form-msg" id="addMsg" role="status"></div>
+          </form>
+        </section>
+
+        <section class="card span-full" aria-labelledby="drawsTitle">
+          <div class="card-top admin-top">
+            <div>
+              <span class="card-kicker">Databáze</span>
+              <div class="card-title" id="drawsTitle">Poslední tahy</div>
+            </div>
+            <div class="admin-actions">
+              <button type="button" class="btn-outline" id="btnRecompute">Přepočítat statistiky</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead id="drawsHead"></thead>
+                <tbody id="drawsBody"></tbody>
+              </table>
+            </div>
+            <div class="admin-pager">
+              <button type="button" class="btn-outline" id="btnNewer">← Novější</button>
+              <span class="small" id="pageInfo"></span>
+              <button type="button" class="btn-outline" id="btnOlder">Starší →</button>
+            </div>
+            <div class="form-msg" id="drawsMsg" role="status"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <a href="/">Přehled</a> · <a href="/metodika.html">Metodika</a>
+    </footer>
+  </div>
+</body>
+</html>

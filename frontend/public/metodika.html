@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Metodika, obchodní podmínky a ochrana údajů – Loterie v číslech</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/doc.css" />
+</head>
+<body>
+<div class="doc">
+  <header class="doc-top">
+    <h1>Metodika, obchodní podmínky a ochrana údajů</h1>
+    <a class="btn-outline" href="/">← Zpět na přehled</a>
+  </header>
+
+  <!-- PROVOZOVATEL: před spuštěním plateb vyplňte všechna pole označená [DOPLŇTE] a nechte text zkontrolovat advokátem. -->
+  <p class="todo">Pracovní verze: údaje v hranatých závorkách [DOPLŇTE] musí provozovatel vyplnit před zahájením prodeje.</p>
+
+  <section id="princip">
+    <h2>Základní princip</h2>
+    <p><strong>Loterie nemá paměť.</strong> Každé losování je nezávislý náhodný jev a všechny kombinace mají stejnou
+      pravděpodobnost. Tento web zobrazuje pouze popisnou statistiku historických tahů. Žádný ukazatel nepředpovídá
+      budoucí tahy a nezvyšuje šanci na výhru. Nejsme spojeni s provozovateli loterií Allwyn Česká republika ani MAXA;
+      jejich názvy používáme pouze k označení her, jejichž veřejně zveřejněné výsledky zpracováváme.</p>
+  </section>
+
+  <section id="metodika">
+    <h2>1. Co jednotlivé ukazatele znamenají</h2>
+    <h3>Četnost, odchylka z a chí² test rovnoměrnosti</h3>
+    <p>Počet tažení každého čísla porovnáváme s očekávanou hodnotou. Chí² test ověřuje, zda rozdíly odpovídají náhodě.
+      Protože se v jednom tahu čísla neopakují, statistiku korigujeme faktorem (N−1)/(N−k).</p>
+    <h3>Mezery</h3>
+    <p>Aktuální mezera je počet tahů od posledního výskytu čísla. Teoretická průměrná mezera je (1−p)/p, kde p = k/N.
+      Mezery mají geometrické rozdělení bez paměti – dlouho netažené číslo nemá vyšší šanci.</p>
+    <h3>EMA a trend</h3>
+    <p>EMA je exponenciálně vážený podíl tahů s daným číslem (rozpětí ~150 tahů). Trend je rozdíl podílu v posledních
+      20 a v posledních 500 tazích. Jde o popis minulosti, ne o signál.</p>
+    <h3>Přechody, dvojice a trojice, Benjamini-Hochbergova korekce</h3>
+    <p>Při testování tisíců kombinací vždy nějaká vyjde „nejsilnější“. Proto uvádíme hodnotu q po korekci na
+      mnohonásobné testování; q ≥ 0,05 znamená běžný náhodný výkyv.</p>
+    <h3>Zpětný test pravidel</h3>
+    <p>Jednoduchá pravidla (nejčastější, nejdéle netažená čísla, následníci předchozího tahu a náhodný výběr) testujeme
+      tak, že každé vidí jen tahy před testovaným tahem. Uvádíme průměr trefených čísel s 95% intervalem spolehlivosti
+      vedle hodnoty očekávané u náhodného tipu.</p>
+    <h3>Karty #1–#28 (modely původní aplikace)</h3>
+    <p>Hodnoty jsou spočítané stejnými pravidly jako v původní aplikaci, obecně pro osudí N čísel, z nichž se táhne k
+      (p = k/N; prahy navržené pro 6 ze 49 se přepočítávají poměrem p). <strong>Živá Vlna</strong>: skóre = 2,1 × EMA 150 + 0,4 ×
+      momentum + 170 × podíl přechodů z posledního tahu + 0,25 × hazard + bonus za mezeru blízkou průměru, s penalizací
+      „zmrzlých“ čísel (0× za 20 tahů a dlouhá mezera) a čísel v útlumu. <strong>Maxa Report</strong>: celková četnost, četnost ve 100
+      tazích, přechody a souvýskyty s posledním tahem a tlak mezery. <strong>Hlasování</strong>: kolikrát je číslo v TOP 8
+      podle osmi metrik (EMA, okna 50/100/500, momentum, hazard, skóre Report, mezera). <strong>Hazard %</strong> = (počet minulých
+      mezer, které skončily právě při současné délce + 1) / (počet mezer, které tuto délku dosáhly + 1/p). <strong>Režimy</strong>
+      (rozjetá vlna, zdravý návrat, zmrzlé, útlum) jsou pouhé štítky podle oken a mezery. <strong>Turnaj T1–T5</strong> a rozklad
+      Kombi Plus (nejsilnější trojice a dvojice podle souvýskytu), <strong>finální desítka</strong> (vazby za 200, 1000 a všechny tahy)
+      a <strong>bod zlomu</strong> (nejmenší počet posledních tahů, od kterého pravidlo dává stejný výběr jako celá historie) jsou
+      výběry podle pravidla. <strong>Audit (karta #27)</strong> každé pravidlo zpětně ověřuje: v každém z posledních 500 tahů vidí
+      jen předchozích 500 tahů; průměr zásahů porovnáváme s přesnou hypergeometrickou hodnotou pro náhodný výběr stejné
+      velikosti (z-test). Žádný výběr pravidlem nezvyšuje šanci na výhru.</p>
+    <h3>Struktura tahu</h3>
+    <p>Počet lichých a nízkých čísel v tahu srovnáváme s hypergeometrickým rozdělením, součet a rozpětí s přesným
+      kombinatorickým rozdělením (5 tříd se stejnou pravděpodobností), počet sousedních čísel (např. 23, 24) s počtem
+      souvislých úseků C(k−1, r−1)·C(N−k+1, r)/C(N, k) a rozložení do desítek s multinomicko-hypergeometrickým očekáváním.
+      Shodu ověřuje chí² test (řídké třídy slučujeme, aby očekávaná četnost byla aspoň 5).</p>
+    <h3>Pořádkové statistiky a delta systém</h3>
+    <p>V seřazeném tahu má i-té nejmenší číslo rozdělení C(m−1, i−1)·C(N−m, k−i)/C(N, k) a průměr i·(N+1)/(k+1); každý rozdíl
+      sousedních čísel (delta) má průměr (N+1)/(k+1). Testujeme každou pozici zvlášť s BH korekcí.</p>
+    <h3>Nezávislost tahů v čase</h3>
+    <p>Počet společných čísel s tahem o 1–10 losování dříve (hypergeometrické rozdělení), Wald-Wolfowitzův test sérií
+      na součtu (nad/pod mediánem, sudý/lichý), Mann-Kendallův test trendu součtů i podílu každého čísla v 5, 10 a 20
+      časových oknech, Haarova waveletová energie součtů po škálách proti bílému šumu, rozdělení mezer proti geometrickému
+      rozdělení, hazard mezer (bez paměti je stále p) a korelace po sobě jdoucích mezer. Markovův test 1. řádu ověřuje pro
+      každé číslo, zda je další tah po něm rovnoměrný (i po epochách historie). Nedávné okno 100/500/1000 tahů srovnáváme se
+      zbytkem historie testem homogenity.</p>
+    <h3>Kalendář a časy tahů</h3>
+    <p>Kontingenční chí² test (číslo × den v týdnu, měsíc, rok, svátek) s korekcí (N−1)/(N−k), rovnoměrnost po jednotlivých
+      rocích s BH korekcí a Welchův z-test průměrného součtu, počtu lichých a nízkých čísel mezi časy tahů.</p>
+    <h3>Nastavení karet pro jednotlivé loterie</h3>
+    <p>Které karty se u dané loterie počítají, v jakém pořadí, které jsou dostupné zdarma a s jakými parametry (délka EMA,
+      okna, práh „zmrzlých“ čísel, počet zobrazených čísel, okna zpětných testů apod.), nastavuje správce zvlášť pro každou
+      loterii. Výchozí hodnoty jsou ty, které uvádíme výše; změna parametru mění jen popis historie, nikoli šanci na výhru.</p>
+    <h3 id="generator">Rozpis čísel podle zvolené metody</h3>
+    <p>Předplatitelé loterie si mohou nechat vybrat čísla jedním z pravidel, která popisují karty výše (např. Živá vlna,
+      Křížový průnik, ortogonální rozpis, turnaj strategií, finální desítka, nejdelší mezery), se stejnými parametry
+      jako karty. Výběr je jen mechanické použití historického pravidla na posledních N tazích; <strong>nejde o tip,
+      předpověď ani doporučení a šanci na výhru nezvyšuje</strong>. Ke každému výběru proto vždy ukazujeme postupný zpětný
+      test přesně téhož pravidla: v každém z posledních tahů pravidlo vidí jen tahy před ním a počet zásahů srovnáváme
+      s přesným (hypergeometrickým) rozdělením náhodného výběru stejné velikosti – průměr s 95% intervalem spolehlivosti,
+      z-test a podíl tahů s aspoň 1 a 2 zásahy. Výpočet je omezen počtem kroků a velikostí okna.</p>
+    <p>Rozpis do sázek se řídí pravidly hry: skupiny MAXA Kombi/Kombi Plus (sólo až pětice; každá skupina vyhrává sama
+      za sebe, když padnou všechna její čísla), sloupce Sportky, MAXA Šestky a Rychlé 6, sloupce Eurojackpotu a Euromilionů
+      s doplňkovými čísly a tikety Šťastných 10 a Kena. Plný rozpis obsahuje všechny kombinace (C(n, k) sloupců), zkrácený
+      rozpis zaručí, že každá t-tice vybraných čísel leží aspoň v jednom sloupci. U každé skupiny uvádíme, kolikrát v historii
+      padla všechna její čísla společně, proti očekávání n·C(N−k, d−k)/C(N, d), s Poissonovým testem a BH korekcí napříč
+      skupinami. Cenu ukazujeme jen tehdy, když ji správce zadal; závazné jsou ceny provozovatele. Uložené sady
+      vyhodnocujeme proti tahům po jejich uložení a vedle uvádíme průměr, který by dal náhodný výběr.</p>
+    <h3>Pravděpodobnost shody</h3>
+    <p>Pravděpodobnost, že tiket o t číslech má přesně m shod, je C(k, m)·C(N−k, t−m)/C(N, t) – nezávisí na žádných datech.</p>
+    <h3>Zdroje dat</h3>
+    <p>Výsledky her Allwyn přebíráme z veřejně dostupných stránek allwyn.cz, výsledky MAXA z maxa.cz. Data mohou
+      obsahovat chyby nebo zpoždění; závazné jsou vždy oficiální výsledky provozovatele.</p>
+  </section>
+
+  <section id="vop">
+    <h2>2. Všeobecné obchodní podmínky</h2>
+    <p><strong>Provozovatel:</strong> [DOPLŇTE jméno a příjmení / obchodní firmu], IČO: [DOPLŇTE], sídlo: [DOPLŇTE],
+      zapsaný v [DOPLŇTE živnostenský rejstřík / obchodní rejstřík], kontaktní e-mail: ck.krmelin@gmail.com.</p>
+    <p><strong>Předmět služby:</strong> online přístup k digitálnímu obsahu – popisným statistikám historických výsledků
+      loterií (verze PRO). Služba není sázkovou ani investiční radou a nezvyšuje šanci na výhru.</p>
+    <p><strong>Produkty:</strong> předplatné se sjednává zvlášť pro každou loterii (zpřístupní verzi PRO jen u této
+      loterie), nebo jako balíček „Všechny loterie“, který zpřístupní verzi PRO u všech nabízených loterií.
+      Předplatná různých produktů jsou na sobě nezávislá.</p>
+    <p><strong>Tarify a ceny:</strong> Týdenní přístup na 7 dní (jednorázová platba, bez automatického obnovení; další
+      nákup téhož produktu se přičte k zbývající době), Měsíční předplatné a Čtvrtletní předplatné (obnovují se
+      automaticky do zrušení). Aktuální ceny jednotlivých produktů jsou uvedeny v ceníku u každé loterie před
+      objednávkou; pro uzavřenou smlouvu platí cena uvedená v okamžiku objednávky. Ceny jsou konečné. [DOPLŇTE: „Provozovatel není plátcem DPH.“ nebo „Ceny zahrnují DPH.“]</p>
+    <p><strong>Uzavření smlouvy a platba:</strong> smlouva vzniká zaplacením objednávky. Platby kartou zpracovává
+      společnost Stripe. Potvrzení objednávky obdrží uživatel e-mailem.</p>
+    <p><strong>Zrušení předplatného:</strong> obnovované předplatné (každé zvlášť) lze kdykoli zrušit v sekci Účet → Spravovat
+      předplatné. Přístup trvá do konce již zaplaceného období.</p>
+    <p><strong>Odstoupení od smlouvy:</strong> spotřebitel má právo odstoupit do 14 dnů od uzavření smlouvy. Pokud však
+      před objednávkou výslovně požádal o zpřístupnění obsahu ihned po zaplacení a vzal na vědomí, že tím právo na
+      odstoupení ztrácí (zaškrtávací políčko při objednávce), právo na odstoupení podle § 1837 písm. l) občanského
+      zákoníku zaniká. Tento souhlas mu potvrzujeme e-mailem.</p>
+    <p><strong>Reklamace:</strong> vady služby lze reklamovat na kontaktním e-mailu; vyřídíme je bez zbytečného odkladu,
+      nejpozději do 30 dnů. Mimosoudní řešení sporů: Česká obchodní inspekce, www.coi.cz.</p>
+    <p><strong>Odpovědnost:</strong> provozovatel neodpovídá za rozhodnutí uživatele o účasti ve hrách ani za případné
+      prohry. Statistiky mohou obsahovat chyby převzaté ze zdrojových dat.</p>
+  </section>
+
+  <section id="gdpr">
+    <h2>3. Ochrana osobních údajů</h2>
+    <p><strong>Správce:</strong> provozovatel uvedený v bodě 2.</p>
+    <p><strong>Zpracovávané údaje:</strong> e-mail, otisk hesla (heslo samotné neukládáme), stav a historie předplatného,
+      identifikátory zákazníka a předplatného ve Stripe, čas udělení souhlasu s okamžitým zpřístupněním obsahu.
+      Údaje o platebních kartách zpracovává výhradně Stripe.</p>
+    <p><strong>Účel a právní základ:</strong> vedení účtu a poskytování služby (plnění smlouvy, čl. 6 odst. 1 písm. b
+      GDPR); účetní a daňové povinnosti (právní povinnost, čl. 6 odst. 1 písm. c GDPR).</p>
+    <p><strong>Zpracovatelé a příjemci:</strong> Stripe Payments Europe, Ltd. (platby; část zpracování může probíhat
+      v USA na základě standardních smluvních doložek); [DOPLŇTE poskytovatele hostingu / Kubernetes clusteru];
+      [DOPLŇTE poskytovatele odesílání e-mailů].</p>
+    <p><strong>Uložené sady:</strong> čísla, metodu a rozpis, které si uložíte v generátoru, zpracováváme jen k jejich
+      zobrazení a vyhodnocení; smažete je kdykoli v přehledu Moje sady a se smazáním účtu se smažou i ony.</p>
+    <p><strong>Doba uložení:</strong> po dobu existence účtu; účetní doklady po dobu stanovenou zákonem (až 10 let).</p>
+    <p><strong>Vaše práva:</strong> přístup, oprava, výmaz (účet smažete sami v sekci Účet), omezení zpracování,
+      přenositelnost a námitka. Stížnost můžete podat u Úřadu pro ochranu osobních údajů (www.uoou.gov.cz).</p>
+    <p><strong>Cookies:</strong> používáme pouze technicky nezbytnou cookie s přihlášením (HttpOnly). Analytické ani
+      reklamní cookies nepoužíváme.</p>
+  </section>
+
+  <section id="hrani">
+    <h2>4. Zodpovědné hraní</h2>
+    <p>Účast na hazardních hrách je povolena pouze osobám starším 18 let. Hrajte jen o částky, jejichž ztrátu si můžete
+      dovolit. Pokud máte pocit, že hraní přestáváte ovládat, obraťte se na odbornou pomoc:
+      [DOPLŇTE ověřený kontakt, např. adiktologickou poradnu nebo linku pomoci].</p>
+  </section>
+
+  <footer class="site-footer">© 2026 Loterie v číslech · <a href="/">Zpět na přehled</a></footer>
+</div>
+</body>
+</html>

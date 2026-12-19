@@ -1,0 +1,236 @@
+{
+ "content": [
+  {
+   "date": "2024-12-27",
+   "draws": [
+    {
+     "date": "2024-12-27T17:00:00.000Z",
+     "deadlineForBets": "2024-12-27T17:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       1,
+       2,
+       37,
+       39,
+       43,
+       44
+      ]
+     },
+     "id": 12512,
+     "lotteryType": "DAILY",
+     "ticketsCount": 45457,
+     "ticketsWinCount": 7012,
+     "type": "EVENING",
+     "videoUrl": "https://www.youtube.com/embed/k1z5h2-Oo7M"
+    },
+    {
+     "date": "2024-12-27T13:00:00.000Z",
+     "deadlineForBets": "2024-12-27T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       4,
+       10,
+       13,
+       14,
+       19,
+       29
+      ]
+     },
+     "id": 12511,
+     "lotteryType": "DAILY",
+     "ticketsCount": 42592,
+     "ticketsWinCount": 6988,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/QHf7P4cPHHc"
+    }
+   ]
+  },
+  {
+   "date": "2024-12-26",
+   "draws": [
+    {
+     "date": "2024-12-26T15:00:00.000Z",
+     "deadlineForBets": "2024-12-26T15:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       1,
+       8,
+       23,
+       26,
+       41,
+       43
+      ]
+     },
+     "id": 12510,
+     "lotteryType": "DAILY",
+     "ticketsCount": 30236,
+     "ticketsWinCount": 3852,
+     "type": "EVENING",
+     "videoUrl": "https://www.youtube.com/embed/_0o0JVrzk70"
+    },
+    {
+     "date": "2024-12-26T13:00:00.000Z",
+     "deadlineForBets": "2024-12-26T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       3,
+       10,
+       13,
+       34,
+       36,
+       49
+      ]
+     },
+     "id": 12509,
+     "lotteryType": "DAILY",
+     "ticketsCount": 34343,
+     "ticketsWinCount": 4245,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/0g87N9-ivGQ"
+    }
+   ]
+  },
+  {
+   "date": "2024-12-25",
+   "draws": [
+    {
+     "date": "2024-12-25T14:00:00.000Z",
+     "deadlineForBets": "2024-12-25T14:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       8,
+       21,
+       25,
+       30,
+       36,
+       45
+      ]
+     },
+     "id": 12508,
+     "lotteryType": "DAILY",
+     "ticketsCount": 23647,
+     "ticketsWinCount": 3134,
+     "type": "EVENING",
+     "videoUrl": "https://www.youtube.com/embed/XD2eCnZVxPU"
+    },
+    {
+     "date": "2024-12-25T13:00:00.000Z",
+     "deadlineForBets": "2024-12-25T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       3,
+       27,
+       29,
+       34,
+       39,
+       43
+      ]
+     },
+     "id": 12507,
+     "lotteryType": "DAILY",
+     "ticketsCount": 28078,
+     "ticketsWinCount": 3819,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/SvSLmrYAPfQ"
+    }
+   ]
+  },
+  {
+   "date": "2024-12-24",
+   "draws": [
+    {
+     "date": "2024-12-24T14:00:00.000Z",
+     "deadlineForBets": "2024-12-24T14:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       21,
+       24,
+       27,
+       34,
+       47,
+       49
+      ]
+     },
+     "id": 12506,
+     "lotteryType": "DAILY",
+     "ticketsCount": 31427,
+     "ticketsWinCount": 5371,
+     "type": "EVENING",
+     "videoUrl": "https://www.youtube.com/embed/THxcloqnlAM"
+    },
+    {
+     "date": "2024-12-24T13:00:00.000Z",
+     "deadlineForBets": "2024-12-24T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       11,
+       27,
+       30,
+       37,
+       41,
+       46
+      ]
+     },
+     "id": 12505,
+     "lotteryType": "DAILY",
+     "ticketsCount": 35901,
+     "ticketsWinCount": 5580,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/FaAFofcyfY4"
+    }
+   ]
+  },
+  {
+   "date": "2024-12-23",
+   "draws": [
+    {
+     "date": "2024-12-23T17:00:00.000Z",
+     "deadlineForBets": "2024-12-23T17:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       7,
+       18,
+       19,
+       28,
+       30,
+       49
+      ]
+     },
+     "id": 12504,
+     "lotteryType": "DAILY",
+     "ticketsCount": 46047,
+     "ticketsWinCount": 7473,
+     "type": "EVENING",
+     "videoUrl": "https://www.youtube.com/embed/wPpyYhb9UCs"
+    },
+    {
+     "date": "2024-12-23T13:00:00.000Z",
+     "deadlineForBets": "2024-12-23T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       1,
+       6,
+       10,
+       21,
+       31,
+       49
+      ]
+     },
+     "id": 12503,
+     "lotteryType": "DAILY",
+     "ticketsCount": 44133,
+     "ticketsWinCount": 6688,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/9PNg_8ThCgA"
+    }
+   ]
+  }
+ ],
+ "pagination": {
+  "next": false,
+  "page": 0,
+  "size": 200,
+  "totalElements": 5,
+  "totalPages": 1
+ }
+}

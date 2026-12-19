@@ -1,0 +1,11 @@
+{
+  "name": "Loterie v číslech",
+  "short_name": "Loterie v číslech",
+  "description": "Popisná statistika historických tahů českých loterií.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

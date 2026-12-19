@@ -1,0 +1,72 @@
+# Lokální vývojové prostředí. Produkce běží se stejnými obrazy na Kubernetes (deploy/k8s).
+#
+#   docker compose up -d --build                     # db + api (API + statický frontend) na http://localhost:8080
+#   docker compose run --rm jobs compute             # přepočet statistik všech her
+#   docker compose run --rm -v "$PWD/data:/data:ro" jobs import-csv --game sportka /data/sportka.csv
+#   Data tahů nahrávají správci na http://localhost:8080/admin.html
+#   (APP_ADMIN_EMAILS níže; účet musí mít ověřený e-mail).
+#   docker compose --profile test run --rm test      # testy backendu proti Postgresu
+name: lottery
+
+x-backend-env: &backend-env
+  APP_ENV: dev
+  APP_DATABASE_URL: postgresql+psycopg://lottery:lottery@db:5432/lottery
+  APP_JWT_SECRET: dev-only-secret-change-me-in-production-0123456789
+  APP_COOKIE_SECURE: "false"
+  APP_PUBLIC_BASE_URL: http://localhost:8080
+  APP_ADMIN_EMAILS: ${APP_ADMIN_EMAILS:-admin@example.com}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: lottery
+      POSTGRES_PASSWORD: lottery
+      POSTGRES_DB: lottery
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lottery"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    build: { context: ., target: api }
+    image: lottery-api:dev
+    environment: *backend-env
+    command: ["python", "-m", "app.cli", "init-db"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    image: lottery-api:dev
+    environment: *backend-env
+    ports:
+      - "127.0.0.1:8080:8000"  # jen z tohoto počítače (APP_ENV=dev: /api/docs, odkazy z mailů v logu)
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/ready')"]
+      interval: 5s
+      retries: 20
+
+  jobs:
+    image: lottery-api:dev
+    environment: *backend-env
+    entrypoint: ["python", "-m", "app.cli"]
+    profiles: ["jobs"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  test:
+    build: { context: ., target: test }
+    image: lottery-api:test
+    environment:
+      APP_TEST_DATABASE_URL: postgresql+psycopg://lottery:lottery@db:5432/lottery_test
+    profiles: ["test"]
+    depends_on:
+      db: { condition: service_healthy }
+
+volumes:
+  pgdata:
