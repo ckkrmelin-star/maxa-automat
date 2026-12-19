@@ -1,14 +1,17 @@
 """Příkazová řádka pro úlohy v Kubernetes a lokální vývoj.
 
-Data tahů zadávají správci (web /admin.html nebo import-csv); žádné stahování z webu tu není.
+Data tahů zadávají správci (web /admin.html nebo import-csv), nebo je stahují zdroje
+z app.stahovani (příkaz stahni, viz docs/stahovani.md).
 
   python -m app.cli init-db [--seed-maxa PATH]
   python -m app.cli compute [--game SLUG]
   python -m app.cli import-csv --game SLUG [--dry-run] [--no-compute] PATH   # CSV nebo JSON
+  python -m app.cli stahni [--hra SLUG] [--od YYYY-MM-DD] [--suchy-beh]
 """
 import argparse
 import logging
 import sys
+from datetime import date, datetime
 from pathlib import Path
 
 from sqlalchemy import func, select
@@ -72,6 +75,54 @@ def prikaz_import_csv(args) -> int:
     return 1 if report.error_count else 0
 
 
+def prikaz_stahni(args) -> int:
+    """Stáhne tahy ze zaregistrovaných zdrojů, uloží nové a přepočítá statistiky dotčených her.
+
+    Návratový kód: 0 vše v pořádku, 1 některý zdroj (nebo přepočet) selhal, 2 hra nemá zdroj.
+    Chyba jednoho zdroje nezastaví ostatní.
+    """
+    from app.stahovani import nacti_zdroje
+    from app.stahovani.zaklad import stahni_a_uloz
+
+    zdroje = nacti_zdroje()
+    if args.hra:
+        if args.hra not in zdroje:
+            log.error("Hra %s nemá registrovaný zdroj stahování (registrované: %s)", args.hra,
+                      ", ".join(sorted(zdroje)) or "žádné")
+            return 2
+        vybrane = [zdroje[args.hra]]
+    else:
+        vybrane = [zdroje[slug] for slug in sorted(zdroje)]
+        if not vybrane:
+            log.info("Žádný zdroj stahování není registrovaný, není co dělat")
+    od = datetime.combine(args.od, datetime.min.time()) if args.od else None
+    selhalo = 0
+    with nova_db_relace() as db:
+        for zdroj in vybrane:
+            try:
+                v = stahni_a_uloz(db, zdroj, od=od, suchy_beh=args.suchy_beh)
+            except Exception:  # noqa: BLE001  rozbitý zdroj nesmí zastavit ostatní
+                db.rollback()
+                selhalo += 1
+                log.exception("%s: stahování selhalo", zdroj.hra)
+                continue
+            log.info("Stahování %s (od %s): staženo=%d platných=%d neplatných=%d nových=%d vloženo=%d "
+                     "duplicit=%d%s", v.hra, v.od.isoformat(sep=" ") if v.od else "začátku", v.stazeno,
+                     v.platnych, v.neplatnych, v.novych, v.vlozeno, v.duplicit,
+                     " (suchý běh, nic se neuložilo)" if args.suchy_beh else "")
+            if v.vlozeno:
+                from app.analysis import spocitej_a_uloz
+
+                try:
+                    spocitej_a_uloz(db, najdi_hru(v.hra))
+                    log.info("%s: statistiky přepočítány", v.hra)
+                except Exception:  # noqa: BLE001
+                    db.rollback()
+                    selhalo += 1
+                    log.exception("%s: přepočet statistik po stažení selhal", v.hra)
+    return 1 if selhalo else 0
+
+
 def hlavni(argv: list[str] | None = None) -> int:
     """Rozebere argumenty a spustí zvolený příkaz; vrací návratový kód procesu."""
     settings = nacti_nastaveni()
@@ -94,6 +145,13 @@ def hlavni(argv: list[str] | None = None) -> int:
     p.add_argument("--no-compute", action="store_true", help="nepřepočítávat potom statistiky")
     p.add_argument("path")
     p.set_defaults(func=prikaz_import_csv)
+
+    p = sub.add_parser("stahni", help="stáhne nové tahy ze zaregistrovaných zdrojů (docs/stahovani.md)")
+    p.add_argument("--hra", default=None, help="jen tato hra (slug); bez něj všechny registrované zdroje")
+    p.add_argument("--od", type=date.fromisoformat, default=None,
+                   help="stahovat od data YYYY-MM-DD (výchozí: poslední uložený tah minus překryv)")
+    p.add_argument("--suchy-beh", action="store_true", help="jen stáhne, zkontroluje a spočítá; nic neuloží")
+    p.set_defaults(func=prikaz_stahni)
 
     args = parser.parse_args(argv)
     return args.func(args)

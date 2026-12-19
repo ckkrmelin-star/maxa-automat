@@ -28,12 +28,9 @@ class Nastaveni(BaseSettings):
     smtp_from: str = "noreply@example.com"
     smtp_starttls: bool = True
 
-    # Stripe. Týdenní cena musí být jednorázová, ostatní opakované.
+    # Stripe. Ceny se zadávají v administraci (/admin-ceny.html), Stripe objekty vytvoří aplikace.
     stripe_secret_key: str | None = None
     stripe_webhook_secret: str | None = None
-    stripe_price_weekly: str | None = None
-    stripe_price_monthly: str | None = None
-    stripe_price_quarterly: str | None = None
     weekly_pass_days: int = 7
 
     # Statický frontend servírovaný na `/` (obraz nastaví /app/static; výchozí je adresář v repozitáři)

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.analysis import posledni_analyza, pro_pohled, serializuj_tah, verejny_pohled
 from app.db import db_relace_pozadavku
-from app.deps import vyzaduj_pro
+from app.deps import vyzaduj_pristup_ke_hre
 from app.games import GAMES, Hra, najdi_hru
 from app.models import Draw, User
 
@@ -51,8 +51,8 @@ def verejne_statistiky(slug: str, response: Response, db: Session = Depends(db_r
 
 @router.get("/{slug}/pro")
 def pro_statistiky(slug: str, response: Response, slice: str = Query("all", max_length=16),
-                   _user: User = Depends(vyzaduj_pro), db: Session = Depends(db_relace_pozadavku)) -> dict:
-    """Plná analýza jednoho výřezu (všechny tahy nebo jeden čas tahu) pro předplatitele."""
+                   _user: User = Depends(vyzaduj_pristup_ke_hre), db: Session = Depends(db_relace_pozadavku)) -> dict:
+    """Všechny zapnuté karty jednoho výřezu (všechny tahy nebo jeden čas tahu) pro předplatitele hry."""
     game = _hra_nebo_404(slug)
     row = posledni_analyza(db, game.slug)
     if row is None:

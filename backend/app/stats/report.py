@@ -72,7 +72,8 @@ def horka_a_opozdena(recent_first: Sequence[Sequence[int]], size: int) -> tuple[
     return hot, delayed
 
 
-def finalni_desitka(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -> dict | None:
+def finalni_desitka(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int, kratky: int = 200,
+                    dlouhy: int = 1000, krok: int = 20) -> dict | None:
     """Karta 4 a bod konvergence z karty 18 (horizonty 200 / 1000 / vše, vážené sjednocení)."""
     n = len(seqs)
     if n < 30 or drawn < 3 or n * math.comb(drawn, 3) > MAX_FINAL_WORK:
@@ -82,7 +83,7 @@ def finalni_desitka(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: 
     horizons = {}
     sums_p: dict[tuple, int] = {}
     sums_t: dict[tuple, int] = {}
-    for name, sample in (("h200", recent[:200]), ("h1000", recent[:1000]), ("all", recent)):
+    for name, sample in (("h200", recent[:kratky]), ("h1000", recent[:dlouhy]), ("all", recent)):
         p_d, t_d = spocitej_dvojice_a_trojice(sample)
         horizons[name] = vyber_z_vazeb(p_d, t_d, hot, delayed, pick)
         for k, v in t_d.items():
@@ -94,7 +95,7 @@ def finalni_desitka(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: 
     point, run_p, run_t, start = n, {}, {}, 0
     order: dict[tuple, int] = {}  # pořadí vložení každé trojice, kvůli původnímu rozhodování shod
     best: tuple | None = None
-    for w in range(10, n, 20):
+    for w in range(10, n, krok):
         p_add, t_add = spocitej_dvojice_a_trojice(recent[start:w])
         for k, v in p_add.items():
             run_p[k] = run_p.get(k, 0) + v
@@ -111,7 +112,8 @@ def finalni_desitka(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: 
     return {"final_ten": ten, "horizons": horizons, "convergence_point": point}
 
 
-def pokrocile_analyzy(seqs: Sequence[Sequence[int]], size: int, drawn: int, cloud: bool, window: int = 1000) -> dict:
+def pokrocile_analyzy(seqs: Sequence[Sequence[int]], size: int, drawn: int, cloud: bool, window: int = 1000,
+                      top: int = 8) -> dict:
     """Karty 20–22. `cloud` = varianta, kterou originál počítal v Pythonu pro „všechny tahy“;
     jinak varianta z prohlížeče, použitá pro odpolední/večerní režim."""
     sorted_draws = [sorted(d) for d in seqs]
@@ -152,7 +154,7 @@ def pokrocile_analyzy(seqs: Sequence[Sequence[int]], size: int, drawn: int, clou
             cells.extend(own)
     if not cloud:
         cells.sort(key=lambda c: (-c["z"], -c["pozorovano"]))
-    followers = sorted((b for b in range(1, size + 1) if score[b] > 0 or cloud), key=lambda b: -score[b])[:8]
+    followers = sorted((b for b in range(1, size + 1) if score[b] > 0 or cloud), key=lambda b: -score[b])[:top]
     sample = sorted_draws if cloud else win
     tops = []
     for r in (2, 3):
@@ -163,7 +165,7 @@ def pokrocile_analyzy(seqs: Sequence[Sequence[int]], size: int, drawn: int, clou
         exp = len(sample) * math.comb(drawn, r) / math.comb(size, r)
         tops.append([{"cisla": list(k), "pozorovano": v, "ocekavano": round(exp, 1),
                       "pomer": round(v / max(0.1, exp), 2)} for k, v in cnt.most_common(5)])
-    return {"pozicni_top": positions, "sousedni_prechody": cells[:8],
+    return {"pozicni_top": positions, "sousedni_prechody": cells[:top],
             "doporucene_prechody": [{"cislo": b, "skore_z": round(score[b], 2)} for b in followers],
             "kombi_dvojice": tops[0], "kombi_trojice": tops[1], "okno": len(win)}
 

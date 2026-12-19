@@ -1,9 +1,6 @@
-// Karty pro předplatitele sestavené z /api/games/{slug}/pro.
+// Karty pro předplatitele mimo původní model: další osudí, přechody, kombinace, zpětný test, časy tahů.
 import { escapuj, formatujCele, formatujCislo, popisekCasuTahu } from "../util.js";
-import { kulicka, kulicky, karta, kartaPoslednichTahu, hodnotaP, radek, htmlRovnomernosti } from "./common.js";
-import { kartyCast1 } from "./original.js";
-import { kartyCast2 } from "./original2.js";
-import { kartyTestu } from "./tests.js";
+import { kulicka, kulicky, karta, hodnotaP, radek, htmlRovnomernosti } from "./common.js";
 
 /** Karta přechodů z posledního tahu. */
 function kartaPrechodu(tr) {
@@ -38,7 +35,7 @@ function kartaKombinaci(title, combos) {
 }
 
 /** Karta nejčastějších čísel podle pořadí tažení. */
-function kartaPozic(positions) {
+function kartaPozic({ positions }) {
   if (!positions) return "";
   const rows = positions.map((p) => `
     <tr><td>${p.position}.</td><td>${p.top.map((t) => `${kulicka(t.n)} <span class="stat-sub">${formatujCele(t.count)}×</span>`).join(" ")}</td>
@@ -81,41 +78,30 @@ function kartaCasuTahu(cmp) {
 
 /** Karta nejčastějších čísel dalšího osudí. */
 function kartaDalsihoOsudi(pool, info) {
-  const ranked = info.numbers.slice().sort((a, b) => b.count - a.count || a.n - b.n);
   return karta({
     title: `${pool.label}: nejčastější a nejméně tažená`,
     kicker: `${formatujCele(info.draws)} tahů · ${pool.drawn} z ${pool.size}`,
-    body: `${radek("TOP 5 nejčastějších:", kulicky(ranked.slice(0, 5).map((x) => x.n), "gold"))}
-      ${radek("5 nejméně tažených:", kulicky(ranked.slice(-5).reverse().map((x) => x.n), "muted"))}
+    body: `${radek(`TOP ${info.most.length} nejčastějších:`, kulicky(info.most, "gold"))}
+      ${radek(`${info.least.length} nejméně tažených:`, kulicky(info.least, "muted"))}
       ${htmlRovnomernosti(info.uniformity)}`,
   });
 }
 
-/** ctx: { regime, lastDate, target } – popisky zvoleného režimu pro původní karty. */
-export function vykresliProPohled(pro, stats, game, ctx) {
-  const main = game.pools[0];
-  const info = pro.pools[main.name];
-  const m = info && info.model;
-  const parts = [];
-  if (m) parts.push(kartyCast1(ctx, m), kartyCast2(ctx, pro, m, info, game));
-  else parts.push(kartaPoslednichTahu(game, stats.last_draws));
-  game.pools.slice(1).forEach((pool) => {
-    if (pro.pools[pool.name]) parts.push(kartaDalsihoOsudi(pool, pro.pools[pool.name]));
-  });
-  const extra = [];
-  game.pools.forEach((pool, idx) => {
-    const pi = pro.pools[pool.name];
-    if (!pi) return;
-    if (pool.ordered) extra.push(kartaPozic(pi.positions));
-    if (idx === 0) {
-      extra.push(kartaPrechodu(pi.transitions), kartaKombinaci("Nejčastější dvojice (Poisson + BH)", pi.pairs),
-        kartaKombinaci("Nejčastější trojice (Poisson + BH)", pi.triples), kartaZpetnehoTestu(pi.backtest));
-    }
-  });
-  if (pro.slice === "all") extra.push(kartaCasuTahu(pro.slot_comparison));
-  extra.push(kartyTestu(pro, game));
-  parts.push(`<details class="extra-section">
-    <summary>Statistické testy z původního reportu (rovnoměrnost, struktura tahů, nezávislost, kalendář)</summary>
-    <div class="cards-grid">${extra.join("")}</div></details>`);
-  return parts.join("");
+/** Karta po osudích: jedna karta za každé osudí v datech ({osudi: [{name, …}]}). */
+export function poOsudich(fn) {
+  return (d, k) => d.osudi.map((o) => {
+    const pool = k.game.pools.find((p) => p.name === o.name);
+    return pool ? fn(pool, o) : "";
+  }).join("");
 }
+
+/** Renderery podle klíče karty. */
+export const RENDERERY_PRO = {
+  dalsi_osudi: poOsudich(kartaDalsihoOsudi),
+  poradi_na_pozicich: poOsudich((pool, o) => kartaPozic(o)),
+  prechody_z_posledniho: kartaPrechodu,
+  nejcastejsi_dvojice: (d) => kartaKombinaci("Nejčastější dvojice (Poisson + BH)", d),
+  nejcastejsi_trojice: (d) => kartaKombinaci("Nejčastější trojice (Poisson + BH)", d),
+  zpetny_test: kartaZpetnehoTestu,
+  casy_tahu: kartaCasuTahu,
+};

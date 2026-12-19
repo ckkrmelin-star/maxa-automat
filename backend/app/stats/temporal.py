@@ -29,13 +29,13 @@ def _zaokrouhli_s_q(rows: list[dict]) -> None:
         row["p"], row["q"] = round(row["p"], 4), round(q, 4)
 
 
-def prekryv_se_zpozdenim(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> list[dict]:
+def prekryv_se_zpozdenim(seqs: Sequence[Sequence[int]], size: int, drawn: int, max_lag: int = MAX_LAG) -> list[dict]:
     """Čísla společná tahu t a tahu t-lag proti hypergeometrickému rozdělení."""
     n = len(seqs)
     masks = [sum(1 << x for x in d) for d in seqs]
     probs = [hypergeometricka_pravdepodobnost(size, drawn, drawn, x) for x in range(drawn + 1)]
     rows = []
-    for lag in range(1, max(1, min(MAX_LAG, n // 100)) + 1):
+    for lag in range(1, max(1, min(max_lag, n // 100)) + 1):
         if n - lag < 30:
             break
         observed = [0] * (drawn + 1)
@@ -82,7 +82,8 @@ def trendy_cisel(seqs: Sequence[Sequence[int]], size: int, top: int = 5) -> dict
     return {**main, "sweep": sweep}
 
 
-def statistiky_mezer(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> dict | None:
+def statistiky_mezer(seqs: Sequence[Sequence[int]], size: int, drawn: int,
+                     hazard_bins: int = HAZARD_BINS) -> dict | None:
     """Uzavřené mezery (tahy mezi dvěma výskyty čísla): geometrická shoda, hazard a korelace mezera–mezera."""
     p = drawn / size
     if p >= 1:
@@ -109,7 +110,7 @@ def statistiky_mezer(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> di
     at_least = [0] * (limit + 2)
     for g in range(limit, -1, -1):
         at_least[g] = at_least[g + 1] + hist[g]
-    width = max(1, math.ceil(limit / HAZARD_BINS))
+    width = max(1, math.ceil(limit / hazard_bins))
     hazard = []
     for lo in range(0, limit, width):
         hi = min(limit - 1, lo + width - 1)
@@ -223,9 +224,8 @@ def nedavne_vs_historie(seqs: Sequence[Sequence[int]], size: int, drawn: int, to
     return out
 
 
-def seriove_statistiky(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> dict | None:
-    if len(seqs) < 50:
-        return None
+def serie_souctu(seqs: Sequence[Sequence[int]]) -> dict:
+    """Runs testy, Mannův-Kendallův trend a Haarova vlnka součtů tahů."""
     sums = [sum(d) for d in seqs]
     median = sorted(sums)[len(sums) // 2]
     runs = {"sum_median": testuj_behy([s >= median for s in sums]),
@@ -236,13 +236,18 @@ def seriove_statistiky(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> 
     trend = mann_kendall_test(sums)
     if trend:
         trend["p"] = round(trend["p"], 4)
+    return {"runs": runs, "sum_trend": trend, "wavelet": haarova_vlnka(sums)}
+
+
+def seriove_statistiky(seqs: Sequence[Sequence[int]], size: int, drawn: int) -> dict | None:
+    """Všechny sériové testy jednoho osudí (karty je počítají po částech)."""
+    if len(seqs) < 50:
+        return None
     return {
         "lags": prekryv_se_zpozdenim(seqs, size, drawn) if drawn < size else [],
-        "runs": runs,
-        "sum_trend": trend,
+        **serie_souctu(seqs),
         "number_trends": trendy_cisel(seqs, size) if drawn < size else None,
         "gaps": statistiky_mezer(seqs, size, drawn),
-        "wavelet": haarova_vlnka(sums),
         "structure_serial": seriova_struktura(seqs, size, drawn),
         "windows": nedavne_vs_historie(seqs, size, drawn) if drawn < size else [],
     }

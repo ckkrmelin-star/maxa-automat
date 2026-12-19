@@ -6,7 +6,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import admin, auth, billing, games
+from app.api import admin, admin_ceny, admin_karty, auth, billing, games
 from app.config import nacti_nastaveni
 from app.db import nacti_engine
 from app.web import nastav_hlavicky, prilis_velke_telo, pripoj_frontend
@@ -58,5 +58,7 @@ def vytvor_aplikaci() -> FastAPI:
     app.include_router(auth.router)
     app.include_router(billing.router)
     app.include_router(admin.router)
+    app.include_router(admin_ceny.router)
+    app.include_router(admin_karty.router)
     pripoj_frontend(app, settings.static_dir)  # až nakonec: `/` zachytí vše, co nepobraly routery výše
     return app

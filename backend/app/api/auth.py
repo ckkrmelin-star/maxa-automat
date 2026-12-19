@@ -6,9 +6,10 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ceny import nazev_produktu
 from app.config import nacti_nastaveni
 from app.db import db_relace_pozadavku, ted_utc
-from app.deps import auth_limiter, je_spravce, ma_pro, mail_limiter, vyzaduj_uzivatele
+from app.deps import auth_limiter, je_spravce, mail_limiter, pristupne_hry, vyzaduj_uzivatele
 from app.mailer import mail_obnovy_hesla, mail_overeni
 from app.models import AuthToken, User
 from app.security import (
@@ -60,15 +61,20 @@ class VstupHesla(BaseModel):
 
 def data_uzivatele(user: User) -> dict:
     """Údaje o přihlášeném uživateli pro frontend (klíče JSON jsou kontrakt)."""
-    sub = user.subscription
+    now = ted_utc()
+    pristup = pristupne_hry(user, now)
     return {
         "email": user.email,
         "verified": user.email_verified_at is not None,
-        "pro": ma_pro(user),
-        "plan": sub.plan if sub else None,
-        "status": sub.status if sub else None,
-        "valid_until": sub.valid_until.isoformat() + "Z" if sub and sub.valid_until else None,
-        "can_manage_billing": bool(user.stripe_customer_id and sub and sub.stripe_subscription_id),
+        "pro": len(pristup) > 0,
+        "pristup": pristup,
+        "predplatna": [{
+            "product": s.product, "name": nazev_produktu(s.product), "plan": s.plan, "status": s.status,
+            "valid_until": s.valid_until.isoformat() + "Z" if s.valid_until else None,
+            "active": s.je_aktivni(now),
+        } for s in user.subscriptions],
+        "can_manage_billing": bool(user.stripe_customer_id and any(s.stripe_subscription_id
+                                                                   for s in user.subscriptions)),
         "admin": je_spravce(user) and user.email_verified_at is not None,
     }
 
@@ -177,14 +183,14 @@ def potvrzeni_obnovy_hesla(body: VstupObnovyHesla, response: Response,
 @router.delete("/me", status_code=204, dependencies=[Depends(auth_limiter)])
 def smazani_uctu(body: VstupHesla, response: Response, user: User = Depends(vyzaduj_uzivatele),
                  db: Session = Depends(db_relace_pozadavku)) -> None:
-    """Výmaz podle GDPR. Nejdřív zruší běžící předplatné ve Stripe."""
+    """Výmaz podle GDPR. Nejdřív zruší všechna běžící předplatná ve Stripe."""
     if not over_heslo(user.password_hash, body.password):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Nesprávné heslo.")
-    sub = user.subscription
-    if sub and sub.stripe_subscription_id and sub.status in ("active", "trialing", "past_due"):
-        from app.billing import zrus_predplatne
+    from app.billing import zrus_predplatne
 
-        zrus_predplatne(nacti_nastaveni(), sub.stripe_subscription_id)
+    for sub in user.subscriptions:
+        if sub.stripe_subscription_id and sub.status in ("active", "trialing", "past_due"):
+            zrus_predplatne(nacti_nastaveni(), sub.stripe_subscription_id)
     db.delete(user)
     db.commit()
     response.delete_cookie(SESSION_COOKIE, path="/")

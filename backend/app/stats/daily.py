@@ -6,6 +6,7 @@ from datetime import datetime
 
 from app.stats.audit import radky_okna
 from app.stats.hypothesis import bh_korekce, chi2_p_hodnota
+from app.stats.wave import ParametryModelu
 
 DAY_ADJ = ("pondělním", "úterním", "středečním", "čtvrtečním", "pátečním", "sobotním", "nedělním")
 
@@ -55,9 +56,11 @@ def _lisi_se(a: list[int], b: list[int]) -> bool:
 
 
 def denni_analyza(model: dict, seqs: Sequence[Sequence[int]], dates: Sequence[datetime], size: int, drawn: int,
-                  target_day: int, target_label: str) -> dict:
+                  target_day: int, target_label: str, pm: ParametryModelu | None = None,
+                  okno_auditu: int = 500) -> dict:
     """Karta 28. `target_day` je den v týdnu (0 = pondělí) příštího tahu."""
     pick = model["pick"]
+    pm = pm or ParametryModelu(pick)
     p = drawn / size
     n = len(seqs)
     rows = {r["c"]: r for r in model["rows"]}
@@ -67,7 +70,7 @@ def denni_analyza(model: dict, seqs: Sequence[Sequence[int]], dates: Sequence[da
             for x in d:
                 day_counts[x] += 1
     day_rank = {c: i + 1 for i, c in enumerate(sorted(range(1, size + 1), key=lambda c: (-day_counts[c], c)))}
-    exp500 = min(500, n) * p
+    exp500 = min(pm.okno_momentum, n) * p
     std500 = math.sqrt(max(1.0, exp500 * (1 - p)))
     top_vlna = set(model["byVlna"][: pick + 2])
     core = []
@@ -110,7 +113,7 @@ def denni_analyza(model: dict, seqs: Sequence[Sequence[int]], dates: Sequence[da
     ended.sort(key=lambda x: -x["gap"])
     evaluation = None
     if n > 65:
-        prow = radky_okna(seqs[max(0, n - 501): n - 1], size, drawn, fixed_denoms=True)
+        prow = radky_okna(seqs[max(0, n - okno_auditu - 1): n - 1], size, drawn, fixed_denoms=True, pm=pm)
         p_rep = sorted(prow, key=lambda r: -r["scR"])
         p_com = sorted((r for r in prow if not r["zmrzle"]), key=lambda r: -r["scC"])
         groups = [("A (Trojice)", p_com[0:3]), ("B (Trojice)", p_com[3:6]), ("C (Dvojice)", p_com[0:2]),

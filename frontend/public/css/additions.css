@@ -109,3 +109,10 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, 0.85); }
 .dist-bar { width: 90px; height: 10px; display: block; }
 .dist-obs { fill: var(--accent); }
 .dist-exp { stroke: var(--amber); stroke-width: 2; }
+
+/* Konfigurace karet (admin-karty.html) */
+.admin-off { opacity: 0.5; }
+.admin-order { white-space: nowrap; }
+.admin-params summary { cursor: pointer; color: var(--accent); }
+.admin-param { display: grid; grid-template-columns: 1fr 7rem; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
+.admin-param .modal-input { margin-bottom: 0; }

@@ -108,16 +108,24 @@ async function odesliPrihlaseni(event) {
   }
 }
 
-/** Vykreslí údaje v dialogu účtu (e-mail, ověření, předplatné). */
+/** Řádek jednoho předplatného: tarif, stav a platnost. */
+function htmlPredplatneho(p) {
+  const stav = p.active ? "aktivní" : escapuj(p.status || "neaktivní");
+  const platnost = p.valid_until ? `, ${p.active ? "platí" : "platilo"} do ${formatujDatumCas(p.valid_until)}` : "";
+  return `<div class="stat-row"><span class="stat-label">${escapuj(p.name || p.product)}</span>
+    <span class="stat-val">${escapuj(PLAN_LABELS[p.plan] || p.plan)} – ${stav}${platnost}</span></div>`;
+}
+
+/** Vykreslí údaje v dialogu účtu (e-mail, ověření, předplatná po produktech). */
 function vykresliUcet() {
-  const sub = me.plan
-    ? `${escapuj(PLAN_LABELS[me.plan] || me.plan)} – ${me.pro ? "aktivní" : escapuj(me.status || "neaktivní")}` +
-      (me.valid_until ? `, platí do ${formatujDatumCas(me.valid_until)}` : "")
-    : "Bez předplatného";
+  const predplatna = me.predplatna || [];
+  const subs = predplatna.length
+    ? predplatna.map(htmlPredplatneho).join("")
+    : `<div class="stat-row"><span class="stat-label">Předplatné</span><span class="stat-val">Bez předplatného</span></div>`;
   $("accountInfo").innerHTML = `
     <div class="stat-row"><span class="stat-label">E-mail</span><span class="stat-val">${escapuj(me.email)}</span></div>
     <div class="stat-row"><span class="stat-label">Ověření</span><span class="stat-val">${me.verified ? "ověřený" : "neověřený"}</span></div>
-    <div class="stat-row"><span class="stat-label">Předplatné</span><span class="stat-val">${sub}</span></div>
+    ${subs}
     ${me.verified ? "" : `<p class="warn-msg">Bez ověření e-mailu nelze objednat předplatné.</p>`}`;
   zobraz($("btnResend"), !me.verified);
   zobraz($("btnPortal"), Boolean(me.can_manage_billing));

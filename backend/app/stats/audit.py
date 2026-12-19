@@ -8,7 +8,7 @@ import math
 from collections.abc import Sequence
 
 from app.stats.hypothesis import dvoustranna_normalni_p, hypergeometricka_pravdepodobnost
-from app.stats.wave import ALPHA, Prahy
+from app.stats.wave import ParametryModelu, Prahy
 
 WINDOW = 500
 MODELS = (
@@ -36,10 +36,14 @@ def ohodnot_radky(c20: list[int], c100: list[int], c500: list[int], gap: list[in
     return rows
 
 
-def radky_okna(hist: Sequence[Sequence[int]], size: int, drawn: int, fixed_denoms: bool = False) -> list[dict]:
+def radky_okna(hist: Sequence[Sequence[int]], size: int, drawn: int, fixed_denoms: bool = False,
+               pm: ParametryModelu | None = None) -> list[dict]:
     """Přímé (nepřírůstkové) ohodnocení jednoho okna historie; reference pro testy a kartu 28."""
+    pm = pm or ParametryModelu(1)
     n = len(hist)
-    th = Prahy(size, drawn)
+    th = Prahy(size, drawn, pm.zmrzle_mezera)
+    alpha = pm.alfa
+    short, long_ = pm.okno_kratke, pm.okno_dlouhe
     ema = [drawn / size] * (size + 1)
     last = [-1] * (size + 1)
     tr = [[0] * (size + 1) for _ in range(size + 1)]
@@ -47,22 +51,22 @@ def radky_okna(hist: Sequence[Sequence[int]], size: int, drawn: int, fixed_denom
         hit = set(d)
         for c in range(1, size + 1):
             h = c in hit
-            ema[c] = ALPHA * (1.0 if h else 0.0) + (1 - ALPHA) * ema[c]
+            ema[c] = alpha * (1.0 if h else 0.0) + (1 - alpha) * ema[c]
             if h:
                 last[c] = i
         if i:
             for a in hist[i - 1]:
                 for b in d:
                     tr[a][b] += 1
-    counts = {w: [0] * (size + 1) for w in (20, 100, n)}
+    counts = {w: [0] * (size + 1) for w in (short, long_, n)}
     for w, cnt in counts.items():
         for d in hist[-w:]:
             for x in d:
                 cnt[x] += 1
     gap = [n - 1 - last[c] if last[c] >= 0 else n for c in range(size + 1)]
     mkv = [sum(tr[a][c] for a in hist[-1]) for c in range(size + 1)]
-    len20, len100 = (20, 100) if fixed_denoms else (min(20, n), min(100, n))
-    return ohodnot_radky(counts[20], counts[100], counts[n], gap, mkv, ema, n, len20, len100, th)
+    len20, len100 = (short, long_) if fixed_denoms else (min(short, n), min(long_, n))
+    return ohodnot_radky(counts[short], counts[long_], counts[n], gap, mkv, ema, n, len20, len100, th)
 
 
 def predikce(rows: list[dict], pick: int) -> dict[str, list[int]]:
@@ -89,12 +93,17 @@ def _nahodna_zakladna(size: int, drawn: int, ticket: int) -> dict:
     return {"avg": mean, "hit1": 1 - pmf[0], "hit2": 1 - pmf[0] - (pmf[1] if len(pmf) > 1 else 0), "sd": math.sqrt(var)}
 
 
-def audit_modelu(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -> dict | None:
+def audit_modelu(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int, pm: ParametryModelu | None = None,
+                 okno: int = WINDOW, kroky: int = WINDOW) -> dict | None:
+    """`okno` = kolik předchozích tahů vidí pravidlo, `kroky` = kolik posledních tahů se testuje."""
+    pm = pm or ParametryModelu(pick)
     n = len(seqs)
-    steps = min(WINDOW, max(0, n - 60))
+    steps = min(kroky, max(0, n - 60))
     if steps < 10:
         return None
-    th = Prahy(size, drawn)
+    th = Prahy(size, drawn, pm.zmrzle_mezera)
+    alpha = pm.alfa
+    short, long_ = pm.okno_kratke, pm.okno_dlouhe
     start_step = n - steps
     cum = [[0] * (size + 1)]
     for d in seqs:
@@ -102,18 +111,18 @@ def audit_modelu(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int
         for x in d:
             row[x] += 1
         cum.append(row)
-    lo = max(0, start_step - WINDOW)
+    lo = max(0, start_step - okno)
     ema = [drawn / size] * (size + 1)
     last = [-1] * (size + 1)
     tr = [[0] * (size + 1) for _ in range(size + 1)]
-    decay = ALPHA * (1 - ALPHA) ** WINDOW
+    decay = alpha * (1 - alpha) ** okno
     p0 = drawn / size
 
     def pridej_tah(i: int, dropping: Sequence[int] | None) -> None:
         hit = set(seqs[i])
         old = set(dropping) if dropping is not None else ()
         for c in range(1, size + 1):
-            e = (1 - ALPHA) * ema[c] + (ALPHA if c in hit else 0.0)
+            e = (1 - alpha) * ema[c] + (alpha if c in hit else 0.0)
             if dropping is not None:
                 e += decay * (p0 - (1.0 if c in old else 0.0))
             ema[c] = e
@@ -128,16 +137,16 @@ def audit_modelu(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int
                     tr[a][b] += 1
     stats = {k: {"hits": 0, "hit1": 0, "hit2": 0, "max": 0, "last": []} for k, _ in MODELS}
     for step in range(start_step, n):
-        w_lo = max(0, step - WINDOW)
+        w_lo = max(0, step - okno)
         n_hist = step - w_lo
         cur = cum[step]
-        c20 = [cur[c] - cum[max(w_lo, step - 20)][c] for c in range(size + 1)]
-        c100 = [cur[c] - cum[max(w_lo, step - 100)][c] for c in range(size + 1)]
+        c20 = [cur[c] - cum[max(w_lo, step - short)][c] for c in range(size + 1)]
+        c100 = [cur[c] - cum[max(w_lo, step - long_)][c] for c in range(size + 1)]
         c500 = [cur[c] - cum[w_lo][c] for c in range(size + 1)]
         gap = [step - 1 - last[c] if last[c] >= w_lo else n_hist for c in range(size + 1)]
         prev = seqs[step - 1]
         mkv = [sum(tr[a][c] for a in prev) for c in range(size + 1)]
-        rows = ohodnot_radky(c20, c100, c500, gap, mkv, ema, n_hist, min(20, n_hist), min(100, n_hist), th)
+        rows = ohodnot_radky(c20, c100, c500, gap, mkv, ema, n_hist, min(short, n_hist), min(long_, n_hist), th)
         target = set(seqs[step])
         for key, chosen in predikce(rows, pick).items():
             hits = [x for x in chosen if x in target]
@@ -149,7 +158,7 @@ def audit_modelu(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int
             if step == n - 1:
                 st["last"] = sorted(hits)
         # posun okna o jeden tah
-        dropping = seqs[w_lo] if n_hist == WINDOW else None
+        dropping = seqs[w_lo] if n_hist == okno else None
         pridej_tah(step, dropping)
         tr_prev = seqs[step - 1]
         for a in tr_prev:
@@ -172,4 +181,4 @@ def audit_modelu(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int
                     "random_avg": round(base["avg"], 3), "random_hit1_pct": round(100 * base["hit1"], 1),
                     "random_hit2_pct": round(100 * base["hit2"], 1), "z": round(z, 2),
                     "p": round(dvoustranna_normalni_p(z), 4)})
-    return {"steps": steps, "window": WINDOW, "rows": out}
+    return {"steps": steps, "window": okno, "rows": out}

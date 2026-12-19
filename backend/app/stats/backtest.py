@@ -13,10 +13,10 @@ from app.stats.hypothesis import dvoustranna_normalni_p, interval_spolehlivosti_
 
 RULES = {
     "hot_all": "Nejčastější čísla (celá historie)",
-    "hot_100": "Nejčastější čísla (posledních 100 tahů)",
+    "hot_100": "Nejčastější čísla (posledních {okno} tahů)",
     "cold": "Nejdéle netažená čísla",
     "transition": "Nejčastější následníci předchozího tahu",
-    "ema": "Nejvyšší EMA ~150 tahů (jádro modelu „Živá vlna“)",
+    "ema": "Nejvyšší EMA ~{ema} tahů (jádro modelu „Živá vlna“)",
     "hybrid": "Hybrid: polovina nejčastějších + polovina nejdéle netažených",
     "consensus": "Konsenzus pravidel (součet pořadí, jádro „hlasování“)",
     "random": "Náhodný výběr (kontrola)",
@@ -48,9 +48,11 @@ def _konsenzus(rankings: list[list[int]], pick: int, size: int) -> list[int]:
 
 
 def postupny_zpetny_test(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int,
-                         warmup: int | None = None, max_steps: int = 2000, seed: int = 12345) -> dict | None:
+                         warmup: int | None = None, max_steps: int = 2000, seed: int = 12345,
+                         ema_span: int = EMA_SPAN, okno_horka: int = 100, max_warmup: int = 500) -> dict | None:
+    """`okno_horka` = okno pravidla „nejčastější v posledních tazích“, `max_warmup` = horní mez zahřívání."""
     n = len(seqs)
-    warmup = warmup if warmup is not None else min(500, n // 4)
+    warmup = warmup if warmup is not None else min(max_warmup, n // 4)
     if n - warmup < 30:
         return None
     stride = max(1, math.ceil((n - warmup) / max_steps))
@@ -62,7 +64,7 @@ def postupny_zpetny_test(seqs: Sequence[Sequence[int]], size: int, drawn: int, p
     win_counts = [0] * (size + 1)
     follow = [[0] * (size + 1) for _ in range(size + 1)]
     hits: dict[str, list[int]] = {k: [] for k in RULES}
-    alpha = 2.0 / (EMA_SPAN + 1)
+    alpha = 2.0 / (ema_span + 1)
     ema = [drawn / size] * (size + 1)
 
     def zapocitej(i: int) -> None:
@@ -75,7 +77,7 @@ def postupny_zpetny_test(seqs: Sequence[Sequence[int]], size: int, drawn: int, p
             last[x] = i
             win_counts[x] += 1
         window.append(draw)
-        if len(window) > 100:
+        if len(window) > okno_horka:
             for x in window.popleft():
                 win_counts[x] -= 1
         if i > 0:
@@ -120,7 +122,7 @@ def postupny_zpetny_test(seqs: Sequence[Sequence[int]], size: int, drawn: int, p
         z = (mean - expected) / (sd / math.sqrt(steps)) if steps and sd else 0.0
         rules.append({
             "rule": rule,
-            "label": RULES[rule],
+            "label": RULES[rule].format(okno=okno_horka, ema=ema_span),
             "steps": steps,
             "mean_hits": round(mean, 4),
             "ci95": [round(lo, 4), round(hi, 4)],

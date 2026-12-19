@@ -7,9 +7,34 @@ původní čísla a ostatní hry dostanou stejná pravidla přeškálovaná na s
 """
 import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 ALPHA = 2.0 / 151.0
 P_MAXA = 6 / 49
+
+
+@dataclass(frozen=True)
+class ParametryModelu:
+    """Nastavitelné konstanty modelu po číslech; výchozí hodnoty = původní aplikace."""
+
+    pick: int
+    ema: int = 150  # délka EMA v tazích (alfa = 2 / (ema + 1))
+    okno_kratke: int = 20  # okno „c20“: režimy, momentum, zmrzlá čísla
+    okno_stredni: int = 50  # okno „c50“
+    okno_dlouhe: int = 100  # okno „c100“
+    okno_momentum: int = 500  # okno „c500“: dlouhodobý podíl pro momentum
+    zmrzle_mezera: float = 18.0  # zmrzlé = 0× v krátkém okně a mezera >= práh (MAXA, přeškálováno)
+    hazard_vyhlazeni: float = 1.0  # pseudopočet v empirickém hazardu
+
+    @property
+    def alfa(self) -> float:
+        """Vyhlazovací koeficient EMA."""
+        return 2.0 / (self.ema + 1)
+
+    @property
+    def okna(self) -> tuple[int, int, int, int]:
+        """Okna pro sloupce c20 / c50 / c100 / c500."""
+        return (self.okno_kratke, self.okno_stredni, self.okno_dlouhe, self.okno_momentum)
 
 REGIME_CLASS = {"ROZJETÁ VLNA": "green", "ZDRAVÝ NÁVRAT": "blue", "ZMRZLÉ": "red", "ÚTLUM": "amber",
                 "NEUTRÁLNÍ": "muted"}
@@ -18,13 +43,13 @@ REGIME_CLASS = {"ROZJETÁ VLNA": "green", "ZDRAVÝ NÁVRAT": "blue", "ZMRZLÉ": 
 class Prahy:
     """Původní prahy režimů (MAXA) přeškálované: četnosti poměrem p/p_maxa, mezery poměrem p_maxa/p."""
 
-    def __init__(self, size: int, drawn: int):
+    def __init__(self, size: int, drawn: int, zmrzle_mezera: float = 18):
         p = drawn / size
         s, g = p / P_MAXA, P_MAXA / p
         self.c100_wave, self.c20_wave, self.gap_wave = 15 * s, 3 * s, 4 * g
         self.c100_ret, self.ema_ret, self.c500_ret = 13 * s, 13.0 * s, 68 * s
         self.c20_ret, self.gap_ret_lo, self.gap_ret_hi = 2 * s, 3 * g, 9 * g
-        self.gap_frozen, self.mom_damp, self.gap_damp = 18 * g, -3.0 * s, 12 * g
+        self.gap_frozen, self.mom_damp, self.gap_damp = zmrzle_mezera * g, -3.0 * s, 12 * g
         self.gap_cap = round(35 * g)
 
     def je_zmrzle(self, c20: int, gap: int) -> bool:
@@ -68,11 +93,14 @@ def matice(seqs: Sequence[Sequence[int]], size: int) -> tuple[list[list[int]], l
     return trans, cooc
 
 
-def radky_cisel(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -> tuple[list[dict], dict]:
+def radky_cisel(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int,
+                pm: ParametryModelu | None = None) -> tuple[list[dict], dict]:
     """Všechny metriky původního modelu po číslech; vrací (řádky v pořadí čísel, matice)."""
+    pm = pm or ParametryModelu(pick)
     n = len(seqs)
     p = drawn / size
-    th = Prahy(size, drawn)
+    th = Prahy(size, drawn, pm.zmrzle_mezera)
+    alpha = pm.alfa
     ema = [p] * (size + 1)
     last = [-1] * (size + 1)
     gaps: list[list[int]] = [[] for _ in range(size + 1)]
@@ -80,14 +108,14 @@ def radky_cisel(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
         hit = set(d)
         for c in range(1, size + 1):
             h = c in hit
-            ema[c] = ALPHA * (1.0 if h else 0.0) + (1 - ALPHA) * ema[c]
+            ema[c] = alpha * (1.0 if h else 0.0) + (1 - alpha) * ema[c]
             if h:
                 if last[c] >= 0:
                     gaps[c].append(idx - last[c] - 1)
                 last[c] = idx
     trans, cooc = matice(seqs, size)
-    windows = {w: [0] * (size + 1) for w in (20, 50, 100, 500)}
-    for w, cnt in windows.items():
+    windows = [[0] * (size + 1) for _ in pm.okna]
+    for w, cnt in zip(pm.okna, windows, strict=True):
         for d in seqs[-w:]:
             for x in d:
                 cnt[x] += 1
@@ -95,7 +123,7 @@ def radky_cisel(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
     for d in seqs:
         for x in d:
             total[x] += 1
-    lens = {w: max(1, min(w, n)) for w in windows}
+    lens = [max(1, min(w, n)) for w in pm.okna]
     last_draw = seqs[-1]
     default_gap = round((1 - p) / p, 2)
     prior = round(1 / p, 2)
@@ -106,10 +134,10 @@ def radky_cisel(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
         avg_gap = round(sum(gh) / len(gh), 2) if gh else default_gap
         reached = sum(1 for g in gh if g >= gap)
         ended = sum(1 for g in gh if g == gap)
-        hazard = round((ended + 1.0) / (reached + prior) * 100.0, 2)
+        hazard = round((ended + pm.hazard_vyhlazeni) / (reached + pm.hazard_vyhlazeni * prior) * 100.0, 2)
         ratio = round(gap / max(0.1, avg_gap), 2)
-        c20, c50, c100, c500 = (windows[w][c] for w in (20, 50, 100, 500))
-        mom = round((c20 / lens[20] - c500 / lens[500]) * 100.0, 2)
+        c20, c50, c100, c500 = (cnt[c] for cnt in windows)
+        mom = round((c20 / lens[0] - c500 / lens[3]) * 100.0, 2)
         ema_pct = round(ema[c] * 100.0, 2)
         mkv = sum(trans[a][c] for a in last_draw)
         co = sum(cooc[a][c] for a in last_draw)
@@ -117,7 +145,7 @@ def radky_cisel(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int)
         bonus = 2.0 if 0.5 <= ratio <= 1.4 else (-1.5 if ratio > 2.5 else 0.0)
         score = ema_pct * 2.1 + mom * 0.40 + (mkv / max(1, n)) * 170.0 + hazard * 0.25 + bonus
         score -= 7.5 if regime == "ZMRZLÉ" else (2.5 if regime == "ÚTLUM" else 0.0)
-        rep = ((total[c] / max(1, n)) * 120.0 + (c100 / lens[100]) * 80.0 + (mkv / max(1, n)) * 220.0
+        rep = ((total[c] / max(1, n)) * 120.0 + (c100 / lens[2]) * 80.0 + (mkv / max(1, n)) * 220.0
                + (co / max(1, n)) * 160.0 + min(gap, th.gap_cap) * 0.45 + ema_pct * 0.9)
         rows.append({"c": c, "c20": c20, "c50": c50, "c100": c100, "c500": c500, "cAll": total[c],
                      "gap": gap, "avgGap": avg_gap, "maxGap": max(gh) if gh else gap, "gapRatio": ratio,
@@ -194,6 +222,7 @@ def turnaj(rows: list[dict], cooc: list[list[int]], pick: int) -> list[dict]:
 
 
 def nejcastejsi_dvojice(seqs: Sequence[Sequence[int]], top: int = 3) -> list[dict]:
+    """Nejčastější dvojice v jednom tahu (karta 14)."""
     counts: dict[tuple[int, int], int] = {}
     for d in seqs:
         s = sorted(d)
@@ -205,9 +234,10 @@ def nejcastejsi_dvojice(seqs: Sequence[Sequence[int]], top: int = 3) -> list[dic
     return [{"cisla": list(k), "pocet": v} for k, v in best]
 
 
-def model_vlny(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int) -> tuple[dict, dict]:
+def model_vlny(seqs: Sequence[Sequence[int]], size: int, drawn: int, pick: int,
+               pm: ParametryModelu | None = None) -> tuple[dict, dict]:
     """Vše, co potřebují původní karty 1–15 a 19. Vrací (veřejný model, interní matice)."""
-    rows, mats = radky_cisel(seqs, size, drawn, pick)
+    rows, mats = radky_cisel(seqs, size, drawn, pick, pm)
     by_vlna = serad_sestupne(rows, "skore")
     by_rep = sorted(rows, key=lambda r: (-r["hlasy"], -r["repScore"]))
     active = [r for r in by_vlna if r["rezim"] != "ZMRZLÉ"]

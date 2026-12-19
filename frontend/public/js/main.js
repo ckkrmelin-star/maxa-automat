@@ -1,10 +1,9 @@
 // Vstupní bod aplikace: výběr hry a výřezu dat (režimu), načtení statistik a vykreslení veřejného pohledu nebo pohledu pro předplatitele.
 import { ChybaApi, nacti } from "./api.js";
 import { aktualniUzivatel, inicializujPrihlaseni } from "./auth.js";
-import { navazCenik, htmlCeniku } from "./billing.js";
-import { htmlPrazdne, vykresliVerejnyPohled } from "./render/free.js";
-import { navazMatici } from "./render/original2.js";
-import { vykresliProPohled } from "./render/pro.js";
+import { htmlCeniku, nactiCenik, navazCenik } from "./billing.js";
+import { htmlPrazdne } from "./render/free.js";
+import { navazKarty, vykresliKarty } from "./render/karty.js";
 import { htmlTahuOsudi } from "./render/common.js";
 import { $, escapuj, formatujDatumCas, formatujCele, zobraz, popisekCasuTahu } from "./util.js";
 
@@ -92,7 +91,12 @@ function vykresliHlavicku() {
     </div>`).join("");
 }
 
-/** Vykreslí karty: pro předplatitele pro pohled, jinak veřejný pohled s ceníkem. */
+/** Kontext pro renderery karet: hra, výřez a popisky režimu. */
+function kontextKaret(posledniTahy = null) {
+  return { game: state.game, slice: state.slice, rezim: kontextRezimu(), posledniTahy };
+}
+
+/** Vykreslí karty: s přístupem ke hře všechny zapnuté karty, jinak veřejné karty s ceníkem. */
 async function vykresli() {
   const seq = ++state.loadSeq;
   const content = $("cardsGrid");
@@ -103,14 +107,13 @@ async function vykresli() {
     return;
   }
   const me = aktualniUzivatel();
-  if (me && me.pro) {
+  if (me && me.pristup?.includes(state.game.slug)) {
     content.innerHTML = htmlPrazdne("Načítám podrobné statistiky…");
     try {
       const pro = await nacti(`/api/games/${encodeURIComponent(state.game.slug)}/pro?slice=${encodeURIComponent(state.slice)}`);
       if (seq !== state.loadSeq) return; // mezitím vyhrál novější výběr
-      content.innerHTML = vykresliProPohled(pro, state.stats, state.game, kontextRezimu());
-      const main = pro.pools[state.game.pools[0].name];
-      navazMatici(content, main && main.model);
+      content.innerHTML = vykresliKarty(pro.karty, kontextKaret(state.stats.last_draws));
+      navazKarty(content, pro.karty);
       return;
     } catch (err) {
       if (seq !== state.loadSeq) return;
@@ -120,8 +123,13 @@ async function vykresli() {
       }
     }
   }
-  content.innerHTML = vykresliVerejnyPohled(state.stats, state.game, state.slice) + htmlCeniku(me);
-  navazCenik(content, me);
+  const slice = state.stats.slices[state.slice] || state.stats.slices.all;
+  const karty = slice ? slice.karty || [] : [];
+  const cenik = await nactiCenik(state.game);
+  if (seq !== state.loadSeq) return;
+  content.innerHTML = vykresliKarty(karty, kontextKaret()) + htmlCeniku(me, state.game, cenik);
+  navazKarty(content, karty);
+  navazCenik(content, me, state.game);
 }
 
 /** Přepne hru, uloží výběr do adresy i localStorage a načte její statistiky. */

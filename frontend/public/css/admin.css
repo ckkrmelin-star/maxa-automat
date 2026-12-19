@@ -35,3 +35,6 @@ input[type="file"].modal-input { padding: 0.5rem; cursor: pointer; }
 select.modal-input { cursor: pointer; }
 #denied a { color: var(--accent); }
 input[type="datetime-local"].modal-input, input[type="number"].modal-input { color-scheme: dark; }
+
+/* Ceník (admin-ceny.html) */
+.admin-check { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.25rem; color: var(--text-dim); white-space: nowrap; }

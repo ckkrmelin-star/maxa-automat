@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Karty – Loterie v číslech</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/mobile.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/additions.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <script type="module" src="/js/admin-karty.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          <span id="gameTitle">Karty loterie</span>
+          <span class="badge" id="cardsBadge">Načítám…</span>
+        </h1>
+        <div class="status-line" id="adminStatus">Ověřuji přihlášení…</div>
+      </div>
+      <div class="header-actions auth-bar">
+        <span class="user-pill pill-anon" id="adminUser">Nepřihlášen</span>
+        <a href="/admin.html" class="btn-outline">Správa dat</a>
+        <a href="/" class="btn-outline">← Zpět na přehled</a>
+      </div>
+    </header>
+
+    <div class="notice-bar hidden" id="denied" role="alert"></div>
+
+    <div id="adminApp" class="hidden">
+      <div class="regime-bar">
+        <div class="regime-group">
+          <div class="regime-btns" id="gameTabs" aria-label="Výběr hry"></div>
+        </div>
+      </div>
+      <main class="cards-grid">
+        <section class="card span-full" aria-labelledby="cardsTitle">
+          <div class="card-top admin-top">
+            <div>
+              <span class="card-kicker">Konfigurace karet</span>
+              <div class="card-title" id="cardsTitle">Karty, pořadí a parametry</div>
+            </div>
+            <div class="admin-actions">
+              <button type="button" class="btn-outline" id="btnReset">Obnovit výchozí</button>
+              <button type="button" id="btnSave">Uložit a přepočítat</button>
+            </div>
+          </div>
+          <div class="card-body admin-body">
+            <p class="admin-help">
+              „Zapnuto“ = karta se počítá a zobrazuje. „Zdarma“ = karta je i ve veřejném pohledu bez předplatného.
+              Pořadí měňte šipkami. Parametry mají výchozí hodnoty původní aplikace; po uložení se statistiky hry
+              přepočítají. Karty, které pro tuto loterii nedávají smysl, jsou šedé a nepočítají se.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Pořadí</th><th>Karta</th><th>Zapnuto</th><th>Zdarma</th><th>Parametry</th></tr></thead>
+                <tbody id="cardsBody"></tbody>
+              </table>
+            </div>
+            <div class="form-msg" id="cardsMsg" role="status"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <a href="/">Přehled</a> · <a href="/admin.html">Správa dat</a> · <a href="/metodika.html">Metodika</a>
+    </footer>
+  </div>
+</body>
+</html>

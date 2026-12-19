@@ -1,10 +1,10 @@
-"""ORM modely: uživatelé, předplatné, jednorázové tokeny, tahy a uložené analýzy.
+"""ORM modely: uživatelé, předplatné, ceny, jednorázové tokeny, tahy a uložené analýzy.
 
 Názvy tříd, atributů, tabulek a sloupců jsou součástí schématu databáze, proto zůstávají anglicky.
 """
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -21,17 +21,21 @@ class User(Base):
     stripe_customer_id: Mapped[str | None] = mapped_column(String(255), index=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc)
 
-    subscription: Mapped["Subscription | None"] = relationship(
-        back_populates="user", uselist=False, cascade="all, delete-orphan"
+    subscriptions: Mapped[list["Subscription"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan", order_by="Subscription.product"
     )
     tokens: Mapped[list["AuthToken"]] = relationship(cascade="all, delete-orphan")
 
 
 class Subscription(Base):
+    """Předplatné jednoho produktu (`product` = slug hry, nebo 'vse' pro všechny loterie)."""
+
     __tablename__ = "subscriptions"
+    __table_args__ = (UniqueConstraint("user_id", "product", name="uq_subscription_user_product"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    product: Mapped[str] = mapped_column(String(32), default="vse")
     plan: Mapped[str] = mapped_column(String(32))
     status: Mapped[str] = mapped_column(String(32))
     valid_until: Mapped[datetime | None] = mapped_column(DateTime, default=None)
@@ -39,7 +43,7 @@ class Subscription(Base):
     withdrawal_waiver_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc, onupdate=ted_utc)
 
-    user: Mapped[User] = relationship(back_populates="subscription")
+    user: Mapped[User] = relationship(back_populates="subscriptions")
 
     def je_aktivni(self, now: datetime) -> bool:
         """Platí předplatné v okamžiku `now`?"""
@@ -48,6 +52,22 @@ class Subscription(Base):
             and self.valid_until is not None
             and self.valid_until > now
         )
+
+
+class Price(Base):
+    """Cena tarifu jednoho produktu v celých Kč a odpovídající Product/Price ve Stripe."""
+
+    __tablename__ = "prices"
+    __table_args__ = (UniqueConstraint("product", "plan", name="uq_price_product_plan"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product: Mapped[str] = mapped_column(String(32))  # slug hry | "vse"
+    plan: Mapped[str] = mapped_column(String(16))  # weekly | monthly | quarterly
+    amount_czk: Mapped[int] = mapped_column(Integer)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    stripe_price_id: Mapped[str | None] = mapped_column(String(255), default=None)
+    stripe_product_id: Mapped[str | None] = mapped_column(String(255), default=None)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc, onupdate=ted_utc)
 
 
 class AuthToken(Base):
@@ -97,3 +117,19 @@ class Analysis(Base):
     computed_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc)
     draws_count: Mapped[int] = mapped_column(Integer)
     data: Mapped[dict] = mapped_column(JSONB)
+
+
+class CardConfig(Base):
+    """Nastavení jedné karty pro jednu hru; chybějící řádek = výchozí hodnoty z registru karet."""
+
+    __tablename__ = "card_configs"
+    __table_args__ = (UniqueConstraint("game", "card_key", name="uq_card_config_game_key"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game: Mapped[str] = mapped_column(String(32))
+    card_key: Mapped[str] = mapped_column(String(64))
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    public: Mapped[bool] = mapped_column(Boolean, default=False)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    params: Mapped[dict] = mapped_column(JSONB, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc, onupdate=ted_utc)

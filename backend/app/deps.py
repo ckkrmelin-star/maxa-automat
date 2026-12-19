@@ -1,12 +1,14 @@
-"""Závislosti FastAPI: přihlášený uživatel, ověřený e-mail, správce, aktivní předplatné, omezení počtu pokusů."""
+"""Závislosti FastAPI: přihlášený uživatel, ověřený e-mail, správce, přístup ke hře, omezení počtu pokusů."""
 import time
 from collections import defaultdict, deque
+from datetime import datetime
 
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.config import nacti_nastaveni
 from app.db import db_relace_pozadavku, ted_utc
+from app.games import GAMES
 from app.models import User
 from app.security import SESSION_COOKIE, dekoduj_token_relace, otisk_hesla
 
@@ -54,13 +56,44 @@ def vyzaduj_spravce(user: User = Depends(vyzaduj_overeny_mail)) -> User:
     return user
 
 
+BALICEK = "vse"  # produkt „Všechny loterie“
+
+
+def ma_pristup(uzivatel: User | None, slug: str, ted: datetime | None = None) -> bool:
+    """Má uživatel v okamžiku `ted` aktivní předplatné hry `slug` nebo balíčku všech loterií?"""
+    if uzivatel is None:
+        return False
+    ted = ted or ted_utc()
+    return any(s.product in (slug, BALICEK) and s.je_aktivni(ted) for s in uzivatel.subscriptions)
+
+
+def pristupne_hry(uzivatel: User | None, ted: datetime | None = None) -> list[str]:
+    """Slugy her, ke kterým má uživatel přístup (balíček se rozbalí na všechny hry)."""
+    if uzivatel is None:
+        return []
+    ted = ted or ted_utc()
+    aktivni = {s.product for s in uzivatel.subscriptions if s.je_aktivni(ted)}
+    if BALICEK in aktivni:
+        return list(GAMES)
+    return [slug for slug in GAMES if slug in aktivni]
+
+
 def ma_pro(user: User | None) -> bool:
-    """Má uživatel právě platné předplatné?"""
-    return bool(user and user.subscription and user.subscription.je_aktivni(ted_utc()))
+    """Má uživatel přístup aspoň k jedné hře?"""
+    return bool(pristupne_hry(user))
+
+
+def vyzaduj_pristup_ke_hre(slug: str, user: User = Depends(vyzaduj_uzivatele)) -> User:
+    """Závislost pro cesty s parametrem `{slug}`: přístup ke hře, jinak 404 (neznámá hra) / 402."""
+    if slug not in GAMES:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Neznámá hra.")
+    if not ma_pristup(user, slug):
+        raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, "Tato část vyžaduje předplatné této loterie.")
+    return user
 
 
 def vyzaduj_pro(user: User = Depends(vyzaduj_uzivatele)) -> User:
-    """Uživatel s aktivním předplatným, jinak 402."""
+    """Zastaralé (nahrazuje ho vyzaduj_pristup_ke_hre): aktivní předplatné čehokoli, jinak 402."""
     if not ma_pro(user):
         raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, "Tato část vyžaduje předplatné.")
     return user

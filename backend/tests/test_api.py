@@ -5,7 +5,7 @@ from sqlalchemy import select
 from app.analysis import spocitej_a_uloz
 from app.db import ted_utc
 from app.games import najdi_hru
-from app.models import AuthToken, Subscription, User
+from app.models import AuthToken, Price, Subscription, User
 
 CREDS = {"email": "Tester@Example.com", "password": "correct horse battery"}
 
@@ -58,7 +58,8 @@ def test_hry_a_verejne_statistiky(klient, relace_db, tahy_maxa):
     stats = klient.get("/api/games/maxa/stats").json()
     assert stats["draws_count"] == 300
     assert set(stats["slices"]) == {"all", "odpoledne", "vecer"}
-    assert "numbers" not in stats["slices"]["all"]["pools"]["main"]  # data PRO zůstávají neveřejná
+    free = {k["klic"] for k in stats["slices"]["all"]["karty"]}
+    assert free == {"nejcastejsi_cisla", "markovuv_retezec", "dny_v_tydnu"}  # data PRO zůstávají neveřejná
     assert len(klient.get("/api/games/maxa/draws?limit=5").json()) == 5
     assert klient.get("/api/games/nope/stats").status_code == 404
 
@@ -73,13 +74,14 @@ def test_pro_vyzaduje_aktivni_predplatne(klient, relace_db, tahy_maxa):
                                valid_until=ted_utc() + timedelta(days=7)))
     relace_db.commit()
     pro = klient.get("/api/games/maxa/pro?slice=vecer").json()
-    assert pro["slice"] == "vecer" and len(pro["pools"]["main"]["numbers"]) == 49
-    assert pro["pools"]["main"]["backtest"]["rules"]
+    karty = {k["klic"]: k["data"] for k in pro["karty"]}
+    assert pro["slice"] == "vecer" and len(karty["srovnavaci_tabulka"]["rows"]) == 49
+    assert karty["zpetny_test"]["rules"] and "kalendar" not in karty  # kalendář jen u všech tahů
 
 
 def test_objednavka_vyzaduje_overeny_mail_a_souhlas(klient, relace_db):
     _registruj(klient)
-    assert klient.post("/api/billing/checkout", json={"plan": "weekly"}).status_code == 403
+    assert klient.post("/api/billing/checkout", json={"product": "maxa", "plan": "weekly"}).status_code == 403
     token_row = relace_db.scalars(select(AuthToken)).one()
     # Surový token se jen posílá mailem; odkaz simulujeme vydáním známého tokenu.
     from app.security import novy_jednorazovy_token
@@ -89,10 +91,12 @@ def test_objednavka_vyzaduje_overeny_mail_a_souhlas(klient, relace_db):
     relace_db.commit()
     assert klient.post("/api/auth/verify", json={"token": raw}).status_code == 200
     assert klient.post("/api/auth/verify", json={"token": raw}).status_code == 400  # jednorázový
-    resp = klient.post("/api/billing/checkout", json={"plan": "weekly"})
+    resp = klient.post("/api/billing/checkout", json={"product": "maxa", "plan": "weekly"})
     assert resp.status_code == 400  # chybí souhlas
+    relace_db.add(Price(product="maxa", plan="weekly", amount_czk=78, active=True))
+    relace_db.commit()
     resp = klient.post("/api/billing/checkout",
-                       json={"plan": "weekly", "accept_terms": True, "waive_withdrawal": True})
+                       json={"product": "maxa", "plan": "weekly", "accept_terms": True, "waive_withdrawal": True})
     assert resp.status_code == 503  # Stripe v testech není nakonfigurovaný
 
 

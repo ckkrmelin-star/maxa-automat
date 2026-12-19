@@ -83,8 +83,7 @@ Všechna nastavení jsou proměnné prostředí s prefixem `APP_` (`backend/app/
 |---|---|---|
 | `APP_DATABASE_URL` | ano | `postgresql+psycopg://user:heslo@host:5432/db` |
 | `APP_JWT_SECRET` | ano | náhodný řetězec, min. 32 znaků |
-| `APP_STRIPE_SECRET_KEY`, `APP_STRIPE_WEBHOOK_SECRET` | ano | klíče Stripe |
-| `APP_STRIPE_PRICE_WEEKLY` / `_MONTHLY` / `_QUARTERLY` | ano* | ID cen ve Stripe (týdenní = jednorázová) |
+| `APP_STRIPE_SECRET_KEY`, `APP_STRIPE_WEBHOOK_SECRET` | ano | klíče Stripe (ceny se zadávají v `/admin-ceny.html`) |
 | `APP_SMTP_HOST`, `APP_SMTP_PORT`, `APP_SMTP_USER`, `APP_SMTP_PASSWORD` | ano | odchozí pošta |
 | `APP_SMTP_FROM` | ne | odesílatel e-mailů |
 | `APP_ENV` | ne | `prod` (výchozí) nebo `dev` |
@@ -92,7 +91,7 @@ Všechna nastavení jsou proměnné prostředí s prefixem `APP_` (`backend/app/
 | `APP_COOKIE_SECURE` | ne | `true` v produkci |
 | `APP_LOG_LEVEL` | ne | `INFO` |
 
-\* ID cen nejsou tajná, ale drží se pohromadě se Stripe klíči.
+Proměnné `APP_STRIPE_PRICE_*` z dřívějších verzí se už nepoužívají (ceny jsou v databázi).
 
 ## Testy
 
@@ -142,7 +141,6 @@ Application → Argo CD nasadí (init container nejdřív spustí migrace).
    `APP_DATABASE_URL`
    (`postgresql+psycopg://lottery:<heslo>@postgres-direct.services.svc.cluster.local:5432/lottery`),
    `APP_JWT_SECRET`, `APP_STRIPE_SECRET_KEY`, `APP_STRIPE_WEBHOOK_SECRET`,
-   `APP_STRIPE_PRICE_WEEKLY`, `APP_STRIPE_PRICE_MONTHLY`, `APP_STRIPE_PRICE_QUARTERLY`,
    `APP_SMTP_HOST`, `APP_SMTP_PORT`, `APP_SMTP_USER`, `APP_SMTP_PASSWORD`; pak `make argocd`.
 2. **Databáze a role `lottery`** na sdíleném Postgresu (+ pravidlo v `pg_hba`).
 3. **DNS** pro host (`loterie.sc-l.eu` nebo finální doménu) → ingress uzel.
@@ -164,10 +162,12 @@ kubectl -n sites create job --from=cronjob/lottery-compute lottery-compute-now
 
 ## Stripe
 
-1. V Stripe Dashboardu vytvořit produkt (např. „Statistiky – přístup“) se třemi cenami:
-   - týdenní – **jednorázová** platba (`APP_STRIPE_PRICE_WEEKLY`),
-   - měsíční – opakovaná, měsíčně (`APP_STRIPE_PRICE_MONTHLY`),
-   - čtvrtletní – opakovaná, každé 3 měsíce (`APP_STRIPE_PRICE_QUARTERLY`).
+1. Ceny nastavit v aplikaci na `/admin-ceny.html` (správce): řádky = loterie + balíček „Všechny
+   loterie“ (`vse`), sloupce = tarify, celé Kč. Aplikace přes Stripe API sama založí Product (jednou
+   na produkt) a Price (týdenní = **jednorázová**, měsíční = opakovaná měsíčně, čtvrtletní = každé
+   3 měsíce, měna CZK). Změna částky vytvoří novou Price a starou deaktivuje. Bez nastavené ceny se
+   tarif neprodává. Ceny uložené bez Stripe klíče se ve Stripe doplní při dalším uložení nebo při
+   první objednávce.
 2. Webhook endpoint `https://<host>/api/billing/webhook` s událostmi:
    - `checkout.session.completed`
    - `checkout.session.async_payment_succeeded`

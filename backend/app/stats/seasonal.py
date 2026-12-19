@@ -48,7 +48,9 @@ def rovnomernost_po_letech(groups: dict[str, list[Sequence[int]]], size: int, dr
     return rows
 
 
-def kalendarni_statistiky(seqs: Sequence[Sequence[int]], dates: Sequence[datetime], size: int, drawn: int) -> dict:
+def kalendarni_statistiky(seqs: Sequence[Sequence[int]], dates: Sequence[datetime], size: int, drawn: int,
+                          top: int = 4) -> dict:
+    """Den v týdnu, měsíc, rok a svátky; `top` = kolik nejčastějších čísel v každé kategorii."""
     by: dict[str, dict[str, list[Sequence[int]]]] = {"weekday": {}, "month": {}, "year": {}, "holiday": {}}
     for d, dt in zip(seqs, dates, strict=True):
         by["weekday"].setdefault(WEEKDAYS[dt.weekday()], []).append(d)
@@ -58,7 +60,7 @@ def kalendarni_statistiky(seqs: Sequence[Sequence[int]], dates: Sequence[datetim
     order = {"weekday": WEEKDAYS, "month": MONTHS}
     for key, names in order.items():
         by[key] = {k: by[key][k] for k in names if k in by[key]}
-    out = {key: testuj_kategorie(groups, size, drawn) for key, groups in by.items()}
+    out = {key: testuj_kategorie(groups, size, drawn, top) for key, groups in by.items()}
     out["years"] = rovnomernost_po_letech(by["year"], size, drawn)
     tested = [v for k, v in out.items() if k != "years" and v]
     for row, q in zip(tested, bh_korekce([v["p"] for v in tested]), strict=True):

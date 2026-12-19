@@ -3,11 +3,11 @@ import json
 import logging
 
 import stripe
-from fastapi import APIRouter, Depends, HTTPException, Request, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app import billing
+from app import billing, ceny
 from app.config import nacti_nastaveni
 from app.db import db_relace_pozadavku
 from app.deps import vyzaduj_overeny_mail, vyzaduj_uzivatele
@@ -20,7 +20,8 @@ router = APIRouter(prefix="/api/billing", tags=["billing"])
 class VstupObjednavky(BaseModel):
     """Tělo požadavku na objednávku (názvy polí jsou kontrakt s frontendem)."""
 
-    plan: str
+    product: str = Field(max_length=32)  # slug hry nebo "vse"
+    plan: str = Field(max_length=16)
     accept_terms: bool = False
     waive_withdrawal: bool = False
 
@@ -32,7 +33,16 @@ def objednavka(body: VstupObjednavky, user: User = Depends(vyzaduj_overeny_mail)
     if not (body.accept_terms and body.waive_withdrawal):
         raise HTTPException(status.HTTP_400_BAD_REQUEST,
                             "Pro objednávku je potřeba souhlas s podmínkami a s okamžitým zpřístupněním obsahu.")
-    return {"url": billing.vytvor_objednavku(db, nacti_nastaveni(), user, body.plan)}
+    return {"url": billing.vytvor_objednavku(db, nacti_nastaveni(), user, body.product, body.plan)}
+
+
+@router.get("/prices")
+def cenik(product: str = Query(max_length=32), db: Session = Depends(db_relace_pozadavku)) -> dict:
+    """Aktivní ceny hry a balíčku všech loterií; neznámý produkt 404."""
+    if product not in ceny.produkty():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Neznámý produkt.")
+    return {"product": product, "product_name": ceny.nazev_produktu(product),
+            "prices": ceny.verejne_ceny(db, product)}
 
 
 @router.post("/portal")

@@ -14,6 +14,10 @@ def _uzivatel(relace_db):
     return user
 
 
+def _sub(user, product="vse"):
+    return next(s for s in user.subscriptions if s.product == product)
+
+
 def _udalost(kind, obj):
     return {"type": kind, "data": {"object": obj}}
 
@@ -23,7 +27,7 @@ def test_tydenni_pristup_je_jednorazovy_a_scita_se(relace_db):
     obj = {"id": "cs_1", "mode": "payment", "payment_status": "paid", "customer": "cus_1",
            "metadata": {"user_id": str(user.id), "plan": "weekly", "withdrawal_waiver_at": "2026-12-19T11:59:00"}}
     zpracuj_udalost(relace_db, nacti_nastaveni(), _udalost("checkout.session.completed", obj), now=NOW)
-    sub = user.subscription
+    sub = _sub(user)
     assert sub.status == "active" and sub.plan == "weekly"
     assert sub.valid_until == NOW + timedelta(days=7)
     assert sub.withdrawal_waiver_at == datetime(2026, 12, 19, 11, 59)
@@ -36,7 +40,7 @@ def test_nezaplacena_objednavka_nic_neudeli(relace_db):
     user = _uzivatel(relace_db)
     obj = {"mode": "payment", "payment_status": "unpaid", "metadata": {"user_id": str(user.id), "plan": "weekly"}}
     zpracuj_udalost(relace_db, nacti_nastaveni(), _udalost("checkout.session.completed", obj), now=NOW)
-    assert not user.subscription.je_aktivni(NOW)
+    assert not _sub(user).je_aktivni(NOW)
 
 
 def test_zivotni_cyklus_predplatneho(relace_db):
@@ -48,7 +52,7 @@ def test_zivotni_cyklus_predplatneho(relace_db):
     zpracuj_udalost(relace_db, nacti_nastaveni(), _udalost("customer.subscription.updated", {
         "id": "sub_1", "status": "active", "customer": "cus_2", "metadata": meta,
         "items": {"data": [{"current_period_end": end}]}}), now=NOW)
-    sub = user.subscription
+    sub = _sub(user)
     assert sub.stripe_subscription_id == "sub_1" and sub.je_aktivni(NOW)
     assert sub.valid_until > datetime(2027, 1, 19)
     zpracuj_udalost(relace_db, nacti_nastaveni(), _udalost("customer.subscription.deleted", {

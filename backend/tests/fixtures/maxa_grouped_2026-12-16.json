@@ -1,0 +1,171 @@
+{
+ "content": [
+  {
+   "date": "2026-12-19",
+   "draws": [
+    {
+     "date": "2026-12-19T13:00:00.000Z",
+     "deadlineForBets": "2026-12-19T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       23,
+       29,
+       35,
+       38,
+       41,
+       45
+      ]
+     },
+     "id": 14131,
+     "lotteryType": "DAILY",
+     "ticketsCount": 38915,
+     "ticketsWinCount": 4237,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/y1N_2js_Gmg"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "draws": [
+    {
+     "date": "2026-12-18T17:00:00.000Z",
+     "deadlineForBets": "2026-12-18T17:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       9,
+       16,
+       25,
+       41,
+       42,
+       49
+      ]
+     },
+     "id": 14130,
+     "lotteryType": "DAILY",
+     "ticketsCount": 43041,
+     "ticketsWinCount": 5450,
+     "type": "EVENING",
+     "videoUrl": "https://www.youtube.com/embed/8iGCcFKW-sw"
+    },
+    {
+     "date": "2026-12-18T13:00:00.000Z",
+     "deadlineForBets": "2026-12-18T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       2,
+       5,
+       7,
+       12,
+       25,
+       37
+      ]
+     },
+     "id": 14129,
+     "lotteryType": "DAILY",
+     "ticketsCount": 38332,
+     "ticketsWinCount": 5935,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/XU9E8c_LCVM"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "draws": [
+    {
+     "date": "2026-12-17T17:00:00.000Z",
+     "deadlineForBets": "2026-12-17T17:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       14,
+       20,
+       29,
+       32,
+       37,
+       38
+      ]
+     },
+     "id": 14127,
+     "lotteryType": "DAILY",
+     "ticketsCount": 40581,
+     "ticketsWinCount": 4553,
+     "type": "EVENING",
+     "videoUrl": "https://www.youtube.com/embed/bdsKIr8Go68"
+    },
+    {
+     "date": "2026-12-17T13:00:00.000Z",
+     "deadlineForBets": "2026-12-17T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       13,
+       15,
+       25,
+       38,
+       44,
+       48
+      ]
+     },
+     "id": 14126,
+     "lotteryType": "DAILY",
+     "ticketsCount": 36861,
+     "ticketsWinCount": 4135,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/_51rlefmQzQ"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-16",
+   "draws": [
+    {
+     "date": "2026-12-16T17:00:00.000Z",
+     "deadlineForBets": "2026-12-16T17:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       10,
+       15,
+       21,
+       30,
+       33,
+       36
+      ]
+     },
+     "id": 14125,
+     "lotteryType": "DAILY",
+     "ticketsCount": 39566,
+     "ticketsWinCount": 5177,
+     "type": "EVENING",
+     "videoUrl": "https://www.youtube.com/embed/Ls9wOhBX1BY"
+    },
+    {
+     "date": "2026-12-16T13:00:00.000Z",
+     "deadlineForBets": "2026-12-16T13:00:00.000Z",
+     "drawn": {
+      "numbers": [
+       7,
+       18,
+       22,
+       32,
+       41,
+       45
+      ]
+     },
+     "id": 14124,
+     "lotteryType": "DAILY",
+     "ticketsCount": 36667,
+     "ticketsWinCount": 4581,
+     "type": "AFTERNOON",
+     "videoUrl": "https://www.youtube.com/embed/grAo_5ZycVo"
+    }
+   ]
+  }
+ ],
+ "pagination": {
+  "next": false,
+  "page": 0,
+  "size": 200,
+  "totalElements": 5,
+  "totalPages": 1
+ }
+}
