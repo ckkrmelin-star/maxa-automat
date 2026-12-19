@@ -41,6 +41,22 @@ function vykresliStitek() {
   zobraz($("btnLogin"), !me);
   zobraz($("btnAccount"), Boolean(me));
   vykresliOdkazSpravy();
+  vykresliOdkazGeneratoru();
+}
+
+// Odkaz „Rozpis čísel“ pro uživatele s přístupem aspoň k jedné loterii.
+function vykresliOdkazGeneratoru() {
+  let link = document.getElementById("btnGenerator");
+  const viditelny = Boolean(me && me.pristup && me.pristup.length);
+  if (!link && viditelny) {
+    link = document.createElement("a");
+    link.id = "btnGenerator";
+    link.className = "btn-outline";
+    link.href = "/generator.html";
+    link.textContent = "Rozpis čísel";
+    $("btnAccount").insertAdjacentElement("afterend", link);
+  }
+  if (link) zobraz(link, viditelny);
 }
 
 // Odkaz „Správa dat“ pro správce, vložený vedle tlačítka účtu.

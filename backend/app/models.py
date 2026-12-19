@@ -1,4 +1,4 @@
-"""ORM modely: uživatelé, předplatné, ceny, jednorázové tokeny, tahy a uložené analýzy.
+"""ORM modely: uživatelé, předplatné, ceny, tokeny, relace, události Stripe, tahy a uložené analýzy.
 
 Názvy tříd, atributů, tabulek a sloupců jsou součástí schématu databáze, proto zůstávají anglicky.
 """
@@ -20,6 +20,8 @@ class User(Base):
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
     stripe_customer_id: Mapped[str | None] = mapped_column(String(255), index=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc)
+    # Zvýšení zneplatní všechny vydané relace („odhlásit všude“); je součástí tokenu relace.
+    session_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     subscriptions: Mapped[list[Subscription]] = relationship(
         back_populates="user", cascade="all, delete-orphan", order_by="Subscription.product"
@@ -83,6 +85,25 @@ class AuthToken(Base):
     used_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
 
 
+class RevokedSession(Base):
+    """Odhlášená relace (jti z tokenu) do vypršení tokenu; starší řádky se průběžně mažou."""
+
+    __tablename__ = "revoked_sessions"
+
+    jti: Mapped[str] = mapped_column(String(64), primary_key=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
+class StripeEvent(Base):
+    """Zpracovaná událost webhooku Stripe (evt_…) nebo uplatněná objednávka (cs_…): zpracuje se jen jednou."""
+
+    __tablename__ = "stripe_events"
+
+    id: Mapped[str] = mapped_column(String(255), primary_key=True)
+    type: Mapped[str] = mapped_column(String(64))
+    processed_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc)
+
+
 class Draw(Base):
     """Jeden tah. `numbers` mapuje název osudí -> čísla v pořadí tažení.
 
@@ -132,4 +153,39 @@ class CardConfig(Base):
     public: Mapped[bool] = mapped_column(Boolean, default=False)
     position: Mapped[int] = mapped_column(Integer, default=0)
     params: Mapped[dict] = mapped_column(JSONB, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc, onupdate=ted_utc)
+
+
+class SavedSet(Base):
+    """Uložená sada generátoru: vybraná čísla, metoda s parametry a rozpis; vyhodnocuje se proti dalším tahům.
+
+    `after_draw_at` = čas posledního tahu při uložení; vyhodnocují se tahy po něm (první z nich je cílový tah).
+    """
+
+    __tablename__ = "saved_sets"
+    __table_args__ = (Index("ix_saved_sets_user_created", "user_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(100))
+    game: Mapped[str] = mapped_column(String(32))
+    method: Mapped[str] = mapped_column(String(64))
+    params: Mapped[dict] = mapped_column(JSONB, default=dict)
+    numbers: Mapped[dict] = mapped_column(JSONB)
+    layout: Mapped[dict | None] = mapped_column(JSONB, default=None)
+    after_draw_at: Mapped[datetime | None] = mapped_column(DateTime, default=None)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc)
+
+
+class BetPrice(Base):
+    """Cena jedné sázky typu `bet_type` hry `game` v haléřích; `size` 0 = pro všechny velikosti skupiny/sloupce."""
+
+    __tablename__ = "bet_prices"
+    __table_args__ = (UniqueConstraint("game", "bet_type", "size", name="uq_bet_price_game_type_size"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    game: Mapped[str] = mapped_column(String(32))
+    bet_type: Mapped[str] = mapped_column(String(32))
+    size: Mapped[int] = mapped_column(Integer, default=0)
+    amount_hal: Mapped[int] = mapped_column(Integer)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=ted_utc, onupdate=ted_utc)

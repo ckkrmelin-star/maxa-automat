@@ -5,10 +5,12 @@ se zaznamená do logu `app.audit` spolu s e-mailem správce.
 """
 import logging
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import UploadFile
 
 from app.analysis import spocitej_a_uloz
 from app.config import nacti_nastaveni
@@ -57,28 +59,55 @@ def _tah_pro_spravce(d: Draw) -> dict:
             "numbers": d.numbers, "source_id": d.source_id, "manual": bool((d.meta or {}).get("manual"))}
 
 
+ANO = frozenset({"1", "true", "on", "yes"})
+
+
+async def _nacti_soubor(request: Request, limit: int) -> tuple[bytes, str, bool]:
+    """Přečte formulář multipart (jeden soubor `file`, pole `dry_run`) až po ověření správce.
+
+    Formulář se parsuje ručně v těle endpointu, ne parametry File/Form: FastAPI by tělo přečetlo
+    dřív než závislosti, takže by kdokoli bez přihlášení mohl posílat data parseru.
+    """
+    # Celé tělo nejdřív do paměti (počítadlo v app.ochrana vrátí 413 nad limit), teprve pak parser:
+    # při přerušení uprostřed parsování by zůstaly neuzavřené dočasné soubory.
+    await request.body()
+    async with request.form(max_files=1, max_fields=2, max_part_size=1024) as form:
+        file = form.get("file")
+        if not isinstance(file, UploadFile):
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Chybí soubor (pole file).")
+        raw = await file.read(limit + 1)
+        dry = str(form.get("dry_run") or "").lower() in ANO
+        return raw, file.filename or "", dry
+
+
 @router.post("/games/{slug}/import")
-def import_tahu(slug: str, file: UploadFile = File(...), dry_run: bool = Form(False),
-                dry_run_query: bool = Query(False, alias="dry_run"),
-                admin: User = Depends(vyzaduj_spravce), db: Session = Depends(db_relace_pozadavku)) -> dict:
+async def import_tahu(slug: str, request: Request, dry_run_query: bool = Query(False, alias="dry_run"),
+                      admin: User = Depends(vyzaduj_spravce), db: Session = Depends(db_relace_pozadavku)) -> dict:
     """Nahraje soubor CSV/JSON; zkušební běh jen kontroluje, jinak uloží a přepočítá."""
     game = _hra_nebo_404(slug)
     limit = nacti_nastaveni().upload_max_bytes
-    raw = file.file.read(limit + 1)
+    raw, filename, dry_run = await _nacti_soubor(request, limit)
     if len(raw) > limit:
-        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE,
-                            f"Soubor je větší než {limit // (1024 * 1024)} MB.")
+        velikost = f"{limit // (1024 * 1024)} MB" if limit >= 1024 * 1024 else f"{limit} B"
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, f"Soubor je větší než {velikost}.")
     if not raw.strip():
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Soubor je prázdný.")
-    dry = dry_run or dry_run_query
-    result = rozeber_soubor(game, raw, file.filename or "")
+    return await run_in_threadpool(_importuj, db, game, admin, raw, filename, dry_run or dry_run_query)
+
+
+def _importuj(db: Session, game: Hra, admin: User, raw: bytes, filename: str, dry: bool) -> dict:
+    """Rozbor a uložení nahraného souboru (synchronní část importu)."""
+    try:
+        result = rozeber_soubor(game, raw, filename)
+    except RecursionError:  # hluboce vnořený JSON
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Soubor je příliš hluboce vnořený.") from None
     report = importuj_rozebrane(db, game, result, dry_run=dry).jako_slovnik()
     report["dry_run"] = dry
     if dry:
         report["draws_count"] = _pocet_tahu(db, game)
         return report
     audit.info("admin=%s import game=%s file=%r parsed=%d inserted=%d duplicates=%d errors=%d",
-               admin.email, game.slug, file.filename, report["parsed"], report["inserted"],
+               admin.email, game.slug, filename, report["parsed"], report["inserted"],
                report["duplicates"], report["error_count"])
     if report["inserted"]:
         report |= _prepocitej(db, game)

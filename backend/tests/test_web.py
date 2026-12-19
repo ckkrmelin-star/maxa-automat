@@ -1,5 +1,5 @@
 """Statický frontend servírovaný procesem API a hlavičky, které dřív přidával nginx."""
-from app.web import CSP
+from app.ochrana import CSP
 
 
 def test_index_se_serviruje_s_bezpecnostnimi_hlavickami(klient):
@@ -11,7 +11,8 @@ def test_index_se_serviruje_s_bezpecnostnimi_hlavickami(klient):
     assert resp.headers["x-content-type-options"] == "nosniff"
     assert resp.headers["x-frame-options"] == "DENY"
     assert resp.headers["permissions-policy"] == "camera=(), microphone=(), geolocation=()"
-    assert resp.headers["strict-transport-security"] == "max-age=31536000"
+    assert resp.headers["strict-transport-security"] == "max-age=31536000; includeSubDomains"
+    assert resp.headers["cross-origin-opener-policy"] == "same-origin"
     assert resp.headers["cache-control"] == "no-cache"
 
 

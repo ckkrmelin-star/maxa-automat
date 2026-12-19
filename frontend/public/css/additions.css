@@ -116,3 +116,4 @@ dialog.modal::backdrop { background: rgba(2, 6, 23, 0.85); }
 .admin-params summary { cursor: pointer; color: var(--accent); }
 .admin-param { display: grid; grid-template-columns: 1fr 7rem; align-items: center; gap: 0.5rem; margin-top: 0.35rem; }
 .admin-param .modal-input { margin-bottom: 0; }
+.gen-link-bar { grid-column: 1 / -1; font-size: 0.86rem; font-weight: 600; text-align: right; }

@@ -15,6 +15,7 @@ from app.db import ted_utc
 from app.deps import ma_pristup, pristupne_hry, vyzaduj_pristup_ke_hre
 from app.games import GAMES
 from app.models import Price, Subscription, User
+from tests.falesny_stripe import FalesnyStripe
 
 NOW = datetime(2026, 12, 19, 12, 0)
 CREDS = {"email": "admin@example.com", "password": "correct horse battery"}
@@ -53,44 +54,6 @@ def _prihlas(klient, db, creds=CREDS):
     user.email_verified_at = ted_utc()
     db.commit()
     return user
-
-
-class _Sluzba:
-    """Falešná služba StripeClient (např. klient.v1.prices) zaznamenávající volání."""
-
-    def __init__(self, fake, nazev, prefix):
-        self.fake, self.nazev, self.prefix = fake, nazev, prefix
-
-    def create(self, params=None, options=None):
-        return self.fake.zaznam(f"{self.nazev}.create", self.prefix, params)
-
-    def update(self, oid, /, params=None, options=None):
-        self.fake.volani.append((f"{self.nazev}.modify", oid, params))
-        return SimpleNamespace(id=oid)
-
-
-class FalesnyStripe:
-    """Zaznamená volání Stripe API (přes StripeClient) místo skutečných požadavků."""
-
-    def __init__(self, monkeypatch):
-        self.volani = []
-        self.n = 0
-        self.klice = []
-        monkeypatch.setenv("APP_STRIPE_SECRET_KEY", "sk_test_x")
-        nacti_nastaveni.cache_clear()
-        self.v1 = SimpleNamespace(
-            products=_Sluzba(self, "product", "prod"), prices=_Sluzba(self, "price", "price"),
-            customers=_Sluzba(self, "customer", "cus"),
-            checkout=SimpleNamespace(sessions=_Sluzba(self, "checkout", "cs")))
-        monkeypatch.setattr(stripe_api, "stripe_klient", lambda key: self.klice.append(key) or self)
-
-    def zaznam(self, name, prefix, params):
-        self.n += 1
-        self.volani.append((name, params))
-        return SimpleNamespace(id=f"{prefix}_{self.n}", url=f"https://stripe.test/{prefix}_{self.n}")
-
-    def jen(self, name):
-        return [v for v in self.volani if v[0] == name]
 
 
 def test_klient_stripe_ma_pevnou_verzi_api():
@@ -162,40 +125,26 @@ def test_zavislost_pristupu_ke_hre(klient, relace_db):
     assert c.get("/hra/neznama").status_code == 404
 
 
-def test_tydenni_pristup_se_scita_per_produkt(relace_db):
-    user = _uzivatel(relace_db)
-
-    def kup(product):
-        obj = {"mode": "payment", "payment_status": "paid", "customer": "cus_1",
-               "metadata": {"user_id": str(user.id), "product": product, "plan": "weekly"}}
-        zpracuj_udalost(relace_db, nacti_nastaveni(), _udalost("checkout.session.completed", obj), now=NOW)
-
-    kup("maxa")
-    kup("maxa")
-    kup("sportka")
-    platnost = {s.product: s.valid_until for s in user.subscriptions}
-    assert platnost == {"maxa": NOW + timedelta(days=14), "sportka": NOW + timedelta(days=7)}
-
-
 def test_webhook_predplatneho_per_produkt(relace_db):
     user = _uzivatel(relace_db)
     _predplatne(relace_db, user, "maxa")  # týdenní přístup ke Maxe zůstane nedotčený
-    meta = {"user_id": str(user.id), "product": "eurojackpot", "plan": "monthly"}
+    relace_db.add(Price(product="eurojackpot", plan="monthly", amount_czk=99, stripe_price_id="price_ej",
+                        stripe_product_id="prod_ej"))
+    relace_db.commit()
+    meta = {"user_id": str(user.id), "product": "vse", "plan": "quarterly"}  # metadata se ignorují
     end = int(datetime(2027, 1, 19).timestamp())
     zpracuj_udalost(relace_db, nacti_nastaveni(), _udalost("customer.subscription.created", {
         "id": "sub_9", "status": "active", "customer": "cus_9", "metadata": meta,
-        "items": {"data": [{"current_period_end": end}]}}), now=NOW)
+        "items": {"data": [{"current_period_end": end, "price": {"id": "price_ej", "product": "prod_ej",
+                                                                  "recurring": {"interval": "month"}}}]}}), now=NOW)
+    relace_db.refresh(user)
     subs = {s.product: s for s in user.subscriptions}
+    assert set(subs) == {"maxa", "eurojackpot"} and subs["eurojackpot"].plan == "monthly"
     assert subs["eurojackpot"].stripe_subscription_id == "sub_9" and subs["eurojackpot"].je_aktivni(NOW)
     assert subs["maxa"].stripe_subscription_id is None
     zpracuj_udalost(relace_db, nacti_nastaveni(), _udalost("customer.subscription.deleted", {
         "id": "sub_9", "status": "canceled", "customer": "cus_9", "metadata": meta}), now=NOW)
     assert subs["eurojackpot"].status == "canceled" and subs["maxa"].je_aktivni(NOW)
-    # Starší událost bez produktu patří balíčku všech loterií.
-    zpracuj_udalost(relace_db, nacti_nastaveni(), _udalost("checkout.session.completed", {
-        "mode": "payment", "payment_status": "paid", "metadata": {"user_id": str(user.id), "plan": "weekly"}}),
-        now=NOW)
-    assert "vse" in {s.product for s in user.subscriptions}
 
 
 def test_overeni_objednavky(klient, relace_db, monkeypatch):
@@ -298,14 +247,40 @@ def test_admin_ceny_synchronizace_stripe(klient, relace_db, spravce, monkeypatch
     assert relace_db.scalars(select(Price).where(Price.plan == "weekly")).one().amount_czk == 59
 
 
-def test_smazani_uctu_zrusi_vsechna_predplatna(klient, relace_db, monkeypatch):
+def test_smazani_uctu_zrusi_vsechna_predplatna_ve_stripe(klient, relace_db, monkeypatch):
     user = _prihlas(klient, relace_db, {"email": "u@example.com", "password": CREDS["password"]})
-    for product, sid in (("maxa", "sub_a"), ("vse", "sub_b"), ("keno", None)):
-        relace_db.add(Subscription(user_id=user.id, product=product, plan="monthly", status="active",
-                                   stripe_subscription_id=sid, valid_until=ted_utc() + timedelta(days=9)))
+    user.stripe_customer_id = "cus_u"
+    uid = user.id
+    relace_db.add(Subscription(user_id=uid, product="maxa", plan="monthly", status="active",
+                               stripe_subscription_id="sub_a", valid_until=ted_utc() + timedelta(days=9)))
     relace_db.commit()
-    zrusene = []
-    monkeypatch.setattr("app.billing.zrus_predplatne", lambda s, sid: zrusene.append(sid))
+    fake = FalesnyStripe(monkeypatch)
+    # Ve Stripe jsou i předplatná, o kterých databáze neví (souběžné objednávky).
+    fake.seznamy["subscription"] = [SimpleNamespace(id="sub_a", status="active"),
+                                    SimpleNamespace(id="sub_x", status="past_due"),
+                                    SimpleNamespace(id="sub_old", status="canceled")]
+    fake.seznamy["checkout"] = [SimpleNamespace(id="cs_open")]
+    fake.chyby["subscription.cancel"] = stripe.APIConnectionError("down")
     resp = klient.request("DELETE", "/api/auth/me", json={"password": CREDS["password"]})
-    assert resp.status_code == 204 and sorted(zrusene) == ["sub_a", "sub_b"]
-    assert relace_db.scalars(select(Subscription)).first() is None
+    assert resp.status_code == 502 and "beze změny" in resp.json()["detail"]
+    relace_db.expire_all()
+    assert relace_db.get(User, uid) is not None  # při chybě Stripe se účet nesmaže
+    assert klient.get("/api/auth/me").status_code == 200
+
+    del fake.chyby["subscription.cancel"]
+    fake.volani.clear()
+    resp = klient.request("DELETE", "/api/auth/me", json={"password": CREDS["password"]})
+    assert resp.status_code == 204
+    assert fake.jen("subscription.list")[0][1] == {"customer": "cus_u", "status": "all", "limit": 100}
+    assert sorted(v[1] for v in fake.jen("subscription.cancel")) == ["sub_a", "sub_x"]
+    assert fake.jen("checkout.expire") == [("checkout.expire", "cs_open")]
+    assert fake.jen("customer.delete") == [("customer.delete", "cus_u")]
+    relace_db.expire_all()
+    assert relace_db.get(User, uid) is None and relace_db.scalars(select(Subscription)).first() is None
+
+
+def test_smazani_uctu_bez_zakaznika_stripe_nevola(klient, relace_db, monkeypatch):
+    _prihlas(klient, relace_db, {"email": "u@example.com", "password": CREDS["password"]})
+    fake = FalesnyStripe(monkeypatch)
+    assert klient.request("DELETE", "/api/auth/me", json={"password": CREDS["password"]}).status_code == 204
+    assert fake.volani == []

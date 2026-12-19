@@ -3,9 +3,10 @@ import json
 import logging
 
 import stripe
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from app import billing, ceny, stripe_api
 from app.config import nacti_nastaveni
@@ -52,8 +53,12 @@ def portal_zakaznika(user: User = Depends(vyzaduj_uzivatele)) -> dict:
 
 
 @router.post("/webhook", include_in_schema=False)
-async def webhook_stripe(request: Request, db: Session = Depends(db_relace_pozadavku)) -> dict:
-    """Přijme událost ze Stripe po ověření podpisu."""
+async def webhook_stripe(request: Request, ulohy: BackgroundTasks,
+                         db: Session = Depends(db_relace_pozadavku)) -> dict:
+    """Přijme událost ze Stripe po ověření podpisu; maily se posílají až po odpovědi.
+
+    Duplicitní doručení stejné události vrátí 200 a nic nezmění (viz app.billing).
+    """
     settings = nacti_nastaveni()
     if not settings.stripe_webhook_secret:
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Webhook není nakonfigurovaný.")
@@ -64,5 +69,7 @@ async def webhook_stripe(request: Request, db: Session = Depends(db_relace_pozad
     except (ValueError, stripe.SignatureVerificationError) as exc:
         log.warning("Odmítnutý webhook Stripe: %s", exc)
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Neplatný podpis.") from exc
-    billing.zpracuj_udalost(db, settings, json.loads(text))
+    event = json.loads(text)
+    for akce in await run_in_threadpool(billing.zpracuj_udalost, db, settings, event):
+        ulohy.add_task(akce)
     return {"received": True}

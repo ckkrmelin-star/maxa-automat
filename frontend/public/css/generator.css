@@ -1,0 +1,56 @@
+/* Rozpis čísel podle zvolené metody (generator.html) a Moje sady (sady.html); tisková verze. */
+.gen-body { justify-content: flex-start; gap: 0.5rem; }
+.gen-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.25rem 0.9rem; }
+.gen-field { display: block; font-size: 0.8rem; color: var(--text-dim); }
+.gen-field .modal-input { margin-top: 0.25rem; margin-bottom: 0.4rem; }
+.gen-field-check { display: flex; align-items: center; gap: 0.4rem; padding-top: 1.4rem; }
+.gen-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
+.gen-actions .form-msg { margin-top: 0; }
+.gen-inline { width: auto; min-width: 200px; margin-bottom: 0; }
+.gen-details { margin: 0.25rem 0; font-size: 0.84rem; }
+.gen-details summary { cursor: pointer; color: var(--accent); margin-bottom: 0.4rem; }
+select.modal-input { cursor: pointer; }
+input[type="number"].modal-input { color-scheme: dark; }
+
+.gen-pool { margin: 0.35rem 0 0.6rem; }
+.gen-pool-head { font-weight: 700; font-size: 0.86rem; margin-bottom: 0.35rem; color: var(--accent); }
+.gen-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.gen-note { border-left: 4px solid var(--amber); background: rgba(245, 158, 11, 0.1); padding: 0.55rem 0.8rem;
+  border-radius: 8px; font-size: 0.82rem; color: var(--text-dim); margin: 0.4rem 0; }
+.gen-note strong { color: var(--amber); }
+.gen-sig { color: var(--amber); font-weight: 700; }
+.gen-hit { color: var(--green); font-weight: 700; }
+.gen-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.6rem; }
+.gen-group { background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.7rem; }
+.gen-group-head { display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--text-dim); margin-bottom: 0.3rem; }
+.gen-group-stat { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.3rem; }
+.gen-sum { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; font-size: 0.86rem; margin: 0.3rem 0 0.6rem; }
+.gen-sum strong { color: var(--text); }
+.gen-set { border-bottom: 1px dashed rgba(51, 65, 85, 0.55); padding: 0.6rem 0; }
+.gen-set:last-child { border-bottom: none; }
+.gen-set-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.gen-set-name { font-weight: 700; }
+.gen-small-btn { padding: 0.3rem 0.65rem; font-size: 0.78rem; }
+.gen-wrap { white-space: normal; }
+
+.print-only { display: none; }
+
+@media print {
+  body { background: #fff; color: #000; padding: 0; }
+  .no-print, .disclaimer-bar, .notice-bar, .regime-bar, .site-footer, button { display: none !important; }
+  .print-only { display: block; }
+  .print-head { margin-bottom: 0.8rem; font-size: 0.85rem; }
+  .print-head h1 { font-size: 1.2rem; margin-bottom: 0.3rem; }
+  .cards-grid { display: block; }
+  .card { background: #fff; border: 1px solid #999; break-inside: avoid; margin-bottom: 0.6rem; color: #000; }
+  .card-kicker { background: none; color: #000; padding: 0; }
+  .stat-label, .stat-sub, .card-note, .gen-group-stat, .gen-group-head, .gen-note { color: #333; }
+  .gen-note { background: none; border-left-color: #000; }
+  .gen-group { background: none; border-color: #999; break-inside: avoid; }
+  .ball { background: #fff; color: #000; border: 1px solid #000; box-shadow: none; }
+  .table-wrap { max-height: none; overflow: visible; background: #fff; border-color: #999; }
+  table { white-space: normal; }
+  th { position: static; background: #eee; color: #000; }
+  th, td { border-bottom-color: #bbb; }
+  a { color: #000; text-decoration: none; }
+}

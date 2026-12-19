@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ceny sázek – Loterie v číslech</title>
+  <meta name="robots" content="noindex" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/mobile.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/additions.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <script type="module" src="/js/admin-sazky.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          <span>Ceny sázek pro rozpis</span>
+          <span class="badge" id="pricesBadge">Načítám…</span>
+        </h1>
+        <div class="status-line" id="adminStatus">Ověřuji přihlášení…</div>
+      </div>
+      <div class="header-actions auth-bar">
+        <span class="user-pill pill-anon" id="adminUser">Nepřihlášen</span>
+        <a href="/admin.html" class="btn-outline">Správa dat</a>
+        <a href="/admin-ceny.html" class="btn-outline">Ceník</a>
+        <a href="/" class="btn-outline">← Zpět na přehled</a>
+      </div>
+    </header>
+
+    <div class="notice-bar hidden" id="denied" role="alert"></div>
+
+    <div id="adminApp" class="hidden">
+      <main class="cards-grid">
+        <section class="card span-full" aria-labelledby="pricesTitle">
+          <div class="card-top admin-top">
+            <div>
+              <span class="card-kicker">Generátor</span>
+              <div class="card-title" id="pricesTitle">Cena jedné sázky (Kč)</div>
+            </div>
+            <div class="admin-actions">
+              <button type="button" id="btnSave">Uložit ceny</button>
+            </div>
+          </div>
+          <div class="card-body admin-body">
+            <p class="admin-help">
+              Cena jedné sázky (skupiny nebo sloupce) podle loterie a typu sázky. Řádek „všechny velikosti“ platí,
+              když pro konkrétní velikost skupiny/sloupce cena chybí. Prázdné pole = bez ceny; chybí-li cena
+              některé sázky rozpisu, celková cena se uživatelům neukazuje. Uložení nahradí všechny ceny.
+            </p>
+            <div class="table-wrap">
+              <table>
+                <thead id="pricesHead"></thead>
+                <tbody id="pricesBody"></tbody>
+              </table>
+            </div>
+            <div class="form-msg" id="pricesMsg" role="status"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <footer class="site-footer">
+      <a href="/">Přehled</a> · <a href="/admin.html">Správa dat</a> · <a href="/metodika.html">Metodika</a>
+    </footer>
+  </div>
+</body>
+</html>

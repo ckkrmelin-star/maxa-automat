@@ -1,32 +1,33 @@
 """Závislosti FastAPI: přihlášený uživatel, ověřený e-mail, správce, přístup ke hře, omezení počtu pokusů."""
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from datetime import datetime
 
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from app.config import nacti_nastaveni
 from app.db import db_relace_pozadavku, ted_utc
 from app.games import GAMES
 from app.models import User
-from app.security import SESSION_COOKIE, dekoduj_token_relace, otisk_hesla
+from app.relace import nastav_relaci, over_relaci, potrebuje_obnovu, token_z_pozadavku
 
 
-def aktualni_uzivatel_nepovinne(request: Request, db: Session = Depends(db_relace_pozadavku)) -> User | None:
-    """Uživatel podle cookie relace, nebo None (neplatný token, smazaný účet, změněné heslo)."""
-    token = request.cookies.get(SESSION_COOKIE)
+def aktualni_uzivatel_nepovinne(request: Request, response: Response,
+                                db: Session = Depends(db_relace_pozadavku)) -> User | None:
+    """Uživatel podle cookie relace, nebo None (neplatný či odhlášený token, smazaný účet, změněné heslo).
+
+    Relaci, které zbývá méně než polovina platnosti, rovnou obnoví (nová cookie v odpovědi).
+    """
+    token, nazev = token_z_pozadavku(request)
     if not token:
         return None
-    payload = dekoduj_token_relace(token, nacti_nastaveni().jwt_secret)
-    if not payload:
+    platna = over_relaci(db, token)
+    if platna is None:
         return None
-    try:
-        user = db.get(User, int(payload["sub"]))
-    except (TypeError, ValueError):
-        return None
-    if user is None or payload.get("pwf") != otisk_hesla(user.password_hash):
-        return None
+    user, payload = platna
+    if potrebuje_obnovu(payload, nazev):
+        nastav_relaci(response, user)
     return user
 
 
@@ -99,31 +100,63 @@ def vyzaduj_pro(user: User = Depends(vyzaduj_uzivatele)) -> User:
     return user
 
 
-class OmezovacPozadavku:
-    """Klouzavé okno v paměti pro každou IP klienta. Stačí pro jednu repliku API."""
+def ip_klienta(request: Request) -> str:
+    """IP klienta; z X-Forwarded-For jen přes důvěryhodnou proxy (APP_TRUSTED_PROXIES, app.main)."""
+    return request.client.host if request.client else "unknown"
 
-    def __init__(self, limit: int, window_seconds: float):
+
+class OmezovacPozadavku:
+    """Klouzavé okno v paměti pro každý klíč (IP klienta, e-mail). Stačí pro jednu repliku API.
+
+    Počet klíčů je omezený; při překročení se zapomenou nejdéle nepoužité (ne všechny najednou).
+    """
+
+    def __init__(self, limit: int, window_seconds: float, max_klicu: int = 10_000):
         self.limit = limit
         self.window = window_seconds
-        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self.max_klicu = max_klicu
+        self._hits: OrderedDict[str, deque[float]] = OrderedDict()
 
-    def __call__(self, request: Request) -> None:
-        """Započítá pokus; po překročení limitu vyhodí 429."""
-        key = request.client.host if request.client else "unknown"
+    def _okno(self, klic: str) -> deque[float]:
+        hits = self._hits.get(klic)
+        if hits is None:
+            hits = self._hits[klic] = deque()
+            while len(self._hits) > self.max_klicu:
+                self._hits.popitem(last=False)
+        self._hits.move_to_end(klic)
         now = time.monotonic()
-        hits = self._hits[key]
         while hits and now - hits[0] > self.window:
             hits.popleft()
-        if len(hits) >= self.limit:
+        return hits
+
+    def je_vycerpany(self, klic: str) -> bool:
+        """Došel klíči limit pokusů (bez započítání dalšího)?"""
+        return len(self._okno(klic)) >= self.limit
+
+    def zapocitej(self, klic: str) -> None:
+        """Započítá pokus pro klíč; po překročení limitu vyhodí 429."""
+        if self.je_vycerpany(klic):
             raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Příliš mnoho pokusů, zkuste to později.")
-        hits.append(now)
-        if len(self._hits) > 10_000:  # při zneužití omezí spotřebu paměti
-            self._hits.clear()
+        self._hits[klic].append(time.monotonic())
+
+    def zapomen(self, klic: str) -> None:
+        """Zapomene pokusy jednoho klíče (např. po úspěšném přihlášení)."""
+        self._hits.pop(klic, None)
+
+    def __call__(self, request: Request) -> None:
+        """Závislost FastAPI: limit podle IP klienta."""
+        self.zapocitej(ip_klienta(request))
 
     def vynuluj(self) -> None:
         """Zapomene všechny pokusy (používají testy)."""
         self._hits.clear()
 
 
+# Podle IP klienta
 auth_limiter = OmezovacPozadavku(limit=10, window_seconds=60)
 mail_limiter = OmezovacPozadavku(limit=3, window_seconds=600)
+# Podle cílového účtu: neúspěšná přihlášení k jednomu e-mailu (proti hádání hesla z mnoha IP)
+# a maily na jednu adresu (proti zahlcení schránky oběti resetovacími nebo ověřovacími maily).
+prihlaseni_mail_limiter = OmezovacPozadavku(limit=10, window_seconds=900)
+cilovy_mail_limiter = OmezovacPozadavku(limit=3, window_seconds=3600)
+OMEZOVACE = (auth_limiter, mail_limiter, prihlaseni_mail_limiter, cilovy_mail_limiter)

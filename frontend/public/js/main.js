@@ -112,7 +112,7 @@ async function vykresli() {
     try {
       const pro = await nacti(`/api/games/${encodeURIComponent(state.game.slug)}/pro?slice=${encodeURIComponent(state.slice)}`);
       if (seq !== state.loadSeq) return; // mezitím vyhrál novější výběr
-      content.innerHTML = vykresliKarty(pro.karty, kontextKaret(state.stats.last_draws));
+      content.innerHTML = `<p class="gen-link-bar"><a href="/generator.html?hra=${encodeURIComponent(state.game.slug)}">Rozpis čísel podle zvolené metody →</a></p>${vykresliKarty(pro.karty, kontextKaret(state.stats.last_draws))}`;
       navazKarty(content, pro.karty);
       return;
     } catch (err) {

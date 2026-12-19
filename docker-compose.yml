@@ -43,7 +43,7 @@ services:
     image: lottery-api:dev
     environment: *backend-env
     ports:
-      - "8080:8000"
+      - "127.0.0.1:8080:8000"  # jen z tohoto počítače (APP_ENV=dev: /api/docs, odkazy z mailů v logu)
     depends_on:
       migrate: { condition: service_completed_successfully }
     healthcheck:

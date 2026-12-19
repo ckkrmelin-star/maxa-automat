@@ -11,7 +11,8 @@ from app.db import ted_utc
 
 _hasher = PasswordHasher()
 _DUMMY_HASH = _hasher.hash("dummy-password-for-timing")
-SESSION_COOKIE = "session"
+SESSION_COOKIE = "session"  # bez Secure (vývoj); v produkci starší název, přijímaný jen přechodně
+SESSION_COOKIE_HOST = "__Host-session"  # produkce: jen Secure, Path=/, bez Domain
 JWT_ALG = "HS256"
 
 
@@ -33,12 +34,15 @@ def otisk_hesla(password_hash: str) -> str:
     return hashlib.sha256(password_hash.encode()).hexdigest()[:16]
 
 
-def vytvor_token_relace(user_id: int, password_hash: str, secret: str, ttl_hours: int) -> str:
-    """Podepsaný JWT s ID uživatele, otiskem hesla a dobou platnosti."""
+def vytvor_token_relace(user_id: int, password_hash: str, session_version: int, secret: str,
+                        ttl_hours: int) -> str:
+    """Podepsaný JWT s ID uživatele, otiskem hesla, verzí relací, vlastním ID (jti) a dobou platnosti."""
     now = ted_utc()
     payload = {
         "sub": str(user_id),
         "pwf": otisk_hesla(password_hash),
+        "sv": session_version,
+        "jti": secrets.token_hex(16),
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(hours=ttl_hours)).timestamp()),
     }

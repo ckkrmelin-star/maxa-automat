@@ -1,4 +1,5 @@
 """Základní typy registru karet: parametr, karta a kontext výpočtu (hra / výřez dat)."""
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
@@ -39,14 +40,18 @@ class Parametr:
             if hodnota not in self.moznosti:
                 raise ChybaParametru(f"{self.nazev}: povolené hodnoty jsou {', '.join(map(str, self.moznosti))}.")
             return hodnota
-        if isinstance(hodnota, bool) or not isinstance(hodnota, int | float):
-            raise ChybaParametru(f"{self.nazev}: očekáváno číslo.")
+        if isinstance(hodnota, bool) or not isinstance(hodnota, int | float) or (
+                isinstance(hodnota, float) and not math.isfinite(hodnota)):
+            raise ChybaParametru(f"{self.nazev}: očekáváno konečné číslo.")
         if self.typ == "int":
             if hodnota != int(hodnota):
                 raise ChybaParametru(f"{self.nazev}: očekáváno celé číslo.")
             hodnota = int(hodnota)
         else:
-            hodnota = float(hodnota)
+            try:
+                hodnota = float(hodnota)
+            except OverflowError:
+                raise ChybaParametru(f"{self.nazev}: očekáváno konečné číslo.") from None
         if (self.min is not None and hodnota < self.min) or (self.max is not None and hodnota > self.max):
             raise ChybaParametru(f"{self.nazev}: hodnota musí být v rozsahu {self.min}–{self.max}.")
         return hodnota

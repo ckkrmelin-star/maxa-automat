@@ -80,6 +80,21 @@
     <p>Které karty se u dané loterie počítají, v jakém pořadí, které jsou dostupné zdarma a s jakými parametry (délka EMA,
       okna, práh „zmrzlých“ čísel, počet zobrazených čísel, okna zpětných testů apod.), nastavuje správce zvlášť pro každou
       loterii. Výchozí hodnoty jsou ty, které uvádíme výše; změna parametru mění jen popis historie, nikoli šanci na výhru.</p>
+    <h3 id="generator">Rozpis čísel podle zvolené metody</h3>
+    <p>Předplatitelé loterie si mohou nechat vybrat čísla jedním z pravidel, která popisují karty výše (např. Živá vlna,
+      Křížový průnik, ortogonální rozpis, turnaj strategií, finální desítka, nejdelší mezery), se stejnými parametry
+      jako karty. Výběr je jen mechanické použití historického pravidla na posledních N tazích; <strong>nejde o tip,
+      předpověď ani doporučení a šanci na výhru nezvyšuje</strong>. Ke každému výběru proto vždy ukazujeme postupný zpětný
+      test přesně téhož pravidla: v každém z posledních tahů pravidlo vidí jen tahy před ním a počet zásahů srovnáváme
+      s přesným (hypergeometrickým) rozdělením náhodného výběru stejné velikosti – průměr s 95% intervalem spolehlivosti,
+      z-test a podíl tahů s aspoň 1 a 2 zásahy. Výpočet je omezen počtem kroků a velikostí okna.</p>
+    <p>Rozpis do sázek se řídí pravidly hry: skupiny MAXA Kombi/Kombi Plus (sólo až pětice; každá skupina vyhrává sama
+      za sebe, když padnou všechna její čísla), sloupce Sportky, MAXA Šestky a Rychlé 6, sloupce Eurojackpotu a Euromilionů
+      s doplňkovými čísly a tikety Šťastných 10 a Kena. Plný rozpis obsahuje všechny kombinace (C(n, k) sloupců), zkrácený
+      rozpis zaručí, že každá t-tice vybraných čísel leží aspoň v jednom sloupci. U každé skupiny uvádíme, kolikrát v historii
+      padla všechna její čísla společně, proti očekávání n·C(N−k, d−k)/C(N, d), s Poissonovým testem a BH korekcí napříč
+      skupinami. Cenu ukazujeme jen tehdy, když ji správce zadal; závazné jsou ceny provozovatele. Uložené sady
+      vyhodnocujeme proti tahům po jejich uložení a vedle uvádíme průměr, který by dal náhodný výběr.</p>
     <h3>Pravděpodobnost shody</h3>
     <p>Pravděpodobnost, že tiket o t číslech má přesně m shod, je C(k, m)·C(N−k, t−m)/C(N, t) – nezávisí na žádných datech.</p>
     <h3>Zdroje dat</h3>
@@ -125,6 +140,8 @@
     <p><strong>Zpracovatelé a příjemci:</strong> Stripe Payments Europe, Ltd. (platby; část zpracování může probíhat
       v USA na základě standardních smluvních doložek); [DOPLŇTE poskytovatele hostingu / Kubernetes clusteru];
       [DOPLŇTE poskytovatele odesílání e-mailů].</p>
+    <p><strong>Uložené sady:</strong> čísla, metodu a rozpis, které si uložíte v generátoru, zpracováváme jen k jejich
+      zobrazení a vyhodnocení; smažete je kdykoli v přehledu Moje sady a se smazáním účtu se smažou i ony.</p>
     <p><strong>Doba uložení:</strong> po dobu existence účtu; účetní doklady po dobu stanovenou zákonem (až 10 let).</p>
     <p><strong>Vaše práva:</strong> přístup, oprava, výmaz (účet smažete sami v sekci Účet), omezení zpracování,
       přenositelnost a námitka. Stížnost můžete podat u Úřadu pro ochranu osobních údajů (www.uoou.gov.cz).</p>

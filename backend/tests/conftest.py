@@ -44,11 +44,11 @@ def relace_db(url_testovaci_db):
 def klient(url_testovaci_db):
     from fastapi.testclient import TestClient
 
-    from app.deps import auth_limiter, mail_limiter
+    from app.deps import OMEZOVACE
     from app.main import vytvor_aplikaci
 
-    auth_limiter.vynuluj()
-    mail_limiter.vynuluj()
+    for omezovac in OMEZOVACE:
+        omezovac.vynuluj()
     with TestClient(vytvor_aplikaci(), headers={"X-Requested-With": "fetch"}) as c:
         yield c
 

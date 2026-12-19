@@ -1,4 +1,9 @@
-"""Odchozí e-maily. Bez APP_SMTP_HOST se zpráva jen zapíše do logu (vývoj)."""
+"""Odchozí e-maily.
+
+Tělo zprávy ani odkazy s tokeny se nikdy nelogují: kdo čte logy, mohl by převzít účet.
+Bez APP_SMTP_HOST (smí jen vývoj, produkce bez něj nenastartuje) se zaloguje jen to, že mail
+neodešel; odkaz z mailu se vypíše pouze při APP_ENV=dev, aby šel vývoj vyzkoušet.
+"""
 import logging
 import smtplib
 from email.message import EmailMessage
@@ -8,10 +13,23 @@ from app.config import Nastaveni
 log = logging.getLogger(__name__)
 
 
-def posli_mail(settings: Nastaveni, to: str, subject: str, body: str) -> None:
-    """Odešle e-mail přes SMTP; chyba se jen zaloguje, požadavek kvůli ní nespadne."""
+def zamaskuj_mail(adresa: str) -> str:
+    """E-mail do logu: jen první znak místní části a doména (a***@example.com)."""
+    jmeno, _, domena = adresa.partition("@")
+    return f"{jmeno[:1]}***@{domena}" if domena else "***"
+
+
+def posli_mail(settings: Nastaveni, to: str, subject: str, body: str, odkaz: str | None = None) -> None:
+    """Odešle e-mail přes SMTP; chyba se jen zaloguje, požadavek kvůli ní nespadne.
+
+    `odkaz` je odkaz s tokenem obsažený v těle; vypíše se do logu jen ve vývoji bez SMTP.
+    """
     if not settings.smtp_host:
-        log.warning("SMTP není nastavené; mail pro %s se neposlal. Předmět: %s\n%s", to, subject, body)
+        if settings.je_dev:
+            log.warning("SMTP není nastavené; mail „%s“ pro %s se neposlal. Odkaz (jen dev): %s",
+                        subject, to, odkaz or "–")
+        else:
+            log.error("SMTP není nastavené; mail „%s“ pro %s se neposlal.", subject, zamaskuj_mail(to))
         return
     msg = EmailMessage()
     msg["From"] = settings.smtp_from
@@ -26,7 +44,7 @@ def posli_mail(settings: Nastaveni, to: str, subject: str, body: str) -> None:
                 smtp.login(settings.smtp_user, settings.smtp_password or "")
             smtp.send_message(msg)
     except (OSError, smtplib.SMTPException):
-        log.exception("Odeslání mailu pro %s selhalo", to)
+        log.exception("Odeslání mailu „%s“ pro %s selhalo", subject, zamaskuj_mail(to))
 
 
 def mail_overeni(settings: Nastaveni, to: str, token: str) -> None:
@@ -34,7 +52,7 @@ def mail_overeni(settings: Nastaveni, to: str, token: str) -> None:
     link = f"{settings.public_base_url.rstrip('/')}/#verify={token}"
     posli_mail(settings, to, "Potvrzení e-mailu",
                f"Dobrý den,\n\npro potvrzení e-mailové adresy otevřete tento odkaz (platí 24 hodin):\n{link}\n\n"
-               "Pokud jste si účet nezakládali, zprávu ignorujte.\n")
+               "Pokud jste si účet nezakládali, zprávu ignorujte.\n", odkaz=link)
 
 
 def mail_obnovy_hesla(settings: Nastaveni, to: str, token: str) -> None:
@@ -42,7 +60,7 @@ def mail_obnovy_hesla(settings: Nastaveni, to: str, token: str) -> None:
     link = f"{settings.public_base_url.rstrip('/')}/#reset={token}"
     posli_mail(settings, to, "Obnovení hesla",
                f"Dobrý den,\n\nnové heslo si nastavíte na tomto odkazu (platí 1 hodinu):\n{link}\n\n"
-               "Pokud jste o obnovení nežádali, zprávu ignorujte.\n")
+               "Pokud jste o obnovení nežádali, zprávu ignorujte.\n", odkaz=link)
 
 
 def mail_o_nakupu(settings: Nastaveni, to: str, plan_label: str, waiver_at: str | None) -> None:

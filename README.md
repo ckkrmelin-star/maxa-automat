@@ -24,9 +24,43 @@ prohlížeč ── Ingress (Traefik, TLS) ── lottery (FastAPI: /api + stati
 Jeden obraz `ghcr.io/ckkrmelin-star/maxa-automat` (`Dockerfile` v kořeni, build context = kořen
 repozitáře, target `api`): uvicorn na portu 8000 pod uid 10001, servíruje `/api/*` i statický
 frontend (`frontend/public` → `/app/static`, `APP_STATIC_DIR`), obsahuje i CLI úloh. Bezpečnostní
-hlavičky (CSP, HSTS, `X-Frame-Options`, …), `Cache-Control: no-cache` pro statické soubory, gzip
-a limity velikosti požadavků (1 MB, upload v adminu `APP_UPLOAD_MAX_BYTES` + 1 MB) řeší aplikace
-sama (`backend/app/web.py`), žádný nginx před ní není. Neznámé `/api/*` vrací JSON 404.
+hlavičky (CSP, HSTS, `X-Frame-Options`, COOP, …), `Cache-Control: no-cache` pro statické soubory,
+gzip, kontrolu CSRF a hlavičky Host a limity velikosti požadavků řeší aplikace sama
+(`backend/app/ochrana.py`, `backend/app/web.py`), žádný nginx před ní není. Neznámé `/api/*`
+vrací JSON 404.
+
+Bezpečnost v kostce (podrobnosti v docstringech modulů):
+
+- **Limit těla** se počítá ze skutečně přijatých bajtů, platí tedy i pro `Transfer-Encoding: chunked`:
+  import tahů `APP_UPLOAD_MAX_BYTES` + 1 MB, ostatní `/api/*` 1 MB, statické soubory žádné tělo → 413.
+  Import (multipart) se parsuje až po ověření správce (anonymně 401 i s rozbitým tělem), nejvýš
+  jeden soubor a dvě pole.
+- **IP klienta** (omezovače pokusů) se z `X-Forwarded-For` bere jen od proxy v
+  `APP_TRUSTED_PROXIES` (uvicorn běží s `--no-proxy-headers`, hlavičky vyhodnocuje aplikace).
+  Kromě limitů podle IP platí limity podle e-mailu: 10 neúspěšných přihlášení k jednomu účtu za
+  15 min, 3 ověřovací / resetovací maily na adresu za hodinu.
+- **Hostitel:** v produkci jen host z `APP_PUBLIC_BASE_URL` (+ `APP_ALLOWED_HOSTS`); sondy
+  `/api/health`, `/api/ready`, `/healthz` jsou výjimka (kubelet posílá IP podu).
+- **Relace:** JWT v HttpOnly cookie, platnost `APP_SESSION_TTL_HOURS` (72 h), při používání se
+  klouzavě obnovuje. Odhlášení zneplatní token na serveru (tabulka `revoked_sessions`),
+  `POST /api/auth/logout-all` zneplatní všechny relace (`users.session_version`), změna hesla také.
+  V produkci (`APP_COOKIE_SECURE=true`) se cookie jmenuje `__Host-session`; starší cookie `session`
+  se přechodně přijímá a hned vymění. Čtení starého názvu (`app/relace.py`, `token_z_pozadavku`)
+  lze odstranit 72 h po nasazení.
+- **Registrace** u existujícího e-mailu vrací 409 (frontend po registraci rovnou přihlašuje);
+  výčet účtů brzdí limit podle IP. Žádost o reset hesla vrací vždy 204 a mail se posílá až po
+  odpovědi.
+- **E-maily:** tělo ani odkazy s tokeny se nelogují. Produkce bez `APP_SMTP_HOST` nenastartuje;
+  ve vývoji bez SMTP se zaloguje jen odkaz.
+- **Stripe:** webhook je idempotentní (tabulka `stripe_events`), produkt se odvozuje z ceny,
+  ne z metadat; výmaz účtu zruší ve Stripe všechna předplatná zákazníka a zákazníka smaže
+  (viz Stripe níže).
+- **Chromium (zdroj MAXA)** běží s `--no-sandbox`: sandbox Chromia potřebuje neprivilegované
+  user namespaces, které profil seccomp `RuntimeDefault` (k8s i Docker) zakazuje (ověřeno: bez
+  `--no-sandbox` „No usable sandbox!“). Povolit by to šlo jen vlastním profilem seccomp na uzlech
+  nebo setuid pomocníkem (vyžaduje `allowPrivilegeEscalation`), obojí je horší. Dopad zmírňuje,
+  že úlohy stahování dostávají jen `APP_DATABASE_URL` (žádné klíče Stripe/JWT/SMTP), běží jako
+  uid 10001 s read-only kořenem a bez capabilities.
 
 Health endpointy: `GET /api/health` (liveness), `GET /api/ready` (kontroluje DB),
 `GET /healthz` (alias `/api/health`).
@@ -67,8 +101,9 @@ docker compose run --rm jobs compute          # přepočet statistik
 docker compose --profile test run --rm test   # testy backendu proti Postgresu
 ```
 
-Lokální konfigurace je v `docker-compose.yml` (`APP_ENV=dev`: vypnuté kontroly tajemství,
-zapnuté `/api/docs`). Bez `APP_SMTP_HOST` se e-maily jen logují.
+Lokální konfigurace je v `docker-compose.yml` (`APP_ENV=dev`: vypnuté kontroly tajemství a
+hlavičky Host, zapnuté `/api/docs`). Bez `APP_SMTP_HOST` se do logu zapíše jen odkaz z e-mailu.
+Port 8080 je publikovaný jen na `127.0.0.1`.
 
 Import CSV lokálně:
 
@@ -85,11 +120,14 @@ Všechna nastavení jsou proměnné prostředí s prefixem `APP_` (`backend/app/
 | `APP_DATABASE_URL` | ano | `postgresql+psycopg://user:heslo@host:5432/db` |
 | `APP_JWT_SECRET` | ano | náhodný řetězec, min. 32 znaků |
 | `APP_STRIPE_SECRET_KEY`, `APP_STRIPE_WEBHOOK_SECRET` | ano | klíče Stripe (ceny se zadávají v `/admin-ceny.html`) |
-| `APP_SMTP_HOST`, `APP_SMTP_PORT`, `APP_SMTP_USER`, `APP_SMTP_PASSWORD` | ano | odchozí pošta |
+| `APP_SMTP_HOST`, `APP_SMTP_PORT`, `APP_SMTP_USER`, `APP_SMTP_PASSWORD` | ano | odchozí pošta (bez `APP_SMTP_HOST` produkce nenastartuje) |
 | `APP_SMTP_FROM` | ne | odesílatel e-mailů |
 | `APP_ENV` | ne | `prod` (výchozí) nebo `dev` |
-| `APP_PUBLIC_BASE_URL` | ne | `https://<host>` – odkazy v e-mailech, návraty ze Stripe |
-| `APP_COOKIE_SECURE` | ne | `true` v produkci |
+| `APP_PUBLIC_BASE_URL` | ano | `https://<host>` – odkazy v e-mailech, návraty ze Stripe, povolený Host |
+| `APP_TRUSTED_PROXIES` | ne | IP/CIDR proxy, jejichž `X-Forwarded-For` se respektuje (čárkou; výchozí `127.0.0.1`, `*` v produkci zakázáno). V k8s adresy, ze kterých se k podu připojuje Traefik: běží s `hostNetwork` na ingress uzlu, takže je to adresa `cni0` (`10.42.<n>.1`, pod na stejném uzlu) a `flannel.1` (`10.42.<n>.0`, pod na jiném uzlu) tohoto uzlu – v clusteru `10.42.0.0,10.42.0.1` (ingress uzel `k8s-master`, podCIDR `10.42.0.0/24`). Celý pod CIDR nedávat: pak by IP mohl podvrhnout kterýkoli pod. |
+| `APP_ALLOWED_HOSTS` | ne | další povolené hodnoty hlavičky Host (čárkou) |
+| `APP_SESSION_TTL_HOURS` | ne | platnost relace, výchozí 72 (klouzavě se obnovuje) |
+| `APP_COOKIE_SECURE` | ne | `true` v produkci (cookie `__Host-session`) |
 | `APP_LOG_LEVEL` | ne | `INFO` |
 
 Proměnné `APP_STRIPE_PRICE_*` z dřívějších verzí se už nepoužívají (ceny jsou v databázi).
@@ -113,7 +151,8 @@ ruff check app tests migrations && pytest -q
 
 `.github/workflows/ci.yml`:
 
-1. Na každý PR i push do `main`: ruff + pytest proti službě `postgres:17`.
+1. Na každý PR i push do `main`: ruff, `pip-audit` (známé zranitelnosti závislostí) a pytest proti
+   službě `postgres:17`. Akce jsou připnuté SHA commitu (tag v komentáři).
 2. Na push do `main` po úspěšných testech: build a push obrazu `maxa-automat` do GHCR s tagy `main-<YYYYMMDDHHmmss>` (čas commitu v UTC) a
    `sha-<krátký sha>`.
 
@@ -180,8 +219,16 @@ kubectl -n sites create job --from=cronjob/lottery-compute lottery-compute-now
    **`2026-12-16.endive`** – stejnou, jakou aplikace posílá ve všech požadavcích (konstanta
    `STRIPE_API_VERZE` v `backend/app/stripe_api.py`, knihovna `stripe` 17.x přes `StripeClient`).
    Verze je přišpendlená v kódu; při povýšení knihovny ji měnit vědomě a zároveň u webhooku.
-3. Zapnout Customer Portal (zrušení / změna předplatného).
-4. Nejdřív vyzkoušet v test módu (`sk_test_…`), pak přepnout na live klíče.
+   Opakované doručení téže události nic nezmění (tabulka `stripe_events`); jedna jednorázová
+   objednávka přidá týden jen jednou. Produkt a tarif se berou z ceny položky (tabulka `prices`,
+   starší deaktivované ceny podle Stripe Productu produktu), ne z metadat: neznámá cena nedá
+   přístup, jen se zaloguje.
+3. Zapnout Customer Portal (zrušení / změna předplatného). Změna tarifu na jiný produkt v portálu
+   se promítne (původní produkt končí hned).
+4. Výmaz účtu (`DELETE /api/auth/me`) ve Stripe vypíše a zruší všechna předplatná zákazníka,
+   expiruje jeho otevřené objednávky a zákazníka smaže; když Stripe selže, účet se nesmaže (502).
+   Faktury a platby zákazníka zůstávají ve Stripe i po smazání zákazníka (účetní doklady).
+5. Nejdřív vyzkoušet v test módu (`sk_test_…`), pak přepnout na live klíče.
 
 ## Před spuštěním
 

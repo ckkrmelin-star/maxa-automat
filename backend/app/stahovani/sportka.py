@@ -27,6 +27,7 @@ HLAVICKY = {  # stejné jako původní skript
     "Accept-Language": "cs-CZ,cs;q=0.9",
 }
 TIMEOUT = 20
+MAX_VELIKOST = 5 * 1024 * 1024  # stránka má desítky kB; větší odpověď je chyba zdroje
 # Čas tahu v DB: stejný jako u dosavadních tahů Sportky, aby se shodovaly i podle (čas, slot, řádek).
 CAS_TAHU = time(19, 0)
 MAX_DNU_ZPETNE = 31  # nejvýš tolik stránek jednotlivých dnů za jeden běh
@@ -115,10 +116,13 @@ def rozeber_stranku_dne(html: str, den: date) -> list[VstupniTah]:
 
 
 def stahni_stranku(url: str) -> str:
-    """GET stránky; chyba HTTP nebo sítě propadne jako výjimka."""
+    """GET stránky; chyba HTTP nebo sítě i příliš velká odpověď propadne jako výjimka."""
     pozadavek = urllib.request.Request(url, headers=HLAVICKY)
     with urllib.request.urlopen(pozadavek, timeout=TIMEOUT) as odpoved:  # noqa: S310  pevná https adresa
-        return odpoved.read().decode(odpoved.headers.get_content_charset() or "utf-8")
+        obsah = odpoved.read(MAX_VELIKOST + 1)
+        if len(obsah) > MAX_VELIKOST:
+            raise ValueError(f"{url}: odpověď je větší než {MAX_VELIKOST} B")
+        return obsah.decode(odpoved.headers.get_content_charset() or "utf-8")
 
 
 @registruj_zdroj

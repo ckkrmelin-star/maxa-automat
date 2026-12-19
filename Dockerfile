@@ -37,5 +37,6 @@ RUN apt-get update \
 COPY --from=base /app /app
 USER 10001
 EXPOSE 8000
+# X-Forwarded-For/-Proto vyhodnocuje aplikace jen od proxy z APP_TRUSTED_PROXIES (app.main), uvicorn je ignoruje.
 CMD ["uvicorn", "app.main:vytvor_aplikaci", "--factory", "--host", "0.0.0.0", "--port", "8000", \
-     "--proxy-headers", "--forwarded-allow-ips", "*"]
+     "--no-proxy-headers"]

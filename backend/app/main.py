@@ -1,18 +1,17 @@
-"""Továrna aplikace FastAPI. Spuštění: uvicorn app.main:vytvor_aplikaci --factory"""
+"""Továrna aplikace FastAPI. Spuštění: uvicorn app.main:vytvor_aplikaci --factory --no-proxy-headers"""
 import logging
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
-from app.api import admin, admin_ceny, admin_karty, auth, billing, games
+from app.api import admin, admin_ceny, admin_karty, auth, billing, games, generator
 from app.config import nacti_nastaveni
 from app.db import nacti_engine
-from app.web import nastav_hlavicky, prilis_velke_telo, pripoj_frontend
-
-UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
-CSRF_EXEMPT = {"/api/billing/webhook"}
+from app.ochrana import OchranaPozadavku, odpoved_413
+from app.web import pripoj_frontend
 
 
 def vytvor_aplikaci() -> FastAPI:
@@ -20,24 +19,18 @@ def vytvor_aplikaci() -> FastAPI:
     settings = nacti_nastaveni()
     settings.over_pro_provoz()
     logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    dev = settings.env == "dev"
+    dev = settings.je_dev
     app = FastAPI(title="Loterie v číslech API", docs_url="/api/docs" if dev else None,
                   redoc_url=None, openapi_url="/api/openapi.json" if dev else None)
+    app.add_exception_handler(413, odpoved_413)
 
-    # Přidáno první = nejvnitřnější, takže vidí skutečnou velikost těla (http middleware níže ho přeposílá).
+    # Přidané později = vnější. Pořadí zvenku: proxy hlavičky (IP klienta pro omezovače) →
+    # hostitel, CSRF, limit těla, hlavičky odpovědí → gzip → aplikace.
     app.add_middleware(GZipMiddleware, minimum_size=1024)
-
-    @app.middleware("http")
-    async def csrf_a_hlavicky(request: Request, call_next):
-        # Vlastní hlavičku nejde poslat z cizího webu bez CORS preflightu, který tohle API nikdy
-        # nepovolí — vyžadovat ji proto blokuje CSRF útoky na relaci v cookie.
-        if (request.method in UNSAFE_METHODS and request.url.path.startswith("/api/")
-                and request.url.path not in CSRF_EXEMPT
-                and request.headers.get("x-requested-with") != "fetch"):
-            return JSONResponse({"detail": "Chybí hlavička X-Requested-With."}, status_code=403)
-        response = prilis_velke_telo(request, settings.upload_max_bytes) or await call_next(request)
-        nastav_hlavicky(request, response)
-        return response
+    app.add_middleware(OchranaPozadavku, upload_max_bytes=settings.upload_max_bytes,
+                       povolene_hosty=None if dev else settings.povolene_hosty)
+    # X-Forwarded-For/-Proto jen od důvěryhodných proxy (uvicorn běží s --no-proxy-headers).
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxies)
 
     @app.get("/api/health", tags=["ops"])
     def zdravi() -> dict:
@@ -60,5 +53,6 @@ def vytvor_aplikaci() -> FastAPI:
     app.include_router(admin.router)
     app.include_router(admin_ceny.router)
     app.include_router(admin_karty.router)
+    app.include_router(generator.router)
     pripoj_frontend(app, settings.static_dir)  # až nakonec: `/` zachytí vše, co nepobraly routery výše
     return app
