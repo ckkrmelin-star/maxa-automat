@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maxa Kombi Plus - CUSUM Analýza Dvojic</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 20px; background-color: #f4f6f9; color: #333; }
+        .container { max-width: 1100px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2 { color: #1a365d; margin-bottom: 5px; }
+        .subtitle { color: #718096; margin-top: 0; margin-bottom: 20px; font-size: 14px; }
+        
+        /* Sekce pro vložení JSON */
+        .import-box { background: #ebf8ff; border: 2px solid #63b3ed; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+        .import-box textarea { width: 100%; height: 80px; padding: 10px; border: 1px solid #cbd5e0; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical; box-sizing: border-box; }
+        .import-box button { margin-top: 10px; padding: 8px 15px; background: #3182ce; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .import-box button:hover { background: #2b6cb0; }
+        
+        .controls { background: #e2e8f0; padding: 15px; border-radius: 6px; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+        label { font-weight: bold; }
+        input[type="number"] { padding: 8px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 14px; }
+        button.analyze-btn { padding: 8px 15px; background: #38a169; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button.analyze-btn:hover { background: #2f855a; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; }
+        th { background-color: #edf2f7; cursor: pointer; user-select: none; position: relative; }
+        th:hover { background-color: #e2e8f0; }
+        th::after { content: ' ⇅'; font-size: 11px; color: #a0aec0; position: absolute; right: 8px; }
+        
+        .hot { background-color: #feebc8; font-weight: bold; color: #c05621; }
+        .hit { background-color: #c6f6d5; font-weight: bold; }
+        .error-msg { color: #e53e3e; font-weight: bold; margin-top: 10px; }
+
+        .bar-container { background: #edf2f7; width: 100%; border-radius: 3px; height: 16px; overflow: hidden; }
+        .bar-fill { background: #3182ce; height: 100%; transition: width 0.2s; }
+        .bar-hot { background: #dd6b20 !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>CUSUM Analýza Dvojic - Maxa Kombi Plus</h1>
+    <div class="subtitle" id="downloadedInfo">Krok 1: Vložte text z vašeho JSON souboru.</div>
+
+    <!-- BOX PRO VLOŽENÍ TEXTU -->
+    <div class="import-box">
+        <label style="font-weight: bold; display: block; margin-bottom: 5px;">Sem vložte (Ctrl+V) obsah souboru maxa_recent.json:</label>
+        <textarea id="jsonTextArea" placeholder='{"count": 50, "downloaded": "...", "draws": [[...]]}'></textarea>
+        <button onclick="processJsonText()">Načíst vložená data</button>
+        <div id="errorLog" class="error-msg"></div>
+    </div>
+
+    <!-- Ovládací prvky -->
+    <div class="controls" id="controlPanel" style="opacity: 0.5; pointer-events: none;">
+        <div>
+            <label>Sledovaná dvojice čísel:</label>
+            <input type="number" id="num1" min="1" max="49" value="7" style="width: 55px;">
+            <span>&</span>
+            <input type="number" id="num2" min="1" max="49" value="30" style="width: 55px;">
+        </div>
+        <div>
+            <label for="kValue">Referenční hodnota k:</label>
+            <input type="number" id="kValue" step="0.001" min="0.001" max="0.100" value="0.015" style="width: 75px;">
+        </div>
+        <div>
+            <label for="hValue">Rozhodovací mez h:</label>
+            <input type="number" id="hValue" step="0.1" min="0.1" max="5.0" value="0.5" style="width: 55px;">
+        </div>
+        <button class="analyze-btn" onclick="runCusumAnalysis()">Spustit analýzu</button>
+    </div>
+
+    <h2>Chronologický přehled tahů <span style="font-size: 14px; font-weight: normal; color: #718096;">(Kliknutím na záhlaví seřadíte)</span></h2>
+    <table id="resultsTable">
+        <thead>
+            <tr>
+                <th onclick="sortTable(0, true)">Pořadí</th>
+                <th onclick="sortTable(1, true)">Původní index</th>
+                <th onclick="sortTable(2, false)">Vylosovaná čísla</th>
+                <th onclick="sortTable(3, true)">Padla dvojice?</th>
+                <th onclick="sortTable(4, true)">CUSUM hodnota</th>
+                <th style="cursor: default;">CUSUM Trend (Graf)</th>
+                <th onclick="sortTable(6, false)">Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td colspan="7" style="text-align: center; color: #a0aec0; cursor: default;">Čeká se na nahrání dat...</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+let importedJsonData = null;
+let sortDirections = {};
+
+function processJsonText() {
+    const textData = document.getElementById('jsonTextArea').value.trim();
+    const errorLog = document.getElementById('errorLog');
+    errorLog.innerText = '';
+
+    if (!textData) {
+        errorLog.innerText = "Textové pole je prázdné!";
+        return;
+    }
+
+    try {
+        const parsedData = JSON.parse(textData);
+        
+        if (!parsedData.draws || !Array.isArray(parsedData.draws)) {
+            throw new Error("Text neobsahuje platnou strukturu s polem 'draws'.");
+        }
+
+        importedJsonData = parsedData;
+        document.getElementById('downloadedInfo').innerText = `Načteno tahů: ${parsedData.count || parsedData.draws.length} | Aktualizováno: ${parsedData.downloaded || 'Neznámé datum'}`;
+        document.getElementById('controlPanel').style.opacity = "1";
+        document.getElementById('controlPanel').style.pointerEvents = "auto";
+        
+        runCusumAnalysis();
+    } catch (err) {
+        errorLog.innerText = `Chyba v JSON textu: ${err.message}`;
+        importedJsonData = null;
+        document.getElementById('controlPanel').style.opacity = "0.5";
+        document.getElementById('controlPanel').style.pointerEvents = "none";
+    }
+}
+
+function runCusumAnalysis() {
+    if (!importedJsonData) return;
+
+    const n1 = parseInt(document.getElementById('num1').value);
+    const n2 = parseInt(document.getElementById('num2').value);
+    const k = parseFloat(document.getElementById('kValue').value);
+    const h = parseFloat(document.getElementById('hValue').value);
+    
+    if (n1 === n2) {
+        alert("Zadejte dvě různá čísla!");
+        return;
+    }
+
+    let indexedDraws = importedJsonData.draws.map((draw, originalIndex) => ({
+        originalIndex: originalIndex,
+        numbers: draw
+    }));
+
+    indexedDraws.reverse();
+
+    let currentCusum = 0;
+    let maxCusumFound = 0;
+    
+    let tempCusum = 0;
+    indexedDraws.forEach(drawObj => {
+        const hit = (drawObj.numbers.includes(n1) && drawObj.numbers.includes(n2)) ? 1 : 0;
+        tempCusum = Math.max(0, tempCusum + hit - k);
+        if (tempCusum > maxCusumFound) maxCusumFound = tempCusum;
+    });
+    if (maxCusumFound < h) maxCusumFound = h;
+
+    const tableBody = document.querySelector('#resultsTable tbody');
+    tableBody.innerHTML = ''; 
+
+    indexedDraws.forEach((drawObj, loopIndex) => {
+        const hit = (drawObj.numbers.includes(n1) && drawObj.numbers.includes(n2)) ? 1 : 0;
+        currentCusum = Math.max(0, currentCusum + hit - k);
+        const barWidth = Math.min(100, (currentCusum / maxCusumFound) * 100);
+
+        const row = document.createElement('tr');
+        if (hit) row.classList.add('hit');
+        if (currentCusum >= h) row.classList.add('hot');
+
+        const isHot = currentCusum >= h;
+
+        row.innerHTML = `
+            <td><strong>${loopIndex + 1}</strong></td>
+            <td>[${drawObj.originalIndex}]</td>
+            <td>${drawObj.numbers.join(', ')}</td>
+            <td data-val="${hit}"><strong>${hit ? 'ANO' : 'ne'}</strong></td>
+            <td data-val="${currentCusum}">${currentCusum.toFixed(4)}</td>
+            <td>
+                <div class="bar-container">
+                    <div class="bar-fill ${isHot ? 'bar-hot' : ''}" style="width: ${barWidth}%;"></div>
+                </div>
+            </td>
+            <td>${isHot ? '🔥 HORKÉ' : 'Normál'}</td>
+        `;
+        tableBody.appendChild(row);
+    });
+    
+    sortDirections = {};
+}
+
+function sortTable(columnIndex, isNumeric) {
+    const table = document.getElementById("resultsTable");
+    const tbody = table.querySelector("tbody");
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    
+    if (rows.length <= 1 && rows[0].innerText.includes("Čeká se")) return;
+
+    const asc = !sortDirections[columnIndex];
+    sortDirections[columnIndex] = asc;
+
+    rows.sort((rowA, rowB) => {
+        let cellA = rowA.children[columnIndex];
+        let cellB = rowB.children[columnIndex];
+        
+        let valA = cellA.getAttribute("data-val") !== null ? cellA.getAttribute("data-val") : cellA.innerText.trim();
+        let valB = cellB.getAttribute("data-val") !== null ? cellB.getAttribute("data-val") : cellB.innerText.trim();
+
+        if (isNumeric) {
+            return asc ? parseFloat(valA) - parseFloat(valB) : parseFloat(valB) - parseFloat(valA);
+        } else {
+            return asc ? valA.localeCompare(valB) : valB.localeCompare(valA);
+        }
+    });
+
+    rows.forEach(row => tbody.appendChild(row));
+}
+</script>
+
+</body>
+</html>
+

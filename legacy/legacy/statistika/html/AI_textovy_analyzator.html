@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maxa Kombi Plus - Textový Analyzátor</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 20px; background-color: #f4f6f9; color: #333; }
+        .container { max-width: 1150px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1, h2 { color: #1a365d; margin-bottom: 5px; }
+        .subtitle { color: #718096; margin-top: 0; margin-bottom: 20px; font-size: 14px; }
+        
+        .import-box { background: #f7fafc; border: 2px solid #cbd5e0; padding: 15px; border-radius: 6px; margin-bottom: 20px; }
+        .import-box textarea { width: 100%; height: 150px; padding: 10px; border: 1px solid #cbd5e0; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical; box-sizing: border-box; }
+        .import-box button { margin-top: 10px; padding: 10px 20px; background: #3182ce; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 14px; }
+        .import-box button:hover { background: #2b6cb0; }
+        
+        .tabs { display: flex; gap: 5px; margin-bottom: 15px; border-bottom: 2px solid #e2e8f0; }
+        .tab-btn { padding: 10px 20px; border: none; background: #edf2f7; cursor: pointer; font-weight: bold; border-radius: 6px 6px 0 0; font-size: 14px; color: #4a5568; }
+        .tab-btn.active { background: #3182ce; color: white; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .controls { background: #e2e8f0; padding: 15px; border-radius: 6px; margin-bottom: 20px; display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+        label { font-weight: bold; }
+        input[type="number"] { padding: 8px; border: 1px solid #cbd5e0; border-radius: 4px; font-size: 14px; }
+        button.analyze-btn { padding: 8px 15px; background: #38a169; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        button.analyze-btn:hover { background: #2f855a; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #e2e8f0; padding: 10px; text-align: left; }
+        th { background-color: #edf2f7; cursor: pointer; user-select: none; position: relative; }
+        th:hover { background-color: #e2e8f0; }
+        th::after { content: ' ⇅'; font-size: 11px; color: #a0aec0; position: absolute; right: 8px; }
+        
+        .hot { background-color: #feebc8; font-weight: bold; color: #c05621; }
+        .hit { background-color: #c6f6d5; font-weight: bold; }
+        .info-msg { color: #2b6cb0; font-weight: bold; margin-top: 10px; }
+
+        .bar-container { background: #edf2f7; width: 100%; border-radius: 3px; height: 16px; overflow: hidden; }
+        .bar-fill { background: #3182ce; height: 100%; }
+        .bar-hot { background: #dd6b20 !important; }
+
+        .flex-tables { display: flex; gap: 20px; flex-wrap: wrap; }
+        .flex-child { flex: 1; min-width: 450px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Univerzální Statistické Centrum - Maxa Kombi Plus</h1>
+    <div class="subtitle" id="downloadedInfo">Krok 1: Vložte jakýkoliv text obsahující vylosovaná čísla.</div>
+
+    <div class="import-box">
+        <label style="font-weight: bold; display: block; margin-bottom: 5px;">Vložte (Ctrl+V) text výsledků (klidně poškozený JSON, řádky z Excelu nebo čistá čísla):</label>
+        <textarea id="jsonTextArea" placeholder="Příklad:&#10;[2, 5, 8, 10, 11, 30]&#10;3, 7, 9, 30, 33, 46"></textarea>
+        <button onclick="extractDrawsFromText()">Extrahovat a analyzovat data</button>
+        <div id="infoLog" class="info-msg"></div>
+    </div>
+
+    <div class="tabs" id="tabContainer" style="opacity: 0.5; pointer-events: none;">
+        <button class="tab-btn active" onclick="switchTab('cusumTab', this)">1. CUSUM Analýza Dvojic</button>
+        <button class="tab-btn" onclick="switchTab('frequencyTab', this); runFrequencyAnalysis();">2. Nejčastější Dvojice a Trojice</button>
+    </div>
+
+    <!-- PANEL 1: CUSUM -->
+    <div id="cusumTab" class="tab-content active">
+        <div class="controls">
+            <div>
+                <label>Sledovaná dvojice pro CUSUM:</label>
+                <input type="number" id="num1" min="1" max="49" value="10" style="width: 55px;">
+                <span>&</span>
+                <input type="number" id="num2" min="1" max="49" value="44" style="width: 55px;">
+            </div>
+            <div>
+                <label for="kValue">k hodnota:</label>
+                <input type="number" id="kValue" step="0.001" value="0.015" style="width: 75px;">
+            </div>
+            <div>
+                <label for="hValue">Mez h:</label>
+                <input type="number" id="hValue" step="0.1" value="0.5" style="width: 55px;">
+            </div>
+            <button class="analyze-btn" onclick="runCusumAnalysis()">Přepočítat CUSUM</button>
+        </div>
+
+        <h2>Historický vývoj CUSUM (od nejstaršího k nejnovějšímu)</h2>
+        <table id="resultsTable">
+            <thead>
+                <tr>
+                    <th onclick="sortTable('resultsTable', 0, true)">Pořadí tahů</th>
+                    <th onclick="sortTable('resultsTable', 1, true)">Původní pořadí v textu</th>
+                    <th onclick="sortTable('resultsTable', 2, false)">Vylosovaná čísla</th>
+                    <th onclick="sortTable('resultsTable', 3, true)">Padla dvojice?</th>
+                    <th onclick="sortTable('resultsTable', 4, true)">CUSUM hodnota</th>
+                    <th style="cursor: default;">CUSUM Trend</th>
+                    <th onclick="sortTable('resultsTable', 6, false)">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td colspan="7" style="text-align: center; color: #a0aec0;">Čeká se na vložení dat...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- PANEL 2: ČETNOSTI -->
+    <div id="frequencyTab" class="tab-content">
+        <div class="flex-tables">
+            <div class="flex-child">
+                <h2>Nejčastější DVOJICE čísel</h2>
+                <table id="pairsTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable('pairsTable', 0, false)">Dvojice čísel</th>
+                            <th onclick="sortTable('pairsTable', 1, true)">Počet výskytů</th>
+                            <th onclick="sortTable('pairsTable', 2, true)">Úspěšnost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="3" style="text-align: center; color: #a0aec0;">Generování...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex-child">
+                <h2>Nejčastější TROJICE čísel</h2>
+                <table id="triplesTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTable('triplesTable', 0, false)">Trojice čísel</th>
+                            <th onclick="sortTable('triplesTable', 1, true)">Počet výskytů</th>
+                            <th onclick="sortTable('triplesTable', 2, true)">Úspěšnost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td colspan="3" style="text-align: center; color: #a0aec0;">Generování...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let globalDraws = [];
+let sortDirections = {};
+
+function extractDrawsFromText() {
+    const rawText = document.getElementById('jsonTextArea').value;
+    const infoLog = document.getElementById('infoLog');
+    infoLog.innerText = '';
+
+    // Regulární výraz vyhledá všechny sekvence čísel oddělených čárkami/znaky uvnitř hranatých závorek nebo volně
+    // Najde šestice čísel v rozsahu 1-49
+    const regex = /(?:\[?\s*([1-9]|[1-4][0-9])\s*,\s*([1-9]|[1-4][0-9])\s*,\s*([1-9]|[1-4][0-9])\s*,\s*([1-9]|[1-4][0-9])\s*,\s*([1-9]|[1-4][0-9])\s*,\s*([1-9]|[1-4][0-9])\s*\]?)/g;
+    
+    let matches;
+    let tempDraws = [];
+
+    // Hledání všech regulérních šestic čísel v textu
+    while ((matches = regex.exec(rawText)) !== null) {
+        const draw = [
+            parseInt(matches[1]),
+            parseInt(matches[2]),
+            parseInt(matches[3]),
+            parseInt(matches[4]),
+            parseInt(matches[5]),
+            parseInt(matches[6])
+        ];
+        tempDraws.push(draw);
+    }
+
+    if (tempDraws.length === 0) {
+        infoLog.style.color = "#e53e3e";
+        infoLog.innerText = "Chyba: V textu se nepodařilo najít žádné ucelené šestice čísel (tahy).";
+        document.getElementById('tabContainer').style.opacity = "0.5";
+        document.getElementById('tabContainer').style.pointerEvents = "none";
+        return;
+    }
+
+    globalDraws = tempDraws;
+    infoLog.style.color = "#2b6cb0";
+    infoLog.innerText = `Úspěch! Z textu bylo bezpečně extrahováno ${globalDraws.length} kompletních tahů.`;
+    
+    document.getElementById('downloadedInfo').innerText = `Načteno tahů: ${globalDraws.length} | Analýza připravena.`;
+    const tabs = document.getElementById('tabContainer');
+    tabs.style.opacity = "1";
+    tabs.style.pointerEvents = "auto";
+    
+    runCusumAnalysis();
+    if(document.getElementById('frequencyTab').classList.contains('active')) {
+        runFrequencyAnalysis();
+    }
+}
+
+function switchTab(tabId, btn) {
+    document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(tb => tb.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    btn.classList.add('active');
+}
+
