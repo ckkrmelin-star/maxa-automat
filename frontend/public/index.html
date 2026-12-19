@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Loterie v číslech – Analytický přehled</title>
+  <meta name="description" content="Popisná statistika historických tahů českých loterií. Pouze pro informativní účely, 18+." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/base.css" />
+  <link rel="stylesheet" href="/css/mobile.css" />
+  <link rel="stylesheet" href="/css/components.css" />
+  <link rel="stylesheet" href="/css/additions.css" />
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          <span id="gameTitle">Analytický přehled</span>
+          <span class="badge" id="totalDrawsBadge">Načítám databázi...</span>
+        </h1>
+        <div class="status-line" id="sourceStatus">Synchronizuji statistická data...</div>
+      </div>
+
+      <div class="latest-draws" id="latestDraws">
+        <div class="draw-box">
+          <div class="draw-meta"><span class="draw-date-fixed">Načítám poslední tah...</span></div>
+          <div class="balls-row"></div>
+        </div>
+      </div>
+
+      <div class="header-actions auth-bar">
+        <span class="user-pill pill-anon" id="authStatusBadge">FREE verze</span>
+        <button id="btnLogin" class="btn-outline" type="button">Přihlásit se</button>
+        <button id="btnAccount" class="btn-outline hidden" type="button">Můj účet</button>
+        <a href="/metodika.html" class="btn-outline">📖 Metodika</a>
+        <button id="btnRefresh" type="button" title="Aktualizuje nejnovější statistická data">↻ Obnovit</button>
+      </div>
+    </header>
+
+    <div class="disclaimer-bar" role="note">
+      <strong>Upozornění:</strong> LOTERIE NEMÁ PAMĚŤ. Každé losování je nezávislé a žádná statistika nezvyšuje šanci
+      na výhru. Přehledy na této stránce jsou pouze popisnou statistikou historických tahů pro informační a studijní
+      účely. Určeno osobám starším 18 let. Nejsme spojeni s provozovateli loterií (Allwyn, MAXA).
+    </div>
+
+    <div class="regime-bar">
+      <div class="regime-group">
+        <div class="regime-btns" id="gameTabs" aria-label="Výběr hry"></div>
+        <div class="regime-btns hidden" id="sliceBar" aria-label="Výběr části dat"></div>
+      </div>
+      <div class="regime-meta" id="regimeMeta">Aktivní režim: Všechny tahy</div>
+    </div>
+
+    <div class="notice-bar hidden" id="notice" role="status"></div>
+    <main class="cards-grid" id="cardsGrid"></main>
+
+    <footer class="site-footer">
+      <a href="/metodika.html#vop">Obchodní podmínky</a> ·
+      <a href="/metodika.html#gdpr">Ochrana osobních údajů</a> ·
+      <a href="/metodika.html#hrani">Zodpovědné hraní</a>
+    </footer>
+  </div>
+
+  <dialog id="authDialog" class="modal">
+    <form method="dialog" class="modal-card" id="authForm" novalidate>
+      <h3 id="authTitle">Účet předplatitele</h3>
+      <p id="authIntro">Přihlaste se nebo si vytvořte účet e-mailem a heslem.</p>
+      <input type="email" id="authEmail" class="modal-input" placeholder="vas@email.cz" autocomplete="email" required />
+      <input type="password" id="authPass" class="modal-input" placeholder="Heslo (min. 10 znaků)"
+             autocomplete="current-password" minlength="10" required />
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" id="authCancel">Zavřít</button>
+        <button type="button" class="btn-outline" id="authSwitch">Nová registrace</button>
+        <button type="submit" id="authSubmit">Přihlásit se</button>
+      </div>
+      <p class="small"><a href="#" id="authForgot">Zapomenuté heslo? Poslat odkaz na e-mail</a></p>
+      <div class="form-msg" id="authMsg" role="alert"></div>
+    </form>
+  </dialog>
+
+  <dialog id="accountDialog" class="modal">
+    <div class="modal-card">
+      <h3>Můj účet</h3>
+      <div id="accountInfo"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline hidden" id="btnResend">Poslat ověřovací e-mail</button>
+        <button type="button" class="btn-outline hidden" id="btnPortal">Spravovat předplatné</button>
+        <button type="button" class="btn-outline" id="btnLogout">Odhlásit</button>
+      </div>
+      <details class="danger-zone">
+        <summary>Smazat účet</summary>
+        <p>Smaže účet i údaje o předplatném a zruší běžící předplatné.</p>
+        <input type="password" id="deletePass" class="modal-input" placeholder="Heslo pro potvrzení"
+               autocomplete="current-password" />
+        <button type="button" class="btn-danger" id="btnDelete">Trvale smazat účet</button>
+      </details>
+      <div class="modal-actions">
+        <button type="button" class="btn-outline" id="accountClose">Zavřít</button>
+      </div>
+      <div class="form-msg" id="accountMsg" role="alert"></div>
+    </div>
+  </dialog>
+
+  <dialog id="resetDialog" class="modal">
+    <form method="dialog" class="modal-card" id="resetForm">
+      <h3>Nové heslo</h3>
+      <p>Zadejte nové heslo (alespoň 10 znaků).</p>
+      <input type="password" id="resetPass" class="modal-input" autocomplete="new-password" minlength="10" required />
+      <div class="modal-actions">
+        <button type="submit">Uložit heslo</button>
+      </div>
+      <div class="form-msg" id="resetMsg" role="alert"></div>
+    </form>
+  </dialog>
+</body>
+</html>

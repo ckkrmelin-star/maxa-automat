@@ -1,0 +1,87 @@
+# Tests on every PR and push to main; on main also builds the single image (FastAPI serving the API
+# and the static frontend) and pushes it to GHCR. Deployment is not done from here: the deploy repo (Argo CD, chart charts/lottery)
+# follows the newest main-<YYYYMMDDHHmmss> tag through Argo CD Image Updater.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lottery
+          POSTGRES_PASSWORD: lottery
+          POSTGRES_DB: lottery_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lottery -d lottery_test"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      APP_TEST_DATABASE_URL: postgresql+psycopg://lottery:lottery@localhost:5432/lottery_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check app tests migrations
+      - run: pytest -q
+
+  image:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tags
+        id: tags
+        # main-<commit time UTC> is what Image Updater follows (alphabetical = chronological);
+        # sha-<short> identifies the commit.
+        run: |
+          stamp=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y%m%d%H%M%S)
+          image=ghcr.io/${{ github.repository_owner }}/maxa-automat
+          image=${image,,}
+          {
+            echo "tags<<EOF"
+            echo "$image:main-$stamp"
+            echo "$image:sha-${GITHUB_SHA::7}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: api
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

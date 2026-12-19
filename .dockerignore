@@ -1,0 +1,17 @@
+# Build context is the repo root; only backend/ and frontend/public are copied.
+**
+!backend/requirements.txt
+!backend/requirements-dev.txt
+!backend/pyproject.toml
+!backend/alembic.ini
+!backend/migrations
+!backend/app
+!backend/seed
+!backend/tests
+!frontend/public
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/*.db
+**/.env
