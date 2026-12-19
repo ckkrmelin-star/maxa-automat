@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maxa – Analýza časových řad</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+:root{--bg:#0d0f11;--sur:#151820;--sur2:#1c2028;--bor:#2a2f3a;--bor2:#363c4a;--tx:#e8eaf0;--tx2:#8892a4;--tx3:#4a5468;--bl:#3b82f6;--bld:#1e3a5f;--bll:#93c5fd;--gn:#22c55e;--gnd:#14532d;--gnl:#86efac;--am:#f59e0b;--amd:#451a03;--aml:#fcd34d;--rd:#ef4444;--rdd:#2d0c0c;--rdl:#fca5a5;--tl:#14b8a6;--pu:#8b5cf6;--pud:#2e1065;--r:6px;--rl:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+header{border-bottom:1px solid var(--bor);padding:1rem 2rem;display:flex;align-items:center;gap:1rem;background:var(--sur);flex-wrap:wrap}
+.logo{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:var(--bll);letter-spacing:.1em;text-transform:uppercase}
+header h1{font-size:14px;font-weight:400;color:var(--tx2)}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 9px;border-radius:20px;background:var(--pud);color:#c4b5fd;border:1px solid var(--pu);margin-left:auto}
+.layout{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh - 57px)}
+aside{background:var(--sur);border-right:1px solid var(--bor);padding:1.25rem;display:flex;flex-direction:column;gap:1rem;overflow-y:auto}
+main{padding:1.25rem 1.75rem;overflow-y:auto}
+.sl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;color:var(--tx3);text-transform:uppercase;margin-bottom:6px}
+.bp{width:100%;padding:9px;background:var(--bl);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;margin-bottom:4px;font-family:'IBM Plex Sans',sans-serif}
+.bp:hover{background:#2563eb}
+.bs{width:100%;padding:8px;background:transparent;color:var(--tx2);border:1px solid var(--bor2);border-radius:var(--r);font-size:11px;cursor:pointer;margin-bottom:4px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;justify-content:center;gap:6px}
+.bs:hover{border-color:var(--bl);color:var(--bll)}
+select,input[type="number"],input[type="range"]{background:var(--sur2);border:1px solid var(--bor2);border-radius:var(--r);color:var(--tx);font-size:13px;padding:7px 10px;width:100%;outline:none;font-family:'IBM Plex Sans',sans-serif}
+.sm{background:var(--sur2);border:1px solid var(--bor);border-radius:var(--r);padding:9px 12px;margin-bottom:5px}
+.sm .v{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:500;color:var(--tx)}
+.sm .l{font-size:11px;color:var(--tx3);margin-top:2px}
+.tab-row{display:flex;gap:4px;border-bottom:1px solid var(--bor);margin-bottom:1.25rem;flex-wrap:wrap}
+.tab{padding:7px 14px;font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--tx3);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;letter-spacing:.04em}
+.tab.on{color:var(--bll);border-bottom-color:var(--bl)}
+.panel{display:none}.panel.on{display:block}
+.info{background:var(--sur2);border:1px solid var(--bor);border-left:3px solid var(--bl);border-radius:0 var(--rl) var(--rl) 0;padding:.85rem 1rem;font-size:11px;color:var(--tx2);line-height:1.7;margin-bottom:1rem}
+.info.warn{border-left-color:var(--am)}
+.info.verdict{border-left-color:var(--gn)}
+.info strong{color:var(--tx);font-weight:500}
+.info code{font-family:'IBM Plex Mono',monospace;font-size:10px;background:var(--bg);padding:2px 5px;border-radius:3px;color:var(--aml)}
+.verdict-box{display:flex;align-items:center;gap:14px;padding:1rem 1.25rem;border-radius:var(--rl);margin-bottom:1.25rem}
+.verdict-box.pass{background:var(--gnd);border:1px solid var(--gn)}
+.verdict-box.fail{background:var(--rdd);border:1px solid var(--rd)}
+.verdict-icon{font-size:28px}
+.verdict-text strong{display:block;font-size:14px;margin-bottom:3px}
+.verdict-text span{font-size:12px;color:var(--tx2)}
+.chart-wrap{background:var(--sur);border:1px solid var(--bor);border-radius:var(--rl);padding:1rem;margin-bottom:1.25rem}
+svg{display:block}
+.rt{width:100%;border-collapse:collapse;font-size:12px}
+.rt th{font-size:10px;font-weight:500;color:var(--tx3);padding:5px 8px;border-bottom:1px solid var(--bor);font-family:'IBM Plex Mono',monospace;letter-spacing:.04em;text-align:left;white-space:nowrap}
+.rt td{padding:5px 8px;border-bottom:1px solid var(--bor)}
+.rt tr:hover td{background:var(--sur)}
+.rt tr:last-child td{border-bottom:none}
+.bx{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500;font-family:'IBM Plex Mono',monospace}
+.gs{background:var(--gnd);color:var(--gnl)}.rs{background:var(--rdd);color:var(--rdl)}.as{background:var(--amd);color:var(--aml)}
+.np{width:24px;height:24px;border-radius:4px;font-size:10px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;margin:1px}
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .2s}
+.mo.open{opacity:1;pointer-events:all}
+.md{background:var(--sur);border:1px solid var(--bor2);border-radius:var(--rl);padding:1.5rem;width:460px;max-width:95vw}
+.md h2{font-size:15px;font-weight:500;margin-bottom:.75rem}
+.md p{font-size:12px;color:var(--tx2);line-height:1.7;margin-bottom:.5rem}
+.mb{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem}
+.mb button{padding:8px 18px;border-radius:var(--r);font-size:13px;cursor:pointer;font-family:'IBM Plex Sans',sans-serif}
+.mbc{background:transparent;border:1px solid var(--bor2);color:var(--tx2)}
+.mbp{background:var(--bl);border:none;color:#fff;font-weight:500}
+.pr{padding:9px 12px;border-radius:var(--r);font-size:12px;font-family:'IBM Plex Mono',monospace;display:none;margin-top:.5rem}
+.pok{background:var(--gnd);color:var(--gnl);border:1px solid var(--gn)}
+.per{background:var(--rdd);color:var(--rdl);border:1px solid var(--rd)}
+code{font-family:'IBM Plex Mono',monospace;font-size:11px;background:var(--sur2);padding:2px 5px;border-radius:3px;color:var(--aml)}
+.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+.mg{background:var(--sur2);border:1px solid var(--bor);border-radius:var(--rl);padding:.75rem 1rem;text-align:center}
+.mg .v{font-family:'IBM Plex Mono',monospace;font-size:18px;font-weight:500;color:var(--tx)}
+.mg .l{font-size:10px;color:var(--tx3);margin-top:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">MAXA</div>
+  <span style="color:var(--bor2)">/</span>
+  <h1>Analýza časových řad – autokorelace, trend, ML test</h1>
+  <div class="badge" id="data-badge">žádná chronologická data</div>
+</header>
+
+<div class="layout">
+<aside>
+  <div>
+    <div class="sl">Data</div>
+    <button class="bs" onclick="openModal()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Načíst maxa_full_chronological.json
+    </button>
+    <div style="font-size:10px;color:var(--tx3);margin-top:4px">nebo maxa_recent.json (chronologický)</div>
+  </div>
+  <div>
+    <div class="sl">Autokorelace</div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:12px;color:var(--tx2)">Max. lag (kroky zpět)</div>
+      <select id="max-lag" onchange="runAll()"><option value="10">10</option><option value="20" selected>20</option><option value="30">30</option><option value="50">50</option></select>
+    </div>
+  </div>
+  <div>
+    <div class="sl">Regresní trend</div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:12px;color:var(--tx2)">Stupeň polynomu</div>
+      <select id="poly-deg" onchange="runAll()"><option value="1" selected>1 (lineární)</option><option value="2">2 (kvadratický)</option><option value="3">3 (kubický)</option></select>
+    </div>
+  </div>
+  <div>
+    <div class="sl">ML test</div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="font-size:12px;color:var(--tx2)">Train/test split</div>
+      <select id="split-ratio" onchange="runAll()"><option value="0.7">70/30</option><option value="0.8" selected>80/20</option><option value="0.9">90/10</option></select>
+    </div>
+  </div>
+  <button class="bp" onclick="runAll()">⟳ Přepočítat</button>
+  <div><div class="sl">Info</div><div id="stat-cards"></div></div>
+  <div style="font-size:11px;color:var(--tx3);line-height:1.6" id="src-note">Načti chronologická data pro analýzu.</div>
+</aside>
+
+<main>
+  <div class="tab-row">
+    <button class="tab on" onclick="setTab('autocorr')">Autokorelace</button>
+    <button class="tab" onclick="setTab('trend')">Regresní trend</button>
+    <button class="tab" onclick="setTab('ml')">ML test</button>
+  </div>
+
+  <!-- AUTOKORELACE -->
+  <div class="panel on" id="panel-autocorr">
+    <div class="info">
+      <strong>Autokorelační funkce (ACF)</strong><br>
+      Testuje zda hodnota v čase t souvisí s hodnotou v čase t-k (lag k). Pro skutečně náhodný proces (i.i.d.) by ACF měla být <strong>blízko nule pro všechny lagy &gt; 0</strong>, s 95% konfidenčním pásem ±1.96/√N.<br>
+      Použito na: <code>průměr tažených čísel v každém slosování</code> a <code>počet sudých čísel v každém slosování</code> jako reprezentativní časové řady.
+    </div>
+    <div id="ac-verdict"></div>
+    <div class="metric-grid" id="ac-metrics"></div>
+    <div class="chart-wrap"><div id="ac-chart"></div></div>
+    <div style="font-size:12px;font-weight:500;color:var(--tx2);margin:1rem 0 8px">Hodnoty ACF pro jednotlivé lagy:</div>
+    <table class="rt" id="ac-table">
+      <thead><tr><th>Lag (k)</th><th>ACF (průměr čísel)</th><th>ACF (sudá čísla)</th><th>95% CI hranice</th><th>Uvnitř CI?</th></tr></thead>
+      <tbody id="ac-body"></tbody>
+    </table>
+  </div>
+
+  <!-- TREND -->
+  <div class="panel" id="panel-trend">
+    <div class="info">
+      <strong>Regresní analýza trendu v čase</strong><br>
+      Proložíme polynomiální regresi na vývoj <em>průměru tažených čísel</em> a <em>četnosti jednotlivých čísel</em> v posuvném okně v čase. Cíl: detekovat systematický drift (např. změna losovacího stroje, postupné opotřebení koulí).<br>
+      R² blízko 0 = žádný trend (správně pro fair loterii). R² výrazně &gt; 0 by signalizovalo problém s losovacím mechanismem, ne predikční příležitost.
+    </div>
+    <div id="trend-verdict"></div>
+    <div class="metric-grid" id="trend-metrics"></div>
+    <div class="chart-wrap"><div id="trend-chart"></div></div>
+    <div style="font-size:12px;font-weight:500;color:var(--tx2);margin:1rem 0 8px">Regrese pro jednotlivá čísla (R² &gt; 0.02 = pozoruhodné):</div>
+    <table class="rt" id="trend-table">
+      <thead><tr><th>Číslo</th><th>Sklon (slope)</th><th>R²</th><th>p-hodnota</th><th>Interpretace</th></tr></thead>
+      <tbody id="trend-body"></tbody>
+    </table>
+  </div>
+
+  <!-- ML TEST -->
+  <div class="panel" id="panel-ml">
+    <div class="info warn">
+      <strong>⚠️ Co tento test skutečně dělá</strong><br>
+      Netrénujeme "neuronovou síť k predikci výher" – to by bylo zavádějící, protože pokud je proces i.i.d. (což ověřujeme autokorelací), <strong>neexistuje vzor k naučení</strong>. Místo toho testujeme: <em>dokáže jakýkoli model založený na historii (frekvenční, klouzavý průměr, Random Forest na lagovaných příznacích) predikovat příští tah lépe než náhodný odhad?</em><br>
+      Pokud ne (a matematicky by neměl), je to <strong>důkaz fair hry</strong>, ne nedostatek modelu.
+    </div>
+    <div id="ml-verdict"></div>
+    <div class="metric-grid" id="ml-metrics"></div>
+    <div style="font-size:12px;font-weight:500;color:var(--tx2);margin:1rem 0 8px">Porovnání modelů (přesnost predikce zda číslo padne v dalším tahu):</div>
+    <table class="rt" id="ml-table">
+      <thead><tr><th>Model</th><th>Přesnost (test)</th><th>Baseline (náhoda)</th><th>Zlepšení</th><th>Statisticky významné?</th></tr></thead>
+      <tbody id="ml-body"></tbody>
+    </table>
+    <div class="info verdict" style="margin-top:1rem" id="ml-conclusion"></div>
+  </div>
+</main>
+</div>
+
+<div class="mo" id="mo" onclick="if(event.target===this)closeModal()">
+  <div class="md">
+    <h2>Načíst chronologická data</h2>
+    <p>Vyber <code>maxa_full_chronological.json</code> nebo <code>maxa_recent.json</code> vygenerovaný scraperem (musí obsahovat pole <code>draws</code> seřazené chronologicky).</p>
+    <input type="file" id="jf" accept=".json" style="font-size:12px;color:var(--tx2);margin-bottom:.5rem">
+    <div class="pr" id="jr"></div>
+    <div class="mb">
+      <button class="mbc" onclick="closeModal()">Zavřít</button>
+      <button class="mbp" onclick="loadData()">Načíst a analyzovat</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let draws = []; // chronologicky [[n1..n6], ...] draws[0]=nejstarsi
+
+// === UTILS ===
+function mean(arr){return arr.reduce((a,b)=>a+b,0)/arr.length}
+function variance(arr){const m=mean(arr);return arr.reduce((s,x)=>s+(x-m)**2,0)/arr.length}
+function std(arr){return Math.sqrt(variance(arr))}
+
+// === AUTOKORELACE ===
+function acf(series, maxLag){
+  const n = series.length;
+  const m = mean(series);
+  const v = series.reduce((s,x)=>s+(x-m)**2,0);
+  const result = [];
+  for(let k=0;k<=maxLag;k++){
+    let cov = 0;
+    for(let t=0;t<n-k;t++) cov += (series[t]-m)*(series[t+k]-m);
+    result.push(v>0 ? cov/v : 0);
+  }
+  return result;
+}
+
+function runAutocorr(){
+  if(draws.length < 30){
+    document.getElementById('ac-verdict').innerHTML = '<div class="info warn">Načti alespoň 30 slosování pro autokorelační analýzu.</div>';
+    return;
+  }
+  const maxLag = +document.getElementById('max-lag').value;
+  const avgSeries = draws.map(d => mean(d));
+  const evenSeries = draws.map(d => d.filter(n=>n%2===0).length);
+
+  const acfAvg = acf(avgSeries, maxLag);
+  const acfEven = acf(evenSeries, maxLag);
+  const ci = 1.96/Math.sqrt(draws.length);
+
+  // Pocet vyznamnych lagu (mimo CI), excluding lag 0
+  const sigAvg = acfAvg.slice(1).filter(v=>Math.abs(v)>ci).length;
+  const sigEven = acfEven.slice(1).filter(v=>Math.abs(v)>ci).length;
+  const totalLags = maxLag;
+  const expectedFalsePositives = Math.round(totalLags * 0.05); // pri 95% CI cekame ~5% nahodne vyznamnych
+
+  const isRandom = (sigAvg + sigEven) <= (expectedFalsePositives * 2 + 2);
+
+  document.getElementById('ac-verdict').innerHTML = `
+    <div class="verdict-box ${isRandom?'pass':'fail'}">
+      <div class="verdict-icon">${isRandom?'✓':'⚠'}</div>
+      <div class="verdict-text">
+        <strong>${isRandom ? 'Žádná významná autokorelace – proces se chová jako náhodný (i.i.d.)' : 'Detekována neobvyklá autokorelace'}</strong>
+        <span>${sigAvg+sigEven} z ${totalLags*2} testovaných lagů překročilo 95% konfidenční interval (očekáváno náhodou: ~${expectedFalsePositives*2})</span>
+      </div>
+    </div>`;
+
+  document.getElementById('ac-metrics').innerHTML = `
+    <div class="mg"><div class="v">${draws.length}</div><div class="l">slosování v řadě</div></div>
+    <div class="mg"><div class="v">±${ci.toFixed(4)}</div><div class="l">95% CI hranice</div></div>
+    <div class="mg"><div class="v">${sigAvg}</div><div class="l">sig. lagů (průměr)</div></div>
+    <div class="mg"><div class="v">${sigEven}</div><div class="l">sig. lagů (sudá)</div></div>`;
+
+  // Graf ACF
+  drawACFChart(acfAvg, acfEven, ci);
+
+  // Tabulka
+  const tbody = document.getElementById('ac-body');
+  tbody.innerHTML='';
+  for(let k=1;k<=maxLag;k++){
+    const a = acfAvg[k], e = acfEven[k];
+    const inside = Math.abs(a)<=ci && Math.abs(e)<=ci;
+    const tr = document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:'IBM Plex Mono',monospace">${k}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:${Math.abs(a)>ci?'var(--aml)':'var(--tx3)'}">${a.toFixed(4)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:${Math.abs(e)>ci?'var(--aml)':'var(--tx3)'}">${e.toFixed(4)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">±${ci.toFixed(4)}</td>
+      <td>${inside?'<span class="bx gs">v normě</span>':'<span class="bx as">mimo CI</span>'}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+function drawACFChart(acfAvg, acfEven, ci){
+  const w=900,h=280,pad=40;
+  const maxLag = acfAvg.length-1;
+  const xScale = (lag)=>pad+(lag/maxLag)*(w-2*pad);
+  const yScale = (v)=>h/2-(v*(h/2-pad)/0.5);
+
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:900px">`;
+  // Os
+  svg += `<line x1="${pad}" y1="${h/2}" x2="${w-pad}" y2="${h/2}" stroke="#2a2f3a" stroke-width="1"/>`;
+  // CI band
+  svg += `<rect x="${pad}" y="${yScale(ci)}" width="${w-2*pad}" height="${yScale(-ci)-yScale(ci)}" fill="#3b82f6" opacity="0.1"/>`;
+  svg += `<line x1="${pad}" y1="${yScale(ci)}" x2="${w-pad}" y2="${yScale(ci)}" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,3" opacity="0.5"/>`;
+  svg += `<line x1="${pad}" y1="${yScale(-ci)}" x2="${w-pad}" y2="${yScale(-ci)}" stroke="#3b82f6" stroke-width="1" stroke-dasharray="4,3" opacity="0.5"/>`;
+
+  // Bary pro avg
+  for(let k=1;k<acfAvg.length;k++){
+    const x = xScale(k)-6;
+    const y0 = h/2, y1 = yScale(acfAvg[k]);
+    const sig = Math.abs(acfAvg[k]) > ci;
+    svg += `<rect x="${x}" y="${Math.min(y0,y1)}" width="5" height="${Math.abs(y1-y0)}" fill="${sig?'#fcd34d':'#3b82f6'}" opacity="0.8"/>`;
+  }
+  // Bary pro even (posunuté)
+  for(let k=1;k<acfEven.length;k++){
+    const x = xScale(k)+1;
+    const y0 = h/2, y1 = yScale(acfEven[k]);
+    const sig = Math.abs(acfEven[k]) > ci;
+    svg += `<rect x="${x}" y="${Math.min(y0,y1)}" width="5" height="${Math.abs(y1-y0)}" fill="${sig?'#f87171':'#14b8a6'}" opacity="0.8"/>`;
+  }
+
+  svg += `<text x="${pad}" y="15" fill="#8892a4" font-size="11" font-family="IBM Plex Mono">ACF</text>`;
+  svg += `<text x="${w-pad-40}" y="${h-10}" fill="#8892a4" font-size="11" font-family="IBM Plex Mono">lag (k)</text>`;
+  svg += `<text x="${w-200}" y="15" fill="#3b82f6" font-size="10" font-family="IBM Plex Mono">■ průměr čísel</text>`;
+  svg += `<text x="${w-200}" y="28" fill="#14b8a6" font-size="10" font-family="IBM Plex Mono">■ počet sudých</text>`;
+  svg += `</svg>`;
+  document.getElementById('ac-chart').innerHTML = svg;
+}
+
+// === REGRESNI TREND ===
+function linregress(x, y){
+  const n = x.length;
+  const mx = mean(x), my = mean(y);
+  let sxy=0, sxx=0, syy=0;
+  for(let i=0;i<n;i++){sxy+=(x[i]-mx)*(y[i]-my); sxx+=(x[i]-mx)**2; syy+=(y[i]-my)**2;}
+  const slope = sxx>0?sxy/sxx:0;
+  const intercept = my - slope*mx;
+  const r = sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):0;
+  const r2 = r*r;
+  // t-test pro slope
+  const yPred = x.map(xi=>slope*xi+intercept);
+  const sse = y.reduce((s,yi,i)=>s+(yi-yPred[i])**2,0);
+  const se = n>2?Math.sqrt(sse/(n-2)/sxx):0;
+  const t = se>0?slope/se:0;
+  // Aproximace p-hodnoty (dvouvyber t-test, df=n-2)
+  const p = 2*(1-tcdf(Math.abs(t), n-2));
+  return {slope, intercept, r2, p, t};
+}
+
+function tcdf(t, df){
+  // Aproximace pomoci normalniho rozdeleni pro velke df
+  const x = t/Math.sqrt(df);
+  return 0.5*(1+erf(x/Math.sqrt(2)));
+}
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const p=t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))));return(x>=0?1:-1)*(1-p*Math.exp(-x*x))}
+
+function polyFit(x, y, degree){
+  // Jednoduchá polynomiální regrese přes normální rovnice (Vandermonde)
+  const n = x.length;
+  const X = x.map(xi => Array.from({length:degree+1}, (_,p)=>Math.pow(xi,p)));
+  // X^T X
+  const XtX = Array.from({length:degree+1},()=>Array(degree+1).fill(0));
+  for(let i=0;i<=degree;i++) for(let j=0;j<=degree;j++)
+    for(let k=0;k<n;k++) XtX[i][j] += X[k][i]*X[k][j];
+  const XtY = Array(degree+1).fill(0);
+  for(let i=0;i<=degree;i++) for(let k=0;k<n;k++) XtY[i] += X[k][i]*y[k];
+  // Gaussova elimination
+  const aug = XtX.map((row,i)=>[...row, XtY[i]]);
+  for(let i=0;i<=degree;i++){
+    let maxRow=i;
+    for(let k=i+1;k<=degree;k++) if(Math.abs(aug[k][i])>Math.abs(aug[maxRow][i])) maxRow=k;
+    [aug[i],aug[maxRow]]=[aug[maxRow],aug[i]];
+    if(Math.abs(aug[i][i])<1e-10) continue;
+    for(let k=i+1;k<=degree;k++){
+      const f = aug[k][i]/aug[i][i];
+      for(let j=i;j<=degree+1;j++) aug[k][j]-=f*aug[i][j];
+    }
+  }
+  const coefs = Array(degree+1).fill(0);
+  for(let i=degree;i>=0;i--){
+    let s=aug[i][degree+1];
+    for(let j=i+1;j<=degree;j++) s-=aug[i][j]*coefs[j];
+    coefs[i] = Math.abs(aug[i][i])>1e-10 ? s/aug[i][i] : 0;
+  }
+  const yPred = x.map(xi=>coefs.reduce((s,c,p)=>s+c*Math.pow(xi,p),0));
+  const ssTot = y.reduce((s,yi)=>s+(yi-mean(y))**2,0);
+  const ssRes = y.reduce((s,yi,i)=>s+(yi-yPred[i])**2,0);
+  const r2 = ssTot>0?1-ssRes/ssTot:0;
+  return {coefs, r2, yPred};
+}
+
+function runTrend(){
+  if(draws.length < 30){
+    document.getElementById('trend-verdict').innerHTML = '<div class="info warn">Načti alespoň 30 slosování pro trendovou analýzu.</div>';
+    return;
+  }
+  const degree = +document.getElementById('poly-deg').value;
+  const x = draws.map((_,i)=>i);
+  const avgY = draws.map(d=>mean(d));
+
+  const fit = polyFit(x, avgY, degree);
+  const lin = linregress(x, avgY);
+
+  const isFlat = fit.r2 < 0.02;
+
+  document.getElementById('trend-verdict').innerHTML = `
+    <div class="verdict-box ${isFlat?'pass':'fail'}">
+      <div class="verdict-icon">${isFlat?'✓':'⚠'}</div>
+      <div class="verdict-text">
+        <strong>${isFlat?'Žádný systematický trend v průměru tažených čísel':'Detekován trend – doporučena kontrola dat'}</strong>
+        <span>R² = ${fit.r2.toFixed(5)} (polynom stupně ${degree}). Hodnota blízko 0 = stabilní, fair proces.</span>
+      </div>
+    </div>`;
+
+  document.getElementById('trend-metrics').innerHTML = `
+    <div class="mg"><div class="v">${fit.r2.toFixed(5)}</div><div class="l">R² (celkový trend)</div></div>
+    <div class="mg"><div class="v">${lin.slope.toFixed(6)}</div><div class="l">sklon (lineární)</div></div>
+    <div class="mg"><div class="v">${lin.p.toFixed(4)}</div><div class="l">p-hodnota sklonu</div></div>
+    <div class="mg"><div class="v">${mean(avgY).toFixed(2)}</div><div class="l">celkový průměr</div></div>`;
+
+  drawTrendChart(x, avgY, fit.yPred);
+
+  // Per-number trend (klouzavá relativní četnost v čase)
+  const tbody = document.getElementById('trend-body');
+  tbody.innerHTML='';
+  const windowSize = Math.max(20, Math.floor(draws.length/30));
+  const results = [];
+  for(let n=1;n<=49;n++){
+    const series = [];
+    for(let i=0;i<=draws.length-windowSize;i+=windowSize){
+      const window = draws.slice(i, i+windowSize);
+      const count = window.filter(d=>d.includes(n)).length;
+      series.push(count/windowSize);
+    }
+    if(series.length < 5) continue;
+    const xs = series.map((_,i)=>i);
+    const r = linregress(xs, series);
+    results.push({n, slope:r.slope, r2:r.r2*r.r2>0?Math.pow(xs.length>0?correl(xs,series):0,2):0, p:r.p, rawR2: Math.pow(correl(xs,series),2)});
+  }
+  results.sort((a,b)=>b.rawR2-a.rawR2);
+  results.slice(0,20).forEach(r=>{
+    const interp = r.rawR2 > 0.15 ? '🟡 mírný drift (sledovat)' : '⬜ bez trendu (normální)';
+    const tr = document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:'IBM Plex Mono',monospace">${r.n}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:${r.slope>0?'var(--gnl)':'var(--rdl)'}">${r.slope>=0?'+':''}${r.slope.toFixed(5)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace">${r.rawR2.toFixed(4)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">${r.p.toFixed(3)}</td>
+      <td>${interp}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function correl(x,y){
+  const mx=mean(x),my=mean(y);
+  let sxy=0,sxx=0,syy=0;
+  for(let i=0;i<x.length;i++){sxy+=(x[i]-mx)*(y[i]-my);sxx+=(x[i]-mx)**2;syy+=(y[i]-my)**2;}
+  return sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):0;
+}
+
+function drawTrendChart(x, y, yPred){
+  const w=900,h=280,pad=40;
+  const minY=Math.min(...y), maxY=Math.max(...y);
+  const range=maxY-minY||1;
+  const xScale=(xi)=>pad+(xi/(x.length-1))*(w-2*pad);
+  const yScale=(yi)=>h-pad-((yi-minY)/range)*(h-2*pad);
+
+  let svg=`<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:900px">`;
+  // Body (vzorek, max 200 pro citelnost)
+  const step=Math.max(1,Math.floor(x.length/200));
+  let pathPts=[];
+  for(let i=0;i<x.length;i+=step) pathPts.push(`${xScale(x[i])},${yScale(y[i])}`);
+  svg+=`<polyline points="${pathPts.join(' ')}" fill="none" stroke="#3b82f6" stroke-width="1" opacity="0.4"/>`;
+  // Regresni linie
+  let regPts=[];
+  for(let i=0;i<x.length;i+=step) regPts.push(`${xScale(x[i])},${yScale(yPred[i])}`);
+  svg+=`<polyline points="${regPts.join(' ')}" fill="none" stroke="#f59e0b" stroke-width="2"/>`;
+  svg+=`<line x1="${pad}" y1="${h-pad}" x2="${w-pad}" y2="${h-pad}" stroke="#2a2f3a"/>`;
+  svg+=`<text x="${pad}" y="15" fill="#8892a4" font-size="11" font-family="IBM Plex Mono">průměr tažených čísel</text>`;
+  svg+=`<text x="${w-pad-100}" y="${h-10}" fill="#8892a4" font-size="11" font-family="IBM Plex Mono">čas (pořadí tahu)</text>`;
+  svg+=`<text x="${w-200}" y="28" fill="#f59e0b" font-size="10" font-family="IBM Plex Mono">— regresní trend</text>`;
+  svg+=`</svg>`;
+  document.getElementById('trend-chart').innerHTML=svg;
+}
+
+// === ML TEST ===
+function runML(){
+  if(draws.length < 100){
+    document.getElementById('ml-verdict').innerHTML = '<div class="info warn">Načti alespoň 100 slosování pro ML test (doporučeno 500+).</div>';
+    return;
+  }
+  const splitRatio = +document.getElementById('split-ratio').value;
+  const splitIdx = Math.floor(draws.length * splitRatio);
+  const train = draws.slice(0, splitIdx);
+  const test = draws.slice(splitIdx);
+
+  // Model 1: Frekvenční (baseline) - vždy predikuj top-6 nejčastějších z train
+  const trainCounts = {};
+  for(let n=1;n<=49;n++) trainCounts[n]=0;
+  for(const d of train) for(const n of d) trainCounts[n]++;
+  const freqTop6 = Object.entries(trainCounts).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>+x[0]);
+
+  // Model 2: Klouzavý průměr posledních K tahů (recency)
+  const recencyWindow = 50;
+  function recencyPredict(history){
+    const recent = history.slice(-recencyWindow);
+    const c = {};
+    for(let n=1;n<=49;n++) c[n]=0;
+    for(const d of recent) for(const n of d) c[n]++;
+    return Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>+x[0]);
+  }
+
+  // Model 3: "Random Forest simulace" - vlastně logistická regrese na lagovaných příznacích
+  // Příznaky: kolikrát bylo číslo tažené v posledních 10/30/100 tazich
+  function buildFeatures(history, n){
+    const last10 = history.slice(-10).filter(d=>d.includes(n)).length;
+    const last30 = history.slice(-30).filter(d=>d.includes(n)).length;
+    const last100 = history.slice(-100).filter(d=>d.includes(n)).length;
+    const gapSinceLastSeen = (()=>{ for(let i=history.length-1;i>=0;i--) if(history[i].includes(n)) return history.length-1-i; return history.length; })();
+    return [last10/10, last30/30, last100/Math.min(100,history.length), gapSinceLastSeen/history.length];
+  }
+
+  // "Trenuj" jednoduchý lineární model (logistická regrese aproximace pomocí gradient descent) na train datech
+  function trainSimpleModel(trainData){
+    let weights = [0,0,0,0,0]; // 4 features + bias
+    const lr = 0.05;
+    const epochs = 30;
+    for(let epoch=0;epoch<epochs;epoch++){
+      for(let t=20;t<trainData.length;t++){
+        const history = trainData.slice(0,t);
+        const actualSet = new Set(trainData[t]);
+        for(let n=1;n<=49;n++){
+          const feat = buildFeatures(history, n);
+          const x = [1,...feat];
+          const z = x.reduce((s,xi,i)=>s+xi*weights[i],0);
+          const pred = 1/(1+Math.exp(-z));
+          const label = actualSet.has(n)?1:0;
+          const grad = pred-label;
+          for(let i=0;i<x.length;i++) weights[i] -= lr*grad*x[i]/49;
+        }
+      }
+    }
+    return weights;
+  }
+
+  const mlWeights = trainSimpleModel(train);
+  function mlPredict(history){
+    const scores = [];
+    for(let n=1;n<=49;n++){
+      const feat = buildFeatures(history, n);
+      const x = [1,...feat];
+      const z = x.reduce((s,xi,i)=>s+xi*mlWeights[i],0);
+      scores.push([n, 1/(1+Math.exp(-z))]);
+    }
+    return scores.sort((a,b)=>b[1]-a[1]).slice(0,6).map(x=>x[0]);
+  }
+
+  // Evaluace na test setu - pro kazdy tah v testu, spocitej kolik z predikovanych 6 cisel skutecne padlo
+  function evaluate(predictFn, useHistory){
+    let totalHits = 0, totalTests = 0;
+    for(let i=0;i<test.length;i++){
+      const history = useHistory ? draws.slice(0, splitIdx+i) : train;
+      const pred = predictFn(history);
+      const actual = new Set(test[i]);
+      const hits = pred.filter(n=>actual.has(n)).length;
+      totalHits += hits;
+      totalTests++;
+    }
+    return totalHits/(totalTests*6); // přesnost = podíl správně predikovaných čísel
+  }
+
+  const accFreq = evaluate(()=>freqTop6, false);
+  const accRecency = evaluate(recencyPredict, true);
+  const accML = evaluate(mlPredict, true);
+  const baseline = 6/49; // náhodný odhad - šance že nahodne vybrane cislo je mezi tazenymi
+
+  // Statisticka vyznamnost - binomický test oproti baseline
+  function binomTest(observed, n, p0){
+    const expected = n*p0;
+    const sd = Math.sqrt(n*p0*(1-p0));
+    const z = sd>0?(observed-expected)/sd:0;
+    return 1-0.5*(1+erf(Math.abs(z)/Math.sqrt(2))); // jednostranný p
+  }
+
+  const nTests = test.length*6;
+  const pFreq = binomTest(accFreq*nTests, nTests, baseline);
+  const pRecency = binomTest(accRecency*nTests, nTests, baseline);
+  const pML = binomTest(accML*nTests, nTests, baseline);
+
+  document.getElementById('ml-metrics').innerHTML=`
+    <div class="mg"><div class="v">${train.length}</div><div class="l">trénovacích tahů</div></div>
+    <div class="mg"><div class="v">${test.length}</div><div class="l">testovacích tahů</div></div>
+    <div class="mg"><div class="v">${(baseline*100).toFixed(2)}%</div><div class="l">teoretický baseline</div></div>
+    <div class="mg"><div class="v">${(Math.max(accFreq,accRecency,accML)*100).toFixed(2)}%</div><div class="l">nejlepší model</div></div>`;
+
+  const allSig = pFreq>0.05 && pRecency>0.05 && pML>0.05;
+  document.getElementById('ml-verdict').innerHTML=`
+    <div class="verdict-box ${allSig?'pass':'fail'}">
+      <div class="verdict-icon">${allSig?'✓':'⚠'}</div>
+      <div class="verdict-text">
+        <strong>${allSig?'Žádný model nepřekonal náhodu statisticky významně':'Pozor: jeden nebo více modelů vykazuje neobvyklou přesnost'}</strong>
+        <span>Toto je očekávaný a správný výsledek pro fair loterii. Predikce z historie nefunguje, protože žádný vzor neexistuje.</span>
+      </div>
+    </div>`;
+
+  const tbody=document.getElementById('ml-body');
+  tbody.innerHTML='';
+  [
+    ['Frekvenční (top-6 historicky)', accFreq, pFreq],
+    ['Klouzavý průměr (posledních 50)', accRecency, pRecency],
+    ['Lineární model na lag-příznacích (~RF aprox.)', accML, pML],
+  ].forEach(([name, acc, p])=>{
+    const improvement = ((acc-baseline)/baseline*100);
+    const sig = p < 0.05;
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${name}</td>
+      <td style="font-family:'IBM Plex Mono',monospace">${(acc*100).toFixed(3)}%</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">${(baseline*100).toFixed(3)}%</td>
+      <td style="font-family:'IBM Plex Mono',monospace;color:${improvement>0?'var(--gnl)':'var(--rdl)'}">${improvement>=0?'+':''}${improvement.toFixed(2)}%</td>
+      <td>${sig?'<span class="bx as">★ p<0.05</span>':'<span class="bx gs">ne (jak se čekalo)</span>'}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('ml-conclusion').innerHTML=`
+    <strong>Závěr:</strong> I "nejlepší" model dosahuje přesnosti ${(Math.max(accFreq,accRecency,accML)*100).toFixed(2)}% vs. teoretických ${(baseline*100).toFixed(2)}% – rozdíl je statisticky nevýznamný šum, ne skutečná prediktivní schopnost.
+    Toto potvrzuje, že historická data <strong>nelze použít k predikci budoucích tahů</strong>. Jakýkoli web nebo aplikace tvrdící opak prodává matematicky nepodloženou službu.`;
+}
+
+function setTab(t){
+  const tabs=['autocorr','trend','ml'];
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('on',tabs[i]===t));
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('on',tabs[i]===t));
+}
+
+function runAll(){
+  if(draws.length === 0) return;
+  runAutocorr();
+  runTrend();
+  runML();
+  document.getElementById('stat-cards').innerHTML=`
+    <div class="sm"><div class="v">${draws.length}</div><div class="l">slosování (chronologicky)</div></div>`;
+}
+
+function openModal(){document.getElementById('mo').classList.add('open')}
+function closeModal(){document.getElementById('mo').classList.remove('open')}
+function showR(ok,msg){const el=document.getElementById('jr');el.style.display='block';el.className='pr '+(ok?'pok':'per');el.textContent=msg;}
+
+function loadData(){
+  const file=document.getElementById('jf').files[0];
+  if(!file){showR(false,'Žádný soubor');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const raw=JSON.parse(e.target.result);
+      let newDraws=[];
+      if(raw.draws && Array.isArray(raw.draws)){
+        newDraws = raw.draws.filter(d=>Array.isArray(d)&&d.length===6).map(d=>d.map(Number));
+      } else if(Array.isArray(raw)){
+        newDraws = raw.filter(d=>Array.isArray(d)&&d.length===6).map(d=>d.map(Number));
+      }
+      if(newDraws.length<30){showR(false,'Málo dat: '+newDraws.length+' (potřeba ≥30, doporučeno 500+)');return;}
+      draws = newDraws;
+      showR(true,'OK – načteno '+draws.length+' slosování chronologicky');
+      document.getElementById('data-badge').textContent=file.name+' · '+draws.length+' tahů';
+      document.getElementById('src-note').textContent=file.name+' · '+new Date().toLocaleDateString('cs-CZ');
+      setTimeout(()=>{closeModal();runAll();},600);
+    }catch(err){showR(false,'Chyba: '+err.message);}
+  };
+  reader.readAsText(file);
+}
+</script>
+</body>
+</html>

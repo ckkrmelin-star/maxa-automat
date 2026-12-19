@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maxa – Pokročilá statistická analýza</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+:root{--bg:#0d0f11;--sur:#151820;--sur2:#1c2028;--bor:#2a2f3a;--bor2:#363c4a;--tx:#e8eaf0;--tx2:#8892a4;--tx3:#4a5468;--bl:#3b82f6;--bld:#1e3a5f;--bll:#93c5fd;--gn:#22c55e;--gnd:#14532d;--gnl:#86efac;--am:#f59e0b;--amd:#451a03;--aml:#fcd34d;--rd:#ef4444;--rdd:#2d0c0c;--rdl:#fca5a5;--tl:#14b8a6;--pu:#8b5cf6;--pud:#2e1065;--r:6px;--rl:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+header{border-bottom:1px solid var(--bor);padding:1rem 2rem;display:flex;align-items:center;gap:1rem;background:var(--sur);flex-wrap:wrap}
+.logo{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;color:var(--bll);letter-spacing:.1em;text-transform:uppercase}
+header h1{font-size:14px;font-weight:400;color:var(--tx2);flex:1}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:10px;padding:3px 9px;border-radius:20px;background:var(--pud);color:#c4b5fd;border:1px solid var(--pu)}
+.layout{display:grid;grid-template-columns:240px 1fr;min-height:calc(100vh - 57px)}
+aside{background:var(--sur);border-right:1px solid var(--bor);padding:1.25rem;display:flex;flex-direction:column;gap:1rem;overflow-y:auto}
+main{padding:1.25rem 1.75rem;overflow-y:auto}
+.sl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;color:var(--tx3);text-transform:uppercase;margin-bottom:6px}
+.bp{width:100%;padding:9px;background:var(--bl);color:#fff;border:none;border-radius:var(--r);font-size:13px;font-weight:500;cursor:pointer;margin-bottom:4px;font-family:'IBM Plex Sans',sans-serif}
+.bp:hover{background:#2563eb}
+.bs{width:100%;padding:8px;background:transparent;color:var(--tx2);border:1px solid var(--bor2);border-radius:var(--r);font-size:11px;cursor:pointer;margin-bottom:4px;font-family:'IBM Plex Mono',monospace;display:flex;align-items:center;justify-content:center;gap:6px}
+.bs:hover{border-color:var(--bl);color:var(--bll)}
+select,input[type="range"]{background:var(--sur2);border:1px solid var(--bor2);border-radius:var(--r);color:var(--tx);font-size:13px;padding:7px 10px;width:100%;outline:none;font-family:'IBM Plex Sans',sans-serif}
+.sm{background:var(--sur2);border:1px solid var(--bor);border-radius:var(--r);padding:9px 12px;margin-bottom:5px}
+.sm .v{font-family:'IBM Plex Mono',monospace;font-size:15px;font-weight:500;color:var(--tx)}
+.sm .l{font-size:11px;color:var(--tx3);margin-top:2px}
+.tab-row{display:flex;gap:4px;border-bottom:1px solid var(--bor);margin-bottom:1.25rem;flex-wrap:wrap}
+.tab{padding:7px 14px;font-size:12px;font-family:'IBM Plex Mono',monospace;color:var(--tx3);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;letter-spacing:.04em}
+.tab.on{color:var(--bll);border-bottom-color:var(--bl)}
+.panel{display:none}.panel.on{display:block}
+.info{background:var(--sur2);border:1px solid var(--bor);border-left:3px solid var(--bl);border-radius:0 var(--rl) var(--rl) 0;padding:.85rem 1rem;font-size:11px;color:var(--tx2);line-height:1.7;margin-bottom:1rem}
+.info strong{color:var(--tx);font-weight:500}
+code{font-family:'IBM Plex Mono',monospace;font-size:10px;background:var(--bg);padding:2px 5px;border-radius:3px;color:var(--aml)}
+.rt{width:100%;border-collapse:collapse;font-size:12px}
+.rt th{font-size:10px;font-weight:500;color:var(--tx3);padding:5px 8px;border-bottom:1px solid var(--bor);font-family:'IBM Plex Mono',monospace;letter-spacing:.04em;text-align:left;white-space:nowrap}
+.rt td{padding:5px 8px;border-bottom:1px solid var(--bor);vertical-align:middle}
+.rt tr:hover td{background:var(--sur)}
+.rt tr:last-child td{border-bottom:none}
+.bx{display:inline-block;font-size:10px;padding:2px 7px;border-radius:20px;font-weight:500;font-family:'IBM Plex Mono',monospace;white-space:nowrap}
+.gs{background:var(--gnd);color:var(--gnl)}.rs{background:var(--rdd);color:var(--rdl)}.as{background:var(--amd);color:var(--aml)}.bs2{background:var(--bld);color:var(--bll)}.pu-s{background:var(--pud);color:#c4b5fd}
+.np{width:26px;height:26px;border-radius:4px;font-size:11px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;margin:1px;cursor:default}
+.dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin-bottom:1rem}
+.dir-card{background:var(--sur2);border:1px solid var(--bor);border-radius:var(--r);padding:8px;text-align:center}
+.dir-card .num{font-family:'IBM Plex Mono',monospace;font-size:16px;font-weight:500;color:var(--tx);margin-bottom:2px}
+.dir-card .prob{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--bll)}
+.dir-card .rank{font-size:10px;color:var(--tx3)}
+.dir-card .bar{height:3px;background:var(--bor);border-radius:2px;margin-top:4px}
+.dir-card .barfill{height:3px;border-radius:2px;background:var(--pu)}
+.grp-rec{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-bottom:1rem}
+.grp-c{background:var(--sur);border:1px solid var(--bor);border-radius:var(--rl);padding:10px}
+.grp-c.p2{border-left:3px solid var(--bl)}.grp-c.p3{border-left:3px solid var(--tl)}
+.matrix-wrap{overflow:auto;max-height:600px;margin-bottom:1rem}
+.matrix{border-collapse:collapse;font-family:'IBM Plex Mono',monospace;font-size:10px}
+.matrix th{padding:3px 4px;color:var(--tx3);font-weight:400;text-align:center;position:sticky;top:0;background:var(--bg);z-index:1}
+.matrix th.rh{position:sticky;left:0;background:var(--bg);z-index:2}
+.matrix td{width:16px;height:16px;text-align:center;cursor:default}
+.matrix td:hover{outline:2px solid var(--bll);outline-offset:-1px;z-index:1;position:relative}
+/* Modal */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;pointer-events:none;transition:opacity .18s}
+.mo.open{opacity:1;pointer-events:all}
+.md{background:var(--sur);border:1px solid var(--bor2);border-radius:var(--rl);padding:1.5rem;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.md h2{font-size:15px;font-weight:500;margin-bottom:.75rem}
+.md p{font-size:12px;color:var(--tx2);line-height:1.7;margin-bottom:.5rem}
+.mb{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem}
+.mb button{padding:8px 18px;border-radius:var(--r);font-size:13px;cursor:pointer;font-family:'IBM Plex Sans',sans-serif}
+.mbc{background:transparent;border:1px solid var(--bor2);color:var(--tx2)}
+.mbp{background:var(--bl);border:none;color:#fff;font-weight:500}
+.pr{padding:9px 12px;border-radius:var(--r);font-size:12px;font-family:'IBM Plex Mono',monospace;display:none;margin-top:.5rem;word-break:break-all}
+.pok{background:var(--gnd);color:var(--gnl);border:1px solid var(--gn)}
+.per{background:var(--rdd);color:var(--rdl);border:1px solid var(--rd)}
+input[type="file"]{font-size:12px;color:var(--tx2);margin-bottom:.5rem;width:100%;display:block}
+textarea{width:100%;height:80px;background:var(--sur2);border:1px solid var(--bor2);border-radius:var(--r);color:var(--tx);font-family:'IBM Plex Mono',monospace;font-size:11px;padding:8px;resize:vertical;outline:none;margin-bottom:.5rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">MAXA</div>
+  <span style="color:var(--bor2)">/</span>
+  <h1>Pokročilá statistická analýza – Párová &amp; Trojicová korelace, Dirichlet</h1>
+  <div class="badge" id="data-badge">žádná data</div>
+</header>
+
+<div class="layout">
+<aside>
+  <div>
+    <div class="sl">Statistiky (četnosti)</div>
+    <button class="bs" onclick="openModal('mo-stats')">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Načíst maxa_stats.json
+    </button>
+  </div>
+  <div>
+    <div class="sl">Losování (chronologická data)</div>
+    <button class="bs" onclick="openModal('mo-draws')">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Načíst maxa_recent.json
+    </button>
+    <button class="bs" onclick="openModal('mo-draws')" style="color:var(--gnl);border-color:var(--gn)">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Načíst maxa_full_chronological.json
+    </button>
+    <div style="font-size:10px;color:var(--tx3);margin-top:2px">Oba soubory mají stejný formát – načti libovolný</div>
+  </div>
+  <div>
+    <div class="sl">Párová analýza</div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">
+      <div style="font-size:12px;color:var(--tx2)">Top párů</div>
+      <select id="top-pairs"><option value="10">10</option><option value="20" selected>20</option><option value="50">50</option><option value="100">100</option></select>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">
+      <div style="font-size:12px;color:var(--tx2)">Prahová p-hodnota</div>
+      <select id="p-thresh"><option value="0.01">p &lt; 0.01</option><option value="0.05" selected>p &lt; 0.05</option><option value="0.10">p &lt; 0.10</option></select>
+    </div>
+  </div>
+  <div>
+    <div class="sl">Dirichlet model</div>
+    <div style="font-size:12px;color:var(--tx2);margin-bottom:4px">Koncentrace α: <span id="da-val">1.0</span></div>
+    <input type="range" id="dir-alpha" min="0.1" max="10" value="1" step="0.1" oninput="document.getElementById('da-val').textContent=parseFloat(this.value).toFixed(1);if(currentTab==='dirichlet')renderDirichlet()">
+  </div>
+  <div>
+    <div class="sl">Skupiny</div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:6px">
+      <div style="font-size:12px;color:var(--tx2)">Párů (po 2)</div>
+      <select id="n2"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option></select>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">
+      <div style="font-size:12px;color:var(--tx2)">Trojic (po 3)</div>
+      <select id="n3"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select>
+    </div>
+  </div>
+  <button class="bp" onclick="runAll()">⟳ Přepočítat vše</button>
+  <div><div class="sl">Stav dat</div><div id="stat-cards"></div></div>
+  <div style="font-size:11px;color:var(--tx3);line-height:1.6" id="src-note">Načti soubory pro analýzu.</div>
+</aside>
+
+<main>
+  <div class="tab-row">
+    <button class="tab on"  onclick="setTab('pairs')">Párová korelace</button>
+    <button class="tab" onclick="setTab('dirichlet')">Dirichlet model</button>
+    <button class="tab" onclick="setTab('groups')">Doporučené skupiny</button>
+    <button class="tab" onclick="setTab('matrix')">Korelační matice</button>
+    <button class="tab" onclick="setTab('trojice')">Trojicová korelace</button>
+  </div>
+
+  <!-- PÁRY -->
+  <div class="panel on" id="panel-pairs">
+    <div class="info"><strong>Párová korelace – χ² test nezávislosti</strong><br>
+    Pro každý pár (i,j) testuje zda jsou čísla tažena nezávisle. <strong>Pozitivní φ</strong> = chodí spolu → dej do různých skupin. <strong>Negativní φ</strong> = vyhýbají se → lze kombinovat.<br>
+    Spolehlivé výsledky vyžadují reálná losování z <code>maxa_recent.json</code> nebo <code>maxa_full_chronological.json</code>.</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:.75rem;flex-wrap:wrap">
+      <div id="pairs-info" style="font-size:12px;color:var(--tx2)">Nejprve načti losování...</div>
+      <span style="font-size:11px;color:var(--tx3);margin-left:auto">🟢 pozitivní &nbsp; 🔴 negativní &nbsp; ★ p&lt;prah</span>
+    </div>
+    <table class="rt"><thead><tr><th>#</th><th>Pár</th><th>Spolu</th><th>Očekáváno</th><th>χ²</th><th>p-hodnota</th><th>φ (korelace)</th><th>Síla</th><th>Doporučení</th></tr></thead>
+    <tbody id="pairs-body"></tbody></table>
+  </div>
+
+  <!-- DIRICHLET -->
+  <div class="panel" id="panel-dirichlet">
+    <div class="info"><strong>Dirichlet-Multinomial model</strong><br>
+    Modeluje všech 49 čísel současně s podmínkou Σpᵢ=1. Posteriorní E[pᵢ] = (α+kᵢ)/(49α+N·6). Nízké α = ostrý prior (data dominují). Vysoké α = plochý prior (blíží se 1/49).</div>
+    <div style="margin-bottom:.75rem;font-size:12px;color:var(--tx2)">Posteriorní P(tažení) – Dirichlet (α = <span id="da-val2">1.0</span>):</div>
+    <div class="dir-grid" id="dir-grid"></div>
+    <div style="font-size:12px;font-weight:500;color:var(--tx2);margin-bottom:8px;margin-top:.75rem">Srovnání Beta-Binomial vs. Dirichlet (top 15):</div>
+    <table class="rt"><thead><tr><th>Číslo</th><th>Četnost</th><th>Emp. p</th><th>Beta-Binomial</th><th>Dirichlet</th><th>Rozdíl</th><th>Rang BB</th><th>Rang Dir</th></tr></thead>
+    <tbody id="dir-body"></tbody></table>
+  </div>
+
+  <!-- SKUPINY -->
+  <div class="panel" id="panel-groups">
+    <div class="info"><strong>Skupiny sestavené z korelační analýzy</strong><br>
+    Čísla s pozitivní korelací jdou do různých skupin (diverzifikace). Algoritmus: Dirichlet vybere top N čísel, greedy clustering minimalizuje průměrnou φ uvnitř skupin.</div>
+    <div id="groups-why" style="font-size:12px;color:var(--tx2);margin-bottom:1rem;line-height:1.7"></div>
+    <div class="grp-rec" id="groups-grid"></div>
+    <table class="rt"><thead><tr><th>Skupina</th><th>Čísla</th><th>Prům. φ uvnitř</th><th>Max. φ uvnitř</th><th>Hodnocení</th></tr></thead>
+    <tbody id="groups-body"></tbody></table>
+  </div>
+
+  <!-- MATICE -->
+  <div class="panel" id="panel-matrix">
+    <div class="info"><strong>Korelační matice 49×49</strong> – zelená = chodí spolu, červená = vyhýbají se. Najeď myší pro detail.</div>
+    <div class="matrix-wrap" id="matrix-wrap"></div>
+  </div>
+
+  <!-- TROJICE -->
+  <div class="panel" id="panel-trojice">
+    <div class="info"><strong>Trojicová korelace – Poissonův test</strong><br>
+    Pro každou trojici (i,j,k) se počítá empirická P(všechna 3 čísla padnou spolu) vs. teoretická P = C(46,3)/C(49,6) = <strong>0.01842%</strong>.<br>
+    Výpočet C(49,3) = 18 424 trojic – může trvat 3–5 sekund. <strong>Doporučeno načíst maxa_full_chronological.json</strong> (více dat = spolehlivější výsledky).</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:.75rem;flex-wrap:wrap">
+      <div id="tri-info" style="font-size:12px;color:var(--tx2)">Nejprve načti losování, pak klikni Spočítat.</div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+        <span style="font-size:11px;color:var(--tx2)">Top:</span>
+        <select id="top-triples" style="width:auto;padding:5px 8px"><option value="20" selected>20</option><option value="50">50</option><option value="100">100</option></select>
+        <button onclick="runTriplets()" style="padding:6px 16px;background:var(--pu);border:none;border-radius:var(--r);color:#fff;font-size:12px;cursor:pointer;font-family:'IBM Plex Sans',sans-serif">Spočítat trojice</button>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
+      <div>
+        <div style="font-size:12px;font-weight:500;color:var(--gnl);margin-bottom:6px">↑ Nejsilněji korelované (chodí spolu)</div>
+        <div id="tri-hot"></div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:500;color:var(--rdl);margin-bottom:6px">↓ Nejsilněji anti-korelované (vyhýbají se)</div>
+        <div id="tri-cold"></div>
+      </div>
+    </div>
+    <table class="rt"><thead><tr><th>#</th><th>Trojice</th><th>Výskytů</th><th>Očekáváno</th><th>Emp. P</th><th>Teor. P</th><th>Poměr</th><th>p-hodnota</th><th>Interpretace</th></tr></thead>
+    <tbody id="tri-body"></tbody></table>
+  </div>
+</main>
+</div>
+
+<!-- Modal: stats -->
+<div class="mo" id="mo-stats" onclick="if(event.target===this)closeModal('mo-stats')">
+  <div class="md">
+    <h2>Načíst maxa_stats.json</h2>
+    <p>Soubor s celkovými četnostmi čísel. Generuje ho <code>maxa_scraper.py</code>.<br>Formát: <code>{"1": 127, "2": 143, ..., "49": 140}</code></p>
+    <input type="file" id="file-stats" accept=".json">
+    <div class="pr" id="res-stats"></div>
+    <div class="mb">
+      <button class="mbc" onclick="closeModal('mo-stats')">Zavřít</button>
+      <button class="mbp" onclick="doLoadStats()">Načíst</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: draws -->
+<div class="mo" id="mo-draws" onclick="if(event.target===this)closeModal('mo-draws')">
+  <div class="md">
+    <h2>Načíst data losování</h2>
+    <p>Přijímá <strong>oba formáty</strong> z maxa_scraper.py:<br>
+    • <code>maxa_recent.json</code> – posledních N losování<br>
+    • <code>maxa_full_chronological.json</code> – celá historie (doporučeno pro nejlepší výsledky)<br><br>
+    Nebo vlož čísla ručně (každé losování na řádku: <code>8 15 30 46 47 49</code>):</p>
+    <input type="file" id="file-draws" accept=".json,.txt">
+    <textarea id="paste-draws" placeholder="8 15 30 46 47 49&#10;17 20 24 35 41 44&#10;..."></textarea>
+    <div class="pr" id="res-draws"></div>
+    <div class="mb">
+      <button class="mbc" onclick="closeModal('mo-draws')">Zavřít</button>
+      <button class="mbp" onclick="doLoadDraws()">Načíst a analyzovat</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+let FR={1:137,2:143,3:143,4:134,5:140,6:129,7:150,8:129,9:136,10:131,11:125,12:131,13:144,14:147,15:148,16:138,17:141,18:150,19:135,20:146,21:140,22:141,23:124,24:151,25:145,26:134,27:152,28:129,29:149,30:126,31:128,32:146,33:130,34:132,35:167,36:140,37:142,38:139,39:132,40:122,41:149,42:125,43:139,44:141,45:114,46:153,47:132,48:129,49:140};
+let N=11680;
+let draws=[];
+let drawDates=[];
+let corrCache={};
+let pairResults=[];
+let currentTab='pairs';
+
+// ===== MATH =====
+function C(n,r){if(r>n||r<0)return 0;let v=1;for(let i=0;i<r;i++)v*=(n-i)/(i+1);return v;}
+function erf(x){const t=1/(1+0.3275911*Math.abs(x));const p=t*(0.254829592+t*(-0.284496736+t*(1.421413741+t*(-1.453152027+t*1.061405429))));return(x>=0?1:-1)*(1-p*Math.exp(-x*x));}
+function chi2p(chi2){return 1-erf(Math.sqrt(chi2/2));}
+function dirichletPost(k,alpha){return(alpha+k)/(49*alpha+N*6);}
+function betaBinom(k,alpha){const P0=6/49;return(alpha+k)/(alpha*(N*P0/(1-P0))+N);}
+
+function nColor(n){
+  const rnk=Object.keys(FR).map(Number).sort((a,b)=>(FR[b]||0)-(FR[a]||0)).indexOf(n);
+  if(rnk<5)return{bg:'#185FA5',tx:'#E6F1FB'};
+  if(rnk<15)return{bg:'#1e2060',tx:'#a5b4fc'};
+  if(rnk<30)return{bg:'#1c2028',tx:'#8892a4'};
+  if(rnk<42)return{bg:'#2d1a00',tx:'#fcd34d'};
+  return{bg:'#2d0c0c',tx:'#fca5a5'};
+}
+function npHtml(n){const c=nColor(n);return`<span class="np" style="background:${c.bg};color:${c.tx}" title="${n}: ${FR[n]||'?'}×">${n}</span>`;}
+
+// ===== PÁROVÁ KORELACE =====
+function pairCorr(i,j,drawSets){
+  const n=drawSets.length;
+  if(n<20)return{chi2:0,p:1,both:0,exp:0,phi:0};
+  let both=0,onlyI=0,onlyJ=0,neither=0;
+  for(const s of drawSets){
+    const hi=s.has(i),hj=s.has(j);
+    if(hi&&hj)both++;else if(hi)onlyI++;else if(hj)onlyJ++;else neither++;
+  }
+  const rI=both+onlyI,rNI=onlyJ+neither,cJ=both+onlyJ,cNJ=onlyI+neither;
+  const e00=rI*cJ/n,e01=rI*cNJ/n,e10=rNI*cJ/n,e11=rNI*cNJ/n;
+  let chi2=0;
+  if(e00>0)chi2+=Math.pow(both-e00,2)/e00;
+  if(e01>0)chi2+=Math.pow(onlyI-e01,2)/e01;
+  if(e10>0)chi2+=Math.pow(onlyJ-e10,2)/e10;
+  if(e11>0)chi2+=Math.pow(neither-e11,2)/e11;
+  const phi=Math.sqrt(chi2/n)*(both*neither>onlyI*onlyJ?1:-1);
+  return{chi2,p:chi2p(chi2),both,exp:e00,phi};
+}
+
+function corrColor(phi,p,thresh){
+  if(p>=thresh)return{bg:'var(--sur2)',tx:'var(--tx3)'};
+  if(phi>0){const i=Math.min(Math.round(Math.abs(phi)*5),4);const gs=[['#0f2d1a','#86efac'],['#0f3d1a','#4ade80'],['#14532d','#22c55e'],['#166534','#16a34a'],['#14532d','#15803d']];return{bg:gs[i][0],tx:gs[i][1]};}
+  const i=Math.min(Math.round(Math.abs(phi)*5),4);const rs=[['#2d0c0c','#fca5a5'],['#3d0c0c','#f87171'],['#7f1d1d','#ef4444'],['#991b1b','#dc2626'],['#7f1d1d','#b91c1c']];return{bg:rs[i][0],tx:rs[i][1]};
+}
+
+function getDrawSets(){
+  if(draws.length>=20)return draws.map(d=>new Set(d));
+  // Simulace z FR
+  const sets=[],nums=Object.keys(FR).map(Number);
+  for(let s=0;s<N;s++){
+    const pick=new Set();
+    const pool=[...nums];
+    while(pick.size<6){
+      const w=pool.filter(n=>!pick.has(n));
+      const ws=w.map(n=>FR[n]||120);
+      const tot=ws.reduce((a,b)=>a+b,0);
+      let r=Math.random()*tot,j=0;
+      while(r>ws[j]){r-=ws[j];j++;}
+      pick.add(w[j]);
+    }
+    sets.push(pick);
+  }
+  return sets;
+}
+
+function runPairs(){
+  const thresh=+document.getElementById('p-thresh').value;
+  const topN=+document.getElementById('top-pairs').value;
+  const drawSets=getDrawSets();
+  const n=drawSets.length;
+  const usingReal=draws.length>=20;
+  document.getElementById('pairs-info').textContent=(usingReal?'Reálná data: ':'Simulace z FR: ')+n+' slosování – počítám páry...';
+  pairResults=[];corrCache={};
+  for(let i=1;i<=49;i++){corrCache[i]={};for(let j=i+1;j<=49;j++){const r=pairCorr(i,j,drawSets);corrCache[i][j]=r;corrCache[j]=corrCache[j]||{};corrCache[j][i]=r;pairResults.push({i,j,...r});}}
+  // Razeni: nejdrive pozitivni phi (sestupne dle phi), pak negativni (vzestupne dle phi = nejsilnejsi negativni naposledy)
+  pairResults.sort((a,b)=>{
+    // Pozitivni pred negativnimi
+    if(a.phi>=0 && b.phi<0) return -1;
+    if(a.phi<0 && b.phi>=0) return 1;
+    // Oba pozitivni: serad sestupne dle phi
+    if(a.phi>=0 && b.phi>=0) return b.phi-a.phi;
+    // Oba negativni: serad vzestupne dle phi (nejsilnejsi negativni = nejmensi phi = prvni)
+    return a.phi-b.phi;
+  });
+  const sig=pairResults.filter(r=>r.p<thresh);
+  const posSigCount=pairResults.filter(r=>r.phi>=0&&r.p<thresh).length;
+  const negSigCount=pairResults.filter(r=>r.phi<0&&r.p<thresh).length;
+  document.getElementById('pairs-info').textContent=(usingReal?'Reálná data: ':'Simulace: ')+n+' losování · sig. pozitivních párů: '+posSigCount+' · sig. negativních párů: '+negSigCount+' (z 1176 celkem)';
+  const tbody=document.getElementById('pairs-body');tbody.innerHTML='';
+  // Zobraz TOP N pozitivnich + TOP N negativnich oddelene
+  const posPairs = pairResults.filter(r=>r.phi>=0).slice(0,topN);
+  const negPairs = [...pairResults].filter(r=>r.phi<0).sort((a,b)=>a.phi-b.phi).slice(0,topN);
+
+  function addRow(r, idx, section){
+    const c=corrColor(r.phi,r.p,thresh);
+    const sigStr=r.p<0.01?'★★ silná':r.p<thresh?'★ střední':'– slabá';
+    const rec=r.p>=thresh
+      ?'<span class="bx" style="background:var(--sur2);color:var(--tx3)">neutrální</span>'
+      :r.phi>0
+        ?'<span class="bx gs">⚠ RŮZNÉ skupiny</span>'
+        :'<span class="bx bs2">✓ lze do STEJNÉ skupiny</span>';
+    const tr=document.createElement('tr');
+    tr.style.background=r.p<thresh?c.bg:'';
+    tr.innerHTML=`<td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">${section}${idx+1}</td><td>${npHtml(r.i)}${npHtml(r.j)}</td><td style="font-family:'IBM Plex Mono',monospace">${r.both}×</td><td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">${r.exp.toFixed(1)}×</td><td style="font-family:'IBM Plex Mono',monospace">${r.chi2.toFixed(3)}</td><td style="font-family:'IBM Plex Mono',monospace;color:${r.p<thresh?c.tx:'var(--tx3)'}">${r.p.toFixed(4)}</td><td style="font-family:'IBM Plex Mono',monospace;font-weight:500;color:${r.phi>0?'var(--gnl)':'var(--rdl)'}">${r.phi>=0?'+':''}${r.phi.toFixed(3)}</td><td>${sigStr}</td><td>${rec}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  function addSeparator(label, color){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td colspan="9" style="padding:8px 10px;background:${color};font-size:11px;font-weight:500;font-family:'IBM Plex Mono',monospace;letter-spacing:.05em;color:var(--tx)">${label}</td>`;
+    tbody.appendChild(tr);
+  }
+
+  const posSig = pairResults.filter(r=>r.phi>=0&&r.p<thresh).length;
+  const negSig = pairResults.filter(r=>r.phi<0&&r.p<thresh).length;
+
+  if(posPairs.length>0){
+    addSeparator('▲ POZITIVNÍ KORELACE – čísla CHODÍ SPOLU ('+posSig+' statisticky sig.) → dej do RŮZNÝCH skupin','#14532d');
+    posPairs.forEach((r,i)=>addRow(r,i,'P'));
+  } else {
+    addSeparator('▲ POZITIVNÍ KORELACE – žádné páry (všechny odchylky jsou záporné nebo neutrální)','#1c2028');
+  }
+
+  addSeparator('▼ NEGATIVNÍ KORELACE – čísla se VYHÝBAJÍ ('+negSig+' statisticky sig.) → lze dát do STEJNÉ skupiny','#2d0c0c');
+  negPairs.forEach((r,i)=>addRow(r,i,'N'));
+}
+
+// ===== DIRICHLET =====
+function renderDirichlet(){
+  const alpha=parseFloat(document.getElementById('dir-alpha').value);
+  document.getElementById('da-val').textContent=alpha.toFixed(1);
+  document.getElementById('da-val2').textContent=alpha.toFixed(1);
+  const posts=Array.from({length:49},(_,i)=>i+1).map(n=>({n,k:FR[n]||Math.round(N*6/49),post:dirichletPost(FR[n]||Math.round(N*6/49),alpha),bb:betaBinom(FR[n]||Math.round(N*6/49),10)}));
+  posts.sort((a,b)=>b.post-a.post);
+  const maxP=posts[0].post,minP=posts[posts.length-1].post,rng=maxP-minP||0.001;
+  const grid=document.getElementById('dir-grid');grid.innerHTML='';
+  posts.forEach((d,i)=>{
+    const pct=Math.round(((d.post-minP)/rng)*100);const nc=nColor(d.n);
+    const div=document.createElement('div');div.className='dir-card';
+    div.style.borderColor=i<5?'var(--bl)':i<15?'var(--pu)':'var(--bor)';
+    div.innerHTML=`<div class="num" style="color:${nc.tx}">${d.n}</div><div class="prob">${(d.post*100).toFixed(4)}%</div><div class="rank">#${i+1} · ${d.k}×</div><div class="bar"><div class="barfill" style="width:${pct}%"></div></div>`;
+    grid.appendChild(div);
+  });
+  const bbSorted=[...posts].sort((a,b)=>b.bb-a.bb);
+  const tbody=document.getElementById('dir-body');tbody.innerHTML='';
+  posts.slice(0,15).forEach((d,i)=>{
+    const bbRank=bbSorted.findIndex(x=>x.n===d.n)+1;
+    const diff=((d.post-d.bb)*100).toFixed(4);
+    const dc=parseFloat(diff)>0?'color:var(--gnl)':'color:var(--rdl)';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:'IBM Plex Mono',monospace;font-weight:500">${d.n}</td><td style="font-family:'IBM Plex Mono',monospace">${d.k}× / ${N}</td><td style="font-family:'IBM Plex Mono',monospace">${(d.k/N*100).toFixed(3)}%</td><td style="font-family:'IBM Plex Mono',monospace;color:var(--bll)">${(d.bb*100).toFixed(4)}%</td><td style="font-family:'IBM Plex Mono',monospace;color:#c4b5fd">${(d.post*100).toFixed(4)}%</td><td style="font-family:'IBM Plex Mono',monospace;${dc}">${parseFloat(diff)>=0?'+':''}${diff}%</td><td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">#${bbRank}</td><td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">#${i+1}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ===== SKUPINY =====
+function combs(arr,k){if(k===1)return arr.map(x=>[x]);const r=[];for(let i=0;i<=arr.length-k;i++)for(const t of combs(arr.slice(i+1),k-1))r.push([arr[i],...t]);return r;}
+function groupPhi(g){if(g.length<2)return 0;let s=0,c=0;for(let a=0;a<g.length;a++)for(let b=a+1;b<g.length;b++){const r=(corrCache[Math.min(g[a],g[b])]||{})[Math.max(g[a],g[b])];if(r){s+=r.phi;c++;}}return c>0?s/c:0;}
+function groupMaxPhi(g){if(g.length<2)return 0;let m=0;for(let a=0;a<g.length;a++)for(let b=a+1;b<g.length;b++){const r=(corrCache[Math.min(g[a],g[b])]||{})[Math.max(g[a],g[b])];if(r)m=Math.max(m,Math.abs(r.phi));}return m;}
+
+function renderGroups(){
+  if(Object.keys(corrCache).length===0)runPairs();
+  const n2=+document.getElementById('n2').value,n3=+document.getElementById('n3').value;
+  const tot=n2*2+n3*3;
+  const alpha=parseFloat(document.getElementById('dir-alpha').value);
+  const ranked=Array.from({length:49},(_,i)=>i+1).map(n=>({n,post:dirichletPost(FR[n]||Math.round(N*6/49),alpha)})).sort((a,b)=>b.post-a.post).slice(0,tot).map(x=>x.n);
+  const sizes=[...Array(n3).fill(3),...Array(n2).fill(2)].sort((a,b)=>b-a);
+  let rem=[...ranked];const grps=[];
+  for(const sz of sizes){
+    if(rem.length<sz)break;
+    let best=null,bestS=1e9;
+    if(rem.length<=12){for(const c of combs([...Array(rem.length).keys()],sz)){const g=c.map(i=>rem[i]);const s=groupPhi(g);if(s<bestS){bestS=s;best=c;}}}
+    else{let g=[rem[0]];const used=new Set([0]);while(g.length<sz){let ba=null,bs=1e9;for(let k=0;k<rem.length;k++){if(used.has(k))continue;const ag=g.reduce((s,x)=>{const r=(corrCache[Math.min(x,rem[k])]||{})[Math.max(x,rem[k])];return s+(r?r.phi:0);},0)/g.length;if(ag<bs){bs=ag;ba=k;}}used.add(ba);g.push(rem[ba]);}best=[...used];}
+    grps.push(best.map(i=>rem[i]));const usedSet=new Set(best);rem=rem.filter((_,i)=>!usedSet.has(i));
+  }
+  const grid=document.getElementById('groups-grid');grid.innerHTML='';
+  let pi=0,ti=0;
+  const grpMeta=[];
+  grps.forEach(g=>{
+    const is2=g.length===2;const li=is2?++pi:++ti;
+    const phi=groupPhi(g);const mp=groupMaxPhi(g);
+    grpMeta.push({g,is2,li,phi,mp});
+    const spCls=phi<-0.01?'color:var(--gnl)':phi>0.05?'color:var(--rdl)':'color:var(--aml)';
+    const div=document.createElement('div');div.className=`grp-c ${is2?'p2':'p3'}`;
+    div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;color:var(--tx2)">${is2?'Pár P'+li:'Trojice T'+li}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:10px;${spCls}">φ̄=${phi.toFixed(3)}</span></div><div style="display:flex;flex-wrap:wrap">${g.map(n=>npHtml(n)).join('')}</div>`;
+    grid.appendChild(div);
+  });
+  const sig=pairResults.filter(r=>r.p<0.05&&r.phi>0).slice(0,5);
+  document.getElementById('groups-why').innerHTML=`Top ${tot} čísel dle Dirichlet (α=${alpha.toFixed(1)}). Greedy clustering minimalizuje φ uvnitř skupin. ${sig.length>0?'Nejsilnější pozitivní korelace (oddělit!): '+sig.map(r=>`${r.i}↔${r.j}(φ=${r.phi.toFixed(2)})`).join(', '):'Žádné výrazné pozitivní korelace.'}`;
+  const tbody=document.getElementById('groups-body');tbody.innerHTML='';
+  grpMeta.forEach(({g,is2,li,phi,mp})=>{
+    const rating=phi<-0.02?'🟢 výborná diverzifikace':phi<0.02?'🟡 průměrná':phi<0.05?'🟠 mírná korelace':'🔴 silná korelace uvnitř';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td style="font-family:'IBM Plex Mono',monospace">${is2?'P'+li:'T'+li}</td><td>${g.map(n=>npHtml(n)).join('')}</td><td style="font-family:'IBM Plex Mono',monospace;color:${phi<0?'var(--gnl)':'var(--rdl)'}">${phi>=0?'+':''}${phi.toFixed(3)}</td><td style="font-family:'IBM Plex Mono',monospace">${mp.toFixed(3)}</td><td>${rating}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// ===== MATICE =====
+function renderMatrix(){
+  if(Object.keys(corrCache).length===0)runPairs();
+  const thresh=+document.getElementById('p-thresh').value;
+  const wrap=document.getElementById('matrix-wrap');wrap.innerHTML='';
+  const tbl=document.createElement('table');tbl.className='matrix';
+  const thead=document.createElement('thead');const hr=document.createElement('tr');
+  hr.innerHTML='<th class="rh"></th>';for(let j=1;j<=49;j++)hr.innerHTML+=`<th>${j}</th>`;thead.appendChild(hr);tbl.appendChild(thead);
+  const tbody=document.createElement('tbody');
+  for(let i=1;i<=49;i++){const tr=document.createElement('tr');tr.innerHTML=`<th class="rh">${i}</th>`;
+    for(let j=1;j<=49;j++){const td=document.createElement('td');if(i===j){td.style.background='var(--bor2)';}else{const r=i<j?(corrCache[i]||{})[j]:(corrCache[j]||{})[i];if(r){const c=corrColor(r.phi,r.p,thresh);td.style.background=c.bg;td.title=`${i}↔${j}: φ=${r.phi.toFixed(3)}, p=${r.p.toFixed(4)}, spolu=${r.both}×`;}}tr.appendChild(td);}tbody.appendChild(tr);}
+  tbl.appendChild(tbody);wrap.appendChild(tbl);
+}
+
+// ===== TROJICE =====
+function poissonP(k,lambda){
+  if(k===0)return 1;
+  let cum=0,term=Math.exp(-lambda);
+  for(let i=0;i<k;i++){cum+=term;term*=lambda/(i+1);}
+  return Math.max(0,Math.min(1,1-cum));
+}
+
+function runTriplets(){
+  if(draws.length<50){document.getElementById('tri-info').textContent='Načti alespoň 50 losování (doporučeno maxa_full_chronological.json s 19 165 slosováními).';return;}
+  const topN=+document.getElementById('top-triples').value;
+  const n=draws.length;
+  const pTheor=C(46,3)/C(49,6);
+  const expCount=n*pTheor;
+  document.getElementById('tri-info').textContent='Počítám 18 424 trojic na '+n+' slosováních...';
+  const drawSets=draws.map(d=>new Set(d));
+  setTimeout(()=>{
+    const results=[];
+    for(let a=1;a<=49;a++)for(let b=a+1;b<=49;b++)for(let cc=b+1;cc<=49;cc++){
+      let cnt=0;for(const s of drawSets)if(s.has(a)&&s.has(b)&&s.has(cc))cnt++;
+      const empP=cnt/n,ratio=pTheor>0?empP/pTheor:1,pval=poissonP(cnt,expCount);
+      results.push({i:a,j:b,k:cc,count:cnt,empP,ratio,pval});
+    }
+    results.sort((a,b)=>b.ratio-a.ratio);
+    const sigPos=results.filter(r=>r.pval<0.05&&r.ratio>1).length;
+    const sigNeg=results.filter(r=>r.pval<0.05&&r.ratio<1).length;
+    document.getElementById('tri-info').textContent=n+' losování · P_teor='+( pTheor*100).toFixed(5)+'% · očekáváno '+expCount.toFixed(1)+'× · sig+: '+sigPos+' · sig-: '+sigNeg;
+    // Hot
+    const hotEl=document.getElementById('tri-hot');hotEl.innerHTML='';
+    results.slice(0,8).forEach((r,i)=>{
+      const div=document.createElement('div');
+      div.style.cssText='display:flex;align-items:center;gap:5px;padding:5px 8px;background:var(--gnd);border-radius:var(--r);border:1px solid var(--gn);margin-bottom:4px';
+      div.innerHTML=`<span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--tx3);min-width:20px">#${i+1}</span>${npHtml(r.i)}${npHtml(r.j)}${npHtml(r.k)}<span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--gnl);margin-left:auto">${r.count}× · ${r.ratio.toFixed(2)}×</span>`;
+      hotEl.appendChild(div);
+    });
+    // Cold
+    const coldEl=document.getElementById('tri-cold');coldEl.innerHTML='';
+    [...results].sort((a,b)=>a.ratio-b.ratio).slice(0,8).forEach((r,i)=>{
+      const div=document.createElement('div');
+      div.style.cssText='display:flex;align-items:center;gap:5px;padding:5px 8px;background:var(--rdd);border-radius:var(--r);border:1px solid var(--rd);margin-bottom:4px';
+      div.innerHTML=`<span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--tx3);min-width:20px">#${i+1}</span>${npHtml(r.i)}${npHtml(r.j)}${npHtml(r.k)}<span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--rdl);margin-left:auto">${r.count}× · ${r.ratio.toFixed(2)}×</span>`;
+      coldEl.appendChild(div);
+    });
+    // Tabulka - top + bottom
+    const combined=[...results.slice(0,topN),...[...results].sort((a,b)=>a.ratio-b.ratio).slice(0,Math.floor(topN/2))];
+    const seen=new Set();const uniq=combined.filter(r=>{const k=`${r.i},${r.j},${r.k}`;if(seen.has(k))return false;seen.add(k);return true;});
+    uniq.sort((a,b)=>b.ratio-a.ratio);
+    const tbody=document.getElementById('tri-body');tbody.innerHTML='';
+    uniq.forEach((r,idx)=>{
+      const sig=r.pval<0.05;
+      const interp=!sig?'⬜ v normě':r.ratio>2?'🟢★ silně pozitivní – RŮZNÉ skupiny':r.ratio>1.3?'🟡 mírně pozitivní':r.ratio<0.3?'🔴★ silně negativní – STEJNÁ skupina':r.ratio<0.7?'🟠 mírně negativní':'⬜ blízko teorie';
+      const rc=r.ratio>1.3?'color:var(--gnl)':r.ratio<0.7?'color:var(--rdl)':'color:var(--tx3)';
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">${idx+1}</td><td>${npHtml(r.i)}${npHtml(r.j)}${npHtml(r.k)}</td><td style="font-family:'IBM Plex Mono',monospace">${r.count}×</td><td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">${expCount.toFixed(1)}×</td><td style="font-family:'IBM Plex Mono',monospace">${(r.empP*100).toFixed(5)}%</td><td style="font-family:'IBM Plex Mono',monospace;color:var(--tx3)">${(pTheor*100).toFixed(5)}%</td><td style="font-family:'IBM Plex Mono',monospace;font-weight:500;${rc}">${r.ratio.toFixed(3)}×</td><td style="font-family:'IBM Plex Mono',monospace;color:${sig?'var(--aml)':'var(--tx3)'}">${r.pval.toFixed(4)}${sig?' ★':''}</td><td style="font-size:11px">${interp}</td>`;
+      tbody.appendChild(tr);
+    });
+  },50);
+}
+
+// ===== TABS =====
+function setTab(t){
+  currentTab=t;
+  const tabs=['pairs','dirichlet','groups','matrix','trojice'];
+  document.querySelectorAll('.tab').forEach((b,i)=>b.classList.toggle('on',tabs[i]===t));
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('on',tabs[i]===t));
+  if(t==='matrix')renderMatrix();
+  if(t==='groups')renderGroups();
+  if(t==='dirichlet')renderDirichlet();
+}
+
+function runAll(){
+  runPairs();
+  renderDirichlet();
+  updateSidebar();
+}
+
+function updateSidebar(){
+  document.getElementById('stat-cards').innerHTML=`
+    <div class="sm"><div class="v">${N.toLocaleString('cs-CZ')}</div><div class="l">slosování v historii (stats)</div></div>
+    <div class="sm"><div class="v">${draws.length.toLocaleString('cs-CZ')}</div><div class="l">načtených losování (korelace)</div></div>
+    <div class="sm"><div class="v">${pairResults.filter(r=>r.p<0.05).length}</div><div class="l">sig. párů (p&lt;0.05)</div></div>`;
+}
+
+// ===== MODALY =====
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+
+function showRes(id,ok,msg){const el=document.getElementById(id);el.style.display='block';el.className='pr '+(ok?'pok':'per');el.textContent=msg;}
+
+function doLoadStats(){
+  const file=document.getElementById('file-stats').files[0];
+  if(!file){showRes('res-stats',false,'Vyber soubor maxa_stats.json');return;}
+  const reader=new FileReader();
+  reader.onerror=()=>showRes('res-stats',false,'Chyba čtení souboru');
+  reader.onload=e=>{
+    try{
+      const raw=JSON.parse(e.target.result);
+      const newFR={};
+      for(const [k,v] of Object.entries(raw)){const n=+k,f=+v;if(n>=1&&n<=49&&f>0)newFR[n]=f;}
+      if(Object.keys(newFR).length<10){showRes('res-stats',false,'Málo čísel ('+Object.keys(newFR).length+'). Zkontroluj formát.');return;}
+      FR=newFR;
+      N=Math.round(Object.values(FR).reduce((s,v)=>s+v,0)/6);
+      const top3=Object.entries(FR).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([n,c])=>n+'('+c+'×)').join(', ');
+      showRes('res-stats',true,'OK – '+Object.keys(FR).length+' čísel, ~'+N.toLocaleString('cs-CZ')+' slosování. Top3: '+top3);
+      document.getElementById('data-badge').textContent='stats: ~'+N.toLocaleString('cs-CZ')+' slosování';
+      document.getElementById('src-note').textContent=file.name+' · '+new Date().toLocaleDateString('cs-CZ');
+      setTimeout(()=>{closeModal('mo-stats');corrCache={};runAll();},700);
+    }catch(err){showRes('res-stats',false,'Chyba parsování JSON: '+err.message);}
+  };
+  reader.readAsText(file);
+}
+
+function doLoadDraws(){
+  const file=document.getElementById('file-draws').files[0];
+  const paste=document.getElementById('paste-draws').value.trim();
+
+  function parseText(text){
+    const result=[];
+    for(const line of text.split(/\n/)){
+      const nums=(line.match(/\d+/g)||[]).map(Number).filter(n=>n>=1&&n<=49);
+      if(nums.length===6)result.push(nums);
+    }
+    return result;
+  }
+
+  function apply(newDraws,label){
+    draws=newDraws;
+    const info=label+': '+newDraws.length.toLocaleString('cs-CZ')+' losování';
+    showRes('res-draws',true,'OK – '+info);
+    document.getElementById('data-badge').textContent=info;
+    document.getElementById('src-note').textContent=label+' · '+new Date().toLocaleDateString('cs-CZ');
+    setTimeout(()=>{closeModal('mo-draws');corrCache={};runAll();},700);
+  }
+
+  if(paste){
+    const d=parseText(paste);
+    if(d.length<5){showRes('res-draws',false,'Málo platných řádků ('+d.length+'). Každý řádek musí mít 6 čísel 1–49.');return;}
+    apply(d,'Manuální vstup');
+    return;
+  }
+
+  if(!file){showRes('res-draws',false,'Vyber soubor nebo vlož data ručně.');return;}
+
+  const reader=new FileReader();
+  reader.onerror=()=>showRes('res-draws',false,'Chyba čtení souboru');
+  reader.onload=e=>{
+    try{
+      const raw=JSON.parse(e.target.result);
+      let newDraws=[];
+      // Podporuje: maxa_recent.json, maxa_full_chronological.json, i prostá pole
+      if(raw && raw.draws && Array.isArray(raw.draws)){
+        // Formát z maxa_scraper.py (oba soubory)
+        if(raw.dates)drawDates=raw.dates;
+        newDraws=raw.draws.filter(d=>Array.isArray(d)&&d.length===6).map(d=>d.map(Number));
+      } else if(Array.isArray(raw)){
+        newDraws=raw.filter(d=>Array.isArray(d)&&d.length===6).map(d=>d.map(Number));
+      } else {
+        showRes('res-draws',false,'Neznámý formát JSON. Očekáváno: {"draws": [[n1,n2,...], ...]}');return;
+      }
+      if(newDraws.length<5){showRes('res-draws',false,'Málo platných losování ('+newDraws.length+'). Zkontroluj soubor.');return;}
+      const dateRange=drawDates.length>0?' · '+drawDates[0]+' – '+drawDates[drawDates.length-1]:'';
+      apply(newDraws, file.name.replace('.json','')+dateRange);
+    }catch(err){
+      // Zkus jako text
+      const d=parseText(e.target.result);
+      if(d.length>=5){apply(d,file.name);}
+      else{showRes('res-draws',false,'Chyba parsování: '+err.message+'. Zkontroluj formát souboru.');}
+    }
+  };
+  reader.readAsText(file);
+}
+
+// Init
+runAll();
+</script>
+</body>
+</html>
