@@ -12117,31 +12117,13 @@ else:
         }
         sb.table('predikce').insert({'data': payload_pro}).execute()
 
-        # 2. Bezpečný payload pro FREE návštěvníky (stejná kostra klíčů, ale bez PRO dat)
+        # 2. Přesný payload pro FREE návštěvníky (odpovídá index.html)
         payload_free = {
             'cas_vypoctu': cas_ted,
             'celkem_tahu': total_draws,
-            'posledni_tah': valid_draws[-1],
-            'posledni_odpoledne': posledni_odpoledne_cisla,
-            'posledni_vecer': posledni_vecer_cisla,
-            'bod_zlomu': bod_zlomu,
-            'hlasovani_top': [],
-            'horizonty': {
-                'h200': {'cisla': [], 'trojice': [], 'dvojice': [], 'solo': []},
-                'h1000': {'cisla': [], 'trojice': [], 'dvojice': [], 'solo': []},
-                'all': {'cisla': [], 'trojice': [], 'dvojice': [], 'solo': []}
-            },
-            'finalni_desitka': {'cisla': [], 'trojice': [], 'dvojice': [], 'solo': []},
-            'zuzeni_desitky': {},
-            'markov_naslednici': {},
-            'statistiky': {
-                'chi2_p': round(chi2_p, 4),
-                'hot_8': hot_8[:3],
-                'cold_8': cold_8[:3],
-                'nejdelsi_mezery': [],
-                'historie_10': historie_10
-            }
+            'historie_2': historie_10[:2],
+            'top_nejcastejsi': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:5]],
+            'nejmene_tazene': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-5:][::-1]]
         }
         sb.table('public_stats').insert({'data': payload_free}).execute()
         print('[CLOUD] USPECH! Data odeslana do Supabase (PRO i FREE)!')
-
