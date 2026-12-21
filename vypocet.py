@@ -12082,9 +12082,17 @@ else:
         if 'vsechny_prechody_markov' in locals() and vsechny_prechody_markov:
             for (a, b), cnt in vsechny_prechody_markov:
                 markov_top.setdefault(str(a), []).append({'cislo': b, 'pocet': cnt})
-            for k_m in markov_top: markov_top[k_m] = markov_top[k_m][:3]
-        payload = {
-            'cas_vypoctu': datetime.now().strftime('%d.%m.%Y %H:%M'),
+            for k_m in markov_top:
+                markov_top[k_m] = markov_top[k_m][:3]
+
+        cas_ted = datetime.now().strftime('%d.%m.%Y %H:%M')
+        historie_10 = [{'datum': valid_dates[-i], 'cas': valid_times[-i], 'cisla': valid_draws[-i]} for i in range(1, min(11, len(valid_draws) + 1))]
+        hot_8 = [{'cisla': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:8]]
+        cold_8 = [{'cisla': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-8:][::-1]]
+
+        # 1. Kompletní payload pro PRO uživatele (tabulka predikce)
+        payload_pro = {
+            'cas_vypoctu': cas_ted,
             'celkem_tahu': total_draws,
             'posledni_tah': valid_draws[-1],
             'posledni_odpoledne': posledni_odpoledne_cisla,
@@ -12101,11 +12109,27 @@ else:
             'markov_naslednici': markov_top,
             'statistiky': {
                 'chi2_p': round(chi2_p, 4),
-                'hot_8': [{'cisla': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:8]],
-                'cold_8': [{'cisla': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-8:][::-1]],
+                'hot_8': hot_8,
+                'cold_8': cold_8,
                 'nejdelsi_mezery': [{'cislo': r['cislo'], 'mezera': r['aktualni_gap'], 'rekord': r['max_gap']} for r in sorted(tabulka_nejdelsi_gap, key=lambda x: -x['aktualni_gap'])[:15]],
-                'historie_10': [{'datum': valid_dates[-i], 'cas': valid_times[-i], 'cisla': valid_draws[-i]} for i in range(1, min(11, len(valid_draws) + 1))]
+                'historie_10': historie_10
             }
         }
-        sb.table('predikce').insert({'data': payload}).execute()
-        print('[CLOUD] USPECH! Rozsirena data v2.0 odeslana do Supabase!')
+        sb.table('predikce').insert({'data': payload_pro}).execute()
+
+        # 2. Základní payload pro FREE návštěvníky (tabulka public_stats)
+        payload_free = {
+            'cas_vypoctu': cas_ted,
+            'celkem_tahu': total_draws,
+            'posledni_tah': valid_draws[-1],
+            'posledni_odpoledne': posledni_odpoledne_cisla,
+            'posledni_vecer': posledni_vecer_cisla,
+            'statistiky': {
+                'chi2_p': round(chi2_p, 4),
+                'hot_8': hot_8[:3],
+                'cold_8': cold_8[:3],
+                'historie_10': historie_10[:2]
+            }
+        }
+        sb.table('public_stats').upsert({'id': 1, 'data': payload_free}).execute()
+        print('[CLOUD] USPECH! Data odeslana do Supabase (PRO i FREE)!')
