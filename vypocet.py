@@ -12124,12 +12124,13 @@ else:
             'posledni_tah': valid_draws[-1],
             'posledni_odpoledne': posledni_odpoledne_cisla,
             'posledni_vecer': posledni_vecer_cisla,
-            'statistiky': {
+             'statistiky': {
                 'chi2_p': round(chi2_p, 4),
                 'hot_8': hot_8[:3],
                 'cold_8': cold_8[:3],
                 'historie_10': historie_10[:2]
             }
         }
-        sb.table('public_stats').upsert({'id': 1, 'data': payload_free}).execute()
+        sb.table('public_stats').insert({'data': payload_free}).execute()
         print('[CLOUD] USPECH! Data odeslana do Supabase (PRO i FREE)!')
+
