@@ -12117,18 +12117,29 @@ else:
         }
         sb.table('predikce').insert({'data': payload_pro}).execute()
 
-        # 2. Základní payload pro FREE návštěvníky (tabulka public_stats)
+        # 2. Bezpečný payload pro FREE návštěvníky (stejná kostra klíčů, ale bez PRO dat)
         payload_free = {
             'cas_vypoctu': cas_ted,
             'celkem_tahu': total_draws,
             'posledni_tah': valid_draws[-1],
             'posledni_odpoledne': posledni_odpoledne_cisla,
             'posledni_vecer': posledni_vecer_cisla,
-             'statistiky': {
+            'bod_zlomu': bod_zlomu,
+            'hlasovani_top': [],
+            'horizonty': {
+                'h200': {'cisla': [], 'trojice': [], 'dvojice': [], 'solo': []},
+                'h1000': {'cisla': [], 'trojice': [], 'dvojice': [], 'solo': []},
+                'all': {'cisla': [], 'trojice': [], 'dvojice': [], 'solo': []}
+            },
+            'finalni_desitka': {'cisla': [], 'trojice': [], 'dvojice': [], 'solo': []},
+            'zuzeni_desitky': {},
+            'markov_naslednici': {},
+            'statistiky': {
                 'chi2_p': round(chi2_p, 4),
                 'hot_8': hot_8[:3],
                 'cold_8': cold_8[:3],
-                'historie_10': historie_10[:2]
+                'nejdelsi_mezery': [],
+                'historie_10': historie_10
             }
         }
         sb.table('public_stats').insert({'data': payload_free}).execute()
