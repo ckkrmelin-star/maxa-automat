@@ -7003,7 +7003,15 @@ try:
                             raw_times.append(_t)
                             raw_dates.append(_d)
                         doplneno_z_recent = len(_nove)
-                        print(f"[STAV] 1b. Z {RECENT_SOUBOR} doplněno {doplneno_z_recent} nových tahů "
+                        if doplneno_z_recent > 0:
+                            data["draws"] = raw_draws
+                            data["times"] = raw_times
+                            data["dates"] = raw_dates
+                            _tmp_path = data_path + ".tmp"
+                            with open(_tmp_path, "w", encoding="utf-8") as _out_f:
+                                json.dump(data, _out_f, ensure_ascii=False, separators=(",", ":"))
+                            os.replace(_tmp_path, data_path)
+                        print(f"[STAV] 1b. Z {RECENT_SOUBOR} doplněno a uloženo {doplneno_z_recent} nových tahů "
                               f"(překryv {_ov} tahů se shodoval"
                               + (f"; nově {_nove[0][2]} až {_nove[-1][2]}" if _nove else "") + ").")
                     else:
@@ -7025,6 +7033,7 @@ try:
             valid_draws.append(sorted(int(n) for n in draw))
             valid_times.append(raw_times[idx] if idx < len(raw_times) else None)
             valid_dates.append(raw_dates[idx] if idx < len(raw_dates) else None)
+
 
     # den v týdnu pro každý tah (None, pokud datum chybí nebo je ve špatném formátu)
     DNY_V_TYDNU_CZ = {
@@ -12068,23 +12077,12 @@ else:
     if supa_url and supa_key:
         from supabase import create_client
         sb = create_client(supa_url, supa_key)
-
-        # --- NOVÉ: Výpočet pokročilých dat pro mobilní aplikaci ---
-        pokrocile_cloud = {}
-        try:
-            from pokrocile_analyzy_modul import spocitej_pokrocile_data_json
-            pokrocile_cloud = spocitej_pokrocile_data_json(valid_draws, valid_times, valid_dates, warmup=1000)
-        except Exception as e_pk_cloud:
-            print(f"[VAROVÁNÍ] Pokročilé cloud data se nepodařilo spočítat: {e_pk_cloud}")
-
         hlasovani_pro_mobil = [{'cislo': c, 'hlasu': h, 'body': b, 'analyzy': [a[0] for a in an]} for c, h, b, an in _agr[:52]] if '_agr' in locals() and _agr else []
         markov_top = {}
         if 'vsechny_prechody_markov' in locals() and vsechny_prechody_markov:
             for (a, b), cnt in vsechny_prechody_markov:
                 markov_top.setdefault(str(a), []).append({'cislo': b, 'pocet': cnt})
-            for k_m in markov_top:
-                markov_top[k_m] = markov_top[k_m][:3]
-
+            for k_m in markov_top: markov_top[k_m] = markov_top[k_m][:3]
         payload = {
             'cas_vypoctu': datetime.now().strftime('%d.%m.%Y %H:%M'),
             'celkem_tahu': total_draws,
@@ -12101,7 +12099,6 @@ else:
             'finalni_desitka': {'cisla': super_desitka, 'trojice': super_triplet, 'dvojice': super_pairs, 'solo': super_solo},
             'zuzeni_desitky': {str(k): v for k, v in podmnoziny_desitky.items()},
             'markov_naslednici': markov_top,
-            'pokrocile_analyzy': pokrocile_cloud,
             'statistiky': {
                 'chi2_p': round(chi2_p, 4),
                 'hot_8': [{'cisla': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:8]],
@@ -12111,7 +12108,4 @@ else:
             }
         }
         sb.table('predikce').insert({'data': payload}).execute()
-        print('[CLOUD] USPECH! Rozsirena data v2.1 (vč. pokročilých analýz) odeslana do Supabase!')
-        sb.table('public_stats').insert({'data': {'cas_vypoctu': payload['cas_vypoctu'], 'celkem_tahu': total_draws, 'historie_2': payload['statistiky']['historie_10'][:2], 'top_nejcastejsi': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:10]], 'nejmene_tazene': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-5:][::-1]]}}).execute()
-
-       
+        print('[CLOUD] USPECH! Rozsirena data v2.0 odeslana do Supabase!')
