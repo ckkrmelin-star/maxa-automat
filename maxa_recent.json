@@ -1,18 +1,10 @@
 {
   "count": 50,
-  "total_available": 732,
-  "downloaded": "2026-12-21 18:26",
+  "total_available": 731,
+  "downloaded": "2026-12-22 14:25",
   "order": "chronological_ascending",
   "note": "Poslednich 50 slosovani. draws[0]=nejstarsi v okne, draws[-1]=nejnovejsi.",
   "draws": [
-    [
-      2,
-      3,
-      18,
-      36,
-      38,
-      45
-    ],
     [
       15,
       20,
@@ -404,10 +396,17 @@
       22,
       43,
       44
+    ],
+    [
+      19,
+      22,
+      26,
+      43,
+      46,
+      48
     ]
   ],
   "dates": [
-    "2026-11-27",
     "2026-11-27",
     "2026-11-28",
     "2026-11-28",
@@ -456,10 +455,10 @@
     "2026-12-20",
     "2026-12-20",
     "2026-12-21",
-    "2026-12-21"
+    "2026-12-21",
+    "2026-12-22"
   ],
   "times": [
-    "odpoledne",
     "vecer",
     "odpoledne",
     "vecer",
@@ -508,6 +507,7 @@
     "odpoledne",
     "vecer",
     "odpoledne",
-    "vecer"
+    "vecer",
+    "odpoledne"
   ]
 }
