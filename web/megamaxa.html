@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mega Maxa – Analytický Přehled</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="Mega Maxa – 6 čísel z 49 + Mega číslo. Analýza dle filozofie loterií Maxy: gapy, hazard, Markov, EMA trendy, turnaj strategií." />
+  <link rel="stylesheet" href="/css/spolecne.css" />
+  <style>
+    .draw-strip { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+    .draw-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; min-width: 200px; }
+    .draw-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem; }
+    .rodina-box { border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); border-radius: 10px; padding: 0.6rem 1rem; font-size: 0.82rem; margin-bottom: 1rem; }
+    .rodina-box a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          🎰 <a href="/">Mega Maxa</a>
+          <span class="badge" id="totalDrawsBadge">Načítám…</span>
+        </h1>
+        <div class="status-line" id="sourceStatus">Synchronizuji…</div>
+      </div>
+      <div class="auth-bar">
+        <span class="user-pill" id="authStatusBadge">FREE verze</span>
+        <button id="btnAuthModal" class="btn-outline" type="button">Přihlásit se</button>
+        <button id="btnManageSub" class="btn-outline" type="button" style="display:none;">Spravovat předplatné</button>
+        <button id="btnLogout" class="btn-outline" type="button" style="display:none;">Odhlásit</button>
+        <a href="/metodika.html" class="btn-outline" style="text-decoration:none;">📖 Metodika</a>
+        <a href="/maxa.html" class="btn-outline" style="text-decoration:none;">🎯 Maxa 2× denně</a>
+        <button id="btnRefresh" class="btn-outline" type="button">↻ Obnovit</button>
+      </div>
+    </header>
+
+    <div class="rodina-box">
+      🎯 Mega Maxa patří do <a href="/maxa.html">rodiny loterií Maxa</a> (maxa.cz / Tipsport).
+      Výpočty probíhají podle filozofie Maxy — gapy &amp; hazard, Markovovy přechody, EMA trendy,
+      sedminy a turnaj strategií — přizpůsobené krátké historii (~170 tahů).
+    </div>
+
+    <div class="disclaimer-bar" role="note">
+      <strong>Upozornění:</strong> LOTERIE NEMÁ PAMĚŤ. Statistiky a predikce vycházejí pouze ze zpětné
+      analýzy historických dat. Nejde o předpověď budoucích tahů ani sázkové poradenství.
+    </div>
+
+    <main class="cards-grid" id="cardsGrid"></main>
+
+    <footer>
+      <span>Mega Maxa · rodina Maxa · data z GitHub Actions → Supabase</span>
+      <span><a href="/">← Všechny loterie</a> · <a href="/maxa.html">Maxa 2× denně</a></span>
+    </footer>
+  </div>
+
+  <script>
+    window.LOTERIE = "megamaxa";
+    window.poPrihlaseni = () => window.nactiDataLoterie();
+    window.poOdhlaseni = () => window.nactiDataLoterie();
+  </script>
+  <script src="/js/sdilene.js"></script>
+  <script src="/js/klasicka.js"></script>
+</body>
+</html>

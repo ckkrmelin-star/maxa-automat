@@ -1,0 +1,2737 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maxa 2× denně – Analytický Přehled</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --text-dim: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --green: #3fb950;
+      --blue: #58a6ff;
+      --purple: #d2a8ff;
+      --amber: #f59e0b;
+      --red: #f85149;
+      --ball-bg: #f1f5f9;
+      --ball-text: #0f172a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 1.25rem;
+    }
+
+    .container { max-width: 1460px; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.25rem;
+    }
+
+    .header-left h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+    }
+
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      font-size: 0.85rem;
+      padding: 0.15rem 0.65rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .status-line {
+      font-size: 0.82rem;
+      color: var(--text-dim);
+      margin-top: 0.35rem;
+    }
+
+    .latest-draws {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.9rem;
+    }
+
+    .draw-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.65rem 0.95rem;
+      min-width: 245px;
+    }
+
+    .draw-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .draw-date-fixed { font-weight: 700; color: var(--accent); }
+    .draw-tag { color: var(--text-dim); font-size: 0.74rem; }
+
+    .balls-row {
+      display: flex;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .latest-draws .balls-row {
+      justify-content: flex-start;
+    }
+
+    .ball {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--ball-bg);
+      color: var(--ball-text);
+      font-weight: 700;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.25);
+      position: relative;
+      cursor: default;
+    }
+
+    .ball.green { background: var(--green); color: #052e16; }
+    .ball.blue { background: var(--blue); color: #082f49; }
+    .ball.purple { background: var(--purple); color: #2e1065; }
+    .ball.gold { background: var(--amber); color: #0f172a; }
+    .ball.red { background: var(--red); color: #fff; }
+    .ball.muted { background: #334155; color: #e2e8f0; }
+
+    .header-actions { display: flex; gap: 0.6rem; align-items: center; }
+
+    button {
+      background: var(--accent-hover);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.6rem 1.05rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    button:hover { background: var(--accent); color: #0f172a; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .regime-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.85rem 1.25rem;
+      margin-bottom: 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .regime-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .regime-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.48rem 0.95rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .regime-btn.active {
+      background: #1f6feb;
+      border-color: #58a6ff;
+      color: #fff;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 1.15rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.2s ease;
+    }
+
+    .card:hover { border-color: var(--accent); }
+    .card.span-full { grid-column: 1 / -1; }
+
+    .card-top {
+      border-bottom: 1px solid rgba(51, 65, 85, 0.75);
+      padding-bottom: 0.6rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .card-kicker {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 0.15rem 0.5rem;
+      border-radius: 5px;
+      display: inline-block;
+    }
+
+    .card-title { font-size: 1.02rem; font-weight: 700; margin-top: 0.3rem; }
+
+    /* SJEDNOCENÉ ŘÁDKOVÉ ROZLOŽENÍ DLE PRVNÍCH 3 KARET */
+    .card-body {
+      font-size: 0.87rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.42rem 0;
+      border-bottom: 1px dashed rgba(51, 65, 85, 0.55);
+      gap: 0.65rem;
+      min-height: 40px;
+    }
+
+    .stat-row:last-child { border-bottom: none; }
+    .stat-label { color: var(--text-dim); font-size: 0.83rem; }
+    .stat-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      font-weight: 500;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 480px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 0.48rem 0.6rem;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      text-align: left;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      background: #162032;
+      color: var(--blue);
+      cursor: pointer;
+      user-select: none;
+      z-index: 2;
+    }
+
+    th:hover { text-decoration: underline; }
+
+    .tag-shoda {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(31, 111, 235, 0.25);
+      color: #58a6ff;
+      margin-left: 4px;
+    }
+
+    .card-footer {
+      margin-top: 0.75rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid rgba(51, 65, 85, 0.55);
+      font-size: 0.75rem;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+    /* --- OPTIMALIZACE PRO MOBILNÍ TELEFON --- */
+    @media (max-width: 640px) {
+      body {
+        padding: 0.65rem;
+      }
+
+      header {
+        padding: 0.95rem 1rem;
+        gap: 0.85rem;
+      }
+
+      .header-left h1 {
+        font-size: 1.18rem;
+      }
+
+      .latest-draws {
+        width: 100%;
+        gap: 0.6rem;
+      }
+
+      .draw-box {
+        min-width: 100%;
+        padding: 0.6rem 0.75rem;
+      }
+
+      .header-actions {
+        width: 100%;
+      }
+
+      .header-actions button {
+        width: 100%;
+        justify-content: center;
+      }
+
+      .regime-bar {
+        padding: 0.75rem 0.9rem;
+        gap: 0.6rem;
+      }
+
+      .regime-btns {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.4rem;
+      }
+
+      .regime-btn {
+        width: 100%;
+        text-align: center;
+        padding: 0.55rem 0.75rem;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+        gap: 0.85rem;
+      }
+
+      .card {
+        padding: 0.95rem 1rem;
+      }
+
+      .stat-row {
+        gap: 0.45rem;
+        padding: 0.38rem 0;
+      }
+
+      .stat-label {
+        font-size: 0.79rem;
+      }
+
+      .balls-row {
+        gap: 0.25rem;
+      }
+
+      .ball {
+        width: 25px;
+        height: 25px;
+        font-size: 0.74rem;
+      }
+    }
+    /* --- OPRAVA ROZTAHOVÁNÍ KARET NA MOBILU --- */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    .container, .cards-grid, .card, .card-body {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .copy-btn {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      padding: 0.25rem 0.65rem;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .copy-btn.copied {
+      background: var(--green);
+      border-color: var(--green);
+      color: #052e16;
+    }
+    /* --- PŘIHLÁŠENÍ A ZAMČENÁ SEKCE --- */
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      flex-wrap: wrap;
+    }
+
+    .user-pill {
+      background: rgba(63, 185, 80, 0.14);
+      border: 1px solid rgba(63, 185, 80, 0.4);
+      color: var(--green);
+      font-size: 0.8rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--accent);
+    }
+
+    .paywall-box {
+      grid-column: 1 / -1;
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      border-radius: 14px;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .paywall-box h2 {
+      font-size: 1.2rem;
+      margin-bottom: 0.45rem;
+      color: var(--accent);
+    }
+
+    .paywall-box p {
+      color: var(--text-dim);
+      font-size: 0.9rem;
+      max-width: 620px;
+      margin: 0 auto 1rem auto;
+    }
+
+    /* --- CENOVÉ TARIFY V PAYWALLU --- */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+      max-width: 780px;
+      margin: 0 auto 1rem auto;
+    }
+
+    @media (max-width: 680px) {
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .plan-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .plan-card.featured {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .plan-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .plan-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .plan-price small {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+
+    .plan-note {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+
+    .modal-backdrop {
+
+
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 9999;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.4rem;
+      width: 100%;
+      max-width: 400px;
+    }
+
+    .modal-card h3 {
+      margin-bottom: 0.4rem;
+    }
+
+    .modal-card p {
+      font-size: 0.84rem;
+      color: var(--text-dim);
+      margin-bottom: 1rem;
+    }
+
+    .modal-input {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.92rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* --- INFORMAČNÍ UPOZORNĚNÍ (DISCLAIMER) --- */
+    .disclaimer-bar {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-left: 4px solid var(--amber);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1.1rem;
+      font-size: 0.83rem;
+      line-height: 1.45;
+      color: var(--text-dim);
+    }
+
+    .disclaimer-bar strong {
+      color: var(--amber);
+    }
+     /* --- CENOVÉ TARIFY V PAYWALLU --- */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.85rem;
+      max-width: 780px;
+      margin: 0 auto 1rem auto;
+    }
+
+    @media (max-width: 680px) {
+      .pricing-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .plan-card {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .plan-card.featured {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .plan-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .plan-price {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .plan-price small {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--text-dim);
+    }
+
+    .plan-note {
+      font-size: 0.76rem;
+      color: var(--text-dim);
+    }
+
+ </style>
+</head>
+
+
+
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          🎯 <a href="/" style="color:inherit;text-decoration:none;">Maxa</a> Analytický Přehled
+          <span class="badge" id="totalDrawsBadge">Načítám databázi...</span>
+        </h1>
+        <div class="status-line" id="sourceStatus">
+          Synchronizuji statistická data...
+        </div>
+      </div>
+
+      <div class="latest-draws" id="latestDrawsContainer">
+        <div class="draw-box">
+          <div class="draw-meta"><span class="draw-date-fixed">Načítám poslední tah...</span></div>
+          <div class="balls-row"></div>
+        </div>
+        <div class="draw-box">
+          <div class="draw-meta"><span class="draw-date-fixed">Načítám předchozí tah...</span></div>
+          <div class="balls-row"></div>
+        </div>
+      </div>
+
+          <div class="header-actions auth-bar">
+        <span class="user-pill" id="authStatusBadge">FREE verze</span>
+        <button id="btnAuthModal" class="btn-outline" type="button">Přihlásit se</button>
+        <button id="btnManageSub" class="btn-outline" type="button" style="display:none;">Spravovat předplatné</button>
+        <button id="btnLogout" class="btn-outline" type="button" style="display:none;">Odhlásit</button>
+        <a href="/metodika.html" class="btn-outline" style="text-decoration:none; display:inline-flex; align-items:center;">📖 Metodika</a>
+        <button id="btnRefresh" title="Aktualizuje nejnovější statistická data">↻ Obnovit</button>
+      </div>
+
+
+     </header>
+
+    <div class="disclaimer-bar" role="note">
+      <strong>Upozornění:</strong> LOTERIE NEMÁ PAMĚŤ Veškeré přehledy, statistiky a matematické modely na této stránce vycházejí výhradně ze zpětné analýzy historických dat. Slouží pouze pro informační a studijní účely – nejde o věštění, zaručenou předpověď budoucích tahů ani o investiční či sázkové poradenství. Výsledky loterie jsou náhodné a provozovatel nenese odpovědnost za případné finanční ztráty.
+    </div>
+
+    <div class="regime-bar">
+      <div class="regime-btns">
+        <button class="regime-btn active" data-regime="all" id="reg-all">Všechny tahy (kombinovaně)</button>
+        <button class="regime-btn" data-regime="odp" id="reg-odp">Pouze Odpoledne (14:10)</button>
+        <button class="regime-btn" data-regime="vec" id="reg-vec">Pouze Večer (18:10)</button>
+      </div>
+      <div style="font-size: 0.82rem; color: var(--text-dim);" id="regimeMeta">
+        Aktivní režim: Všechny tahy
+      </div>
+    </div>
+
+    <main class="cards-grid" id="cardsGrid"></main>
+  </div>
+
+
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-card">
+      <h3>Účet předplatitele</h3>
+      <p>Přihlaste se nebo si vytvořte účet e-mailem a heslem (okamžitý přístup bez čekání na e-mail).</p>
+      <input type="email" id="authEmailInput" class="modal-input" placeholder="vas@email.cz" />
+            <div style="position:relative; margin-bottom:0.75rem;">
+        <input type="password" id="authPassInput" class="modal-input" placeholder="Heslo (min. 6 znaků)" style="margin-bottom:0; padding-right:4.6rem;" />
+        <button type="button" id="btnTogglePass" style="position:absolute; right:0.45rem; top:50%; transform:translateY(-50%); background:transparent; border:none; color:var(--text-dim); font-size:0.76rem; padding:0.25rem 0.45rem; cursor:pointer;">Zobrazit</button>
+      </div>
+
+      <div style="display:flex; gap:0.5rem; justify-content:flex-end; flex-wrap:wrap;">
+        <button type="button" class="btn-outline" id="btnCloseAuth">Zavřít</button>
+        <button type="button" class="btn-outline" id="btnRegisterPass">Nová registrace</button>
+        <button type="button" id="btnLoginPass">Přihlásit se</button>
+      </div>
+      <div style="margin-top:0.65rem; text-align:right;">
+        <a href="#" id="btnSendMagicLink" style="font-size:0.78rem; color:var(--text-dim);">Zapomenuté heslo? Poslat jednorázový odkaz na e-mail</a>
+      </div>
+      <div id="authModalMsg" style="margin-top:0.75rem; font-size:0.82rem; color:var(--accent);"></div>
+    </div>
+  </div>
+
+  <script>
+    // Identita stránky pro sdílený auth/předplatné modul
+    window.LOTERIE = "maxa";
+  </script>
+  <script src="/js/sdilene.js"></script>
+  <script>
+
+    const DATA_ENDPOINTS = {
+      full: "https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/loterie/maxa/2x_denne/maxa_full_chronological.json",
+      recent: "https://raw.githubusercontent.com/ckkrmelin-star/maxa-automat/main/loterie/maxa/2x_denne/maxa_recent.json",
+      supaUrl: "https://btctvysgipfkhouovwxr.supabase.co",
+      supaKey: "sb_publishable_VCe6FsREvBRHTvRXfGV3bA_Z8yK3kI4"
+    };
+    // Autentizace, předplatné (dle loterie) a Stripe checkout jsou sdílené
+    // napříč stránkami — definuje je js/sdilene.js (window.* globals).
+
+
+
+    const CARDS_CONFIG = [
+    
+          { id: 28, title: "Denní analytický rozbor & Sestava skupin (A–F + Sniper 7)", tag: "Živý rozbor", spanFull: true, desc: "Automatické vyhodnocení minulého tahu, analýza 8 klíčových kotev a sestava skupin A–F + Sniper 7 pro příští losování." },
+      { id: 1, title: "1. Model Živá Vlna & Momentum (500)", tag: "Analytický model", desc: "Upřednostňuje rozjetou vlnu (EMA 150 + Momentum) a vyřazuje zmrzlá čísla." },
+      { id: 2, title: "2. Model Maxa Report (Křížový průnik)", tag: "Analytický model", desc: "Markovovy přechody + souvýskyty + tlak dlouhých mezer." },
+      { id: 3, title: "3. Spojený průnik (Vlna + Report bez zmrzlých)", tag: "Analytický model", desc: "Kompromisní výběr s ochranou proti zmrzlým číslům + shoda TOP 10." },
+      { id: 4, title: "Finální desítka (Komplexní výběr)", tag: "Predikce", desc: "Hlavní výběr z vícefaktorového výpočtu (trojice, dvojice, sólo)." },
+      { id: 5, title: "Doporučená osmička (celá historie)", tag: "Predikce", desc: "Čistá strategie napříč celou databází tahů." },
+      { id: 6, title: "Hlasování TOP čísel (8 dílčích metrik)", tag: "Konsenzus", desc: "Čísla s nejvyšším počtem hlasů z 8 metrik." },
+      { id: 7, title: "Rozjetá vlna & Zdravý návrat", tag: "Režimy vlny", desc: "Čísla v aktivních růstových režimech připravená do kombinací." },
+      { id: 8, title: "Zmrzlá čísla (Vyřadit z D/T)", tag: "Režimy vlny", desc: "Čísla s nulovým výskytem v posledních 20 tazích a mezerou ≥ 18." },
+      { id: 9, title: "Nejvyšší Hazard % (pravděpodobnost zlomu)", tag: "Hazard", desc: "Čísla s nejvyšší empirickou pravděpodobností ukončení mezery." },
+      { id: 10, title: "Nejsilnější EMA 150 (%) & Momentum", tag: "Momentum", desc: "Krátkodobé zrychlení oproti 500tahovému průměru." },
+      { id: 11, title: "Výskyt v oknech (20 / 50 / 100 / 500)", tag: "Frekvence", desc: "Nejčastější čísla v posledních 20, 50 a 100 tazích." },
+      { id: 12, title: "Nejdelší aktuální mezery (Gapy & Poměr)", tag: "Čekání", desc: "Čísla s nejdelším čekáním a poměrem vůči průměrné mezeře." },
+      { id: 13, title: "Přechody mezi tahy (Markov 1. řádu)", tag: "Návaznost", desc: "Nejsilnější přechody po posledním taženém šestičíslí." },
+      { id: 14, title: "Nejčastější dvojice (Souvýskyt)", tag: "Kombinace", desc: "Páry čísel, které spolu padají nejčastěji v zvoleném řetězci." },
+      { id: 15, title: "Nejčastější čísla (celý řetězec)", tag: "Statistika", desc: "Top čísla s nejvyšším celkovým výskytem." },
+           { id: 16, title: "Rozbor posledního tahu (Pořadí, Gap & Přechody)", tag: "Hloubkový rozbor", spanFull: true, desc: "Pořadí v historii, gap před tahem, nejsilnější přímý přechod i přechod do příštího stejného času dne." },
+
+            { id: 17, title: "Ortogonální rozpis Maxa Kombi Plus (9 unikátních čísel)", tag: "Ortogonální tiket", desc: "3 nezávislé pilíře bez duplicit (EMA 150 + Markov + COLD mezery) zvlášť pro odpoledne i večer." },
+
+      { id: 18, title: "Bod zlomu & Chi² test rovnoměrnosti", tag: "Testy", desc: "Statistické testy rovnoměrnosti napříč historií tahů." },
+      { id: 20, title: "Pokročilé: Poziční maxima (1.–6. pozice)", tag: "Pokročilé AI", desc: "Nejčastější čísla na konkrétních pozicích seřazené šestice." },
+      { id: 21, title: "Pokročilé: Následné přechody po posledním tahu", tag: "Pokročilé AI", desc: "Nejsilnější přímí následníci tažených čísel z posledního slosování." },
+      { id: 22, title: "Pokročilé: Kombi & Kombi Plus trojice / dvojice", tag: "Pokročilé AI", desc: "Nejsilnější skupinové vazby vypočtené z historie po zahřátí." },
+      { id: 26, title: "Turnaj strategií (T1–T5) — predikce osmiček a rozklad Kombi Plus", tag: "Turnaj T1–T5", spanFull: true, desc: "Výběr 8 čísel z 5 strategií včetně automatického rozkladu do skupin (1× Trojice + 2× Dvojice + 1× Sólo)." },
+      { id: 27, title: "Audit úspěšnosti modelů (Poslední tah & 500 tahů)", tag: "Zpětný audit", spanFull: true, desc: "Vyhodnocení predikcí (TOP 8) proti skutečně vylosovaným číslům v následném tahu oproti náhodě (12,24 %)." },
+
+      { id: 19, title: "Kompletní srovnávací tabulka 1–49 (Vlna vs. Report)", tag: "Matice 49", spanFull: true, desc: "Kliknutím na záhlaví sloupce tabulku okamžitě seřadíte." }
+    ];
+
+    let allDraws = [];
+    let latestCloudPayload = null;
+    let currentRegime = "all";
+    let regimeModels = null;
+    let lastValidHeaderHtml = "";
+    let tableSortCol = 0;
+    let tableSortAsc = true;
+
+    async function fetchFreshJson(url) {
+      if (!url) return null;
+      const tryFetch = async (targetUrl) => {
+        const sep = targetUrl.includes("?") ? "&" : "?";
+        const bustUrl = `${targetUrl}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const res = await fetch(bustUrl, { method: "GET", cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      };
+      try {
+        return await tryFetch(url);
+      } catch (err) {
+        if (url.includes("/main/")) return await tryFetch(url.replace("/main/", "/master/"));
+        throw err;
+      }
+    }
+
+    // fetchCloudPrediction (s filtrem lottery_id) poskytuje js/sdilene.js
+
+
+    function buildNormalizedDraw(rawDate, rawTime, rawNums) {
+      if (!rawDate || !rawNums) return null;
+      let nums = [];
+      if (Array.isArray(rawNums)) {
+        nums = rawNums.map(Number).filter(n => !isNaN(n) && n > 0);
+      } else if (typeof rawNums === "string") {
+        nums = rawNums.split(/[\s,;|\-]+/).map(Number).filter(n => !isNaN(n) && n > 0);
+      }
+      if (nums.length !== 6) return null;
+
+      const dStr = rawDate.toString().trim();
+      const tStr = (rawTime || "").toString().trim().toLowerCase();
+
+      let isEvening = false;
+      if (
+        dStr.toLowerCase().includes("večer") || dStr.toLowerCase().includes("vecer") ||
+        tStr.includes("večer") || tStr.includes("vecer") || tStr.includes("18") ||
+        tStr === "2" || tStr === "evening" || tStr === "v"
+      ) {
+        isEvening = true;
+      }
+
+      let day, month, year;
+      if (dStr.includes(".")) {
+        const parts = dStr.split(" ")[0].split(".").map(p => parseInt(p, 10));
+        if (parts.length >= 3) [day, month, year] = parts;
+      } else if (/^\d{4}-\d{1,2}-\d{1,2}/.test(dStr)) {
+        const [y, m, d] = dStr.slice(0, 10).split("-").map(Number);
+        year = y; month = m; day = d;
+        const hMatch = dStr.match(/\s(\d{1,2}):/);
+        if (hMatch && parseInt(hMatch[1], 10) >= 17) isEvening = true;
+      }
+
+      if (!day || !month || !year) return null;
+
+      const periodLabel = isEvening ? "večer" : "odpoledne";
+      const formattedDate = `${day}.${month}.${year} ${periodLabel}`;
+      const sortKey = year * 100000 + month * 1000 + day * 10 + (isEvening ? 2 : 1);
+      const uniqueKey = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}_${isEvening ? "V" : "O"}`;
+
+      return {
+        uniqueKey, sortKey, formattedDate, day, month, year, isEvening,
+        numbers: nums.slice().sort((a, b) => a - b)
+      };
+    }
+
+    function extractDrawsFromAnyJson(payload) {
+      if (!payload) return [];
+      if (Array.isArray(payload.draws) && Array.isArray(payload.dates)) {
+        const out = [];
+        const len = Math.min(payload.draws.length, payload.dates.length);
+        for (let i = 0; i < len; i++) {
+          const tStr = Array.isArray(payload.times) ? (payload.times[i] || "") : "";
+          const norm = buildNormalizedDraw(payload.dates[i], tStr, payload.draws[i]);
+          if (norm) out.push(norm);
+        }
+        return out;
+      }
+
+      let list = Array.isArray(payload) ? payload : [];
+      if (!Array.isArray(payload) && typeof payload === "object") {
+        for (const key of ["draws", "recent_draws", "tahy", "data", "items", "results", "records"]) {
+          if (Array.isArray(payload[key])) { list = payload[key]; break; }
+        }
+      }
+
+      const out = [];
+      for (const item of list) {
+        if (!item || typeof item !== "object") continue;
+        const norm = buildNormalizedDraw(
+          item.datum || item.date || item.draw_date || "",
+          item.time || item.cas || item.tah || "",
+          item.numbers || item.cisla || item.tazena_cisla || []
+        );
+        if (norm) out.push(norm);
+      }
+      return out;
+    }
+
+    function mergeAllSources(fullJson, recentJson, cloudPayload) {
+      const map = new Map();
+      for (const d of extractDrawsFromAnyJson(fullJson)) map.set(d.uniqueKey, d);
+      for (const d of extractDrawsFromAnyJson(recentJson)) map.set(d.uniqueKey, d);
+      if (cloudPayload && cloudPayload.statistiky && Array.isArray(cloudPayload.statistiky.historie_5)) {
+        for (const h of cloudPayload.statistiky.historie_5) {
+          const norm = buildNormalizedDraw(h.datum, h.cas, h.cisla);
+          if (norm) map.set(norm.uniqueKey, norm);
+        }
+      }
+      return Array.from(map.values()).sort((a, b) => a.sortKey - b.sortKey);
+    }
+
+    function computeLocalRegimeModel(tahySub, nazev) {
+      const nTot = tahySub.length;
+      if (nTot === 0) return null;
+
+      const posledni = tahySub[nTot - 1];
+      const poslCisla = posledni.numbers;
+      const poslDatum = posledni.formattedDate;
+
+      const alpha = 2.0 / 151.0;
+      const ema150 = {};
+      const prechody = {};
+      const souvyskyt = {};
+      const gapyHist = {};
+      const poslIdx = {};
+
+      for (let c = 1; c <= 49; c++) {
+        ema150[c] = 6.0 / 49.0;
+        prechody[c] = new Uint32Array(50);
+        souvyskyt[c] = new Uint32Array(50);
+        gapyHist[c] = [];
+        poslIdx[c] = null;
+      }
+
+      for (let idx = 0; idx < nTot; idx++) {
+        const numsArr = tahySub[idx].numbers;
+        const numSet = new Set(numsArr);
+
+        for (let c = 1; c <= 49; c++) {
+          const hit = numSet.has(c);
+          ema150[c] = alpha * (hit ? 1.0 : 0.0) + (1.0 - alpha) * ema150[c];
+          if (hit) {
+            if (poslIdx[c] !== null) {
+              gapyHist[c].push(idx - poslIdx[c] - 1);
+            }
+            poslIdx[c] = idx;
+          }
+        }
+
+        for (let i = 0; i < numsArr.length; i++) {
+          const a = numsArr[i];
+          for (let j = 0; j < numsArr.length; j++) {
+            if (i !== j) souvyskyt[a][numsArr[j]]++;
+          }
+        }
+
+        if (idx > 0) {
+          const prevNums = tahySub[idx - 1].numbers;
+          for (let i = 0; i < prevNums.length; i++) {
+            const a = prevNums[i];
+            for (let j = 0; j < numsArr.length; j++) {
+              prechody[a][numsArr[j]]++;
+            }
+          }
+        }
+      }
+
+      const w20 = tahySub.slice(-20);
+      const w50 = tahySub.slice(-50);
+      const w100 = tahySub.slice(-100);
+      const w500 = tahySub.slice(-500);
+
+      const vysledky = [];
+      for (let c = 1; c <= 49; c++) {
+        let c20 = 0, c50 = 0, c100 = 0, c500 = 0, cAll = 0;
+        for (const t of w20) if (t.numbers.includes(c)) c20++;
+        for (const t of w50) if (t.numbers.includes(c)) c50++;
+        for (const t of w100) if (t.numbers.includes(c)) c100++;
+        for (const t of w500) if (t.numbers.includes(c)) c500++;
+        for (const t of tahySub) if (t.numbers.includes(c)) cAll++;
+
+        const gap = poslIdx[c] !== null ? (nTot - 1 - poslIdx[c]) : nTot;
+        const gh = gapyHist[c];
+        const avgGap = gh.length > 0 ? +(gh.reduce((a, b) => a + b, 0) / gh.length).toFixed(2) : 7.17;
+        const maxGap = gh.length > 0 ? Math.max(...gh) : gap;
+        const dosazeno = gh.filter(g => g >= gap).length;
+        const padloHned = gh.filter(g => g === gap).length;
+        const hazardPct = +(((padloHned + 1.0) / (dosazeno + 8.17)) * 100.0).toFixed(2);
+        const gapRatio = +(gap / Math.max(0.1, avgGap)).toFixed(2);
+
+        const mom = +(((c20 / Math.max(1, w20.length)) - (c500 / Math.max(1, w500.length))) * 100.0).toFixed(2);
+        const emaPct = +(ema150[c] * 100.0).toFixed(2);
+
+        let mkvHits = 0, coocHits = 0;
+        for (const a of poslCisla) {
+          mkvHits += prechody[a][c];
+          coocHits += souvyskyt[a][c];
+        }
+
+        let rezim = "NEUTRALNI", barva = "#8b949e";
+        if (c100 >= 15 && c20 >= 3 && gap <= 4) {
+          rezim = "ROZJETA VLNA"; barva = "#3fb950";
+        } else if ((c100 >= 13 || emaPct >= 13.0 || c500 >= 68) && c20 >= 2 && gap >= 3 && gap <= 9) {
+          rezim = "ZDRAVY NAVRAT"; barva = "#58a6ff";
+        } else if (c20 === 0 && gap >= 18) {
+          rezim = "ZMRZLE (vyradit z D/T)"; barva = "#f85149";
+        } else if (mom < -3.0 || gap >= 12) {
+          rezim = "UTLUM (brzdi)"; barva = "#d29922";
+        }
+
+        const gapBonus = (gapRatio >= 0.5 && gapRatio <= 1.4) ? 2.0 : (gapRatio > 2.5 ? -1.5 : 0.0);
+        let skoreVlna = emaPct * 2.1 + mom * 0.40 + (mkvHits / Math.max(1, nTot)) * 170.0 + hazardPct * 0.25 + gapBonus;
+        if (rezim.includes("ZMRZLE")) skoreVlna -= 7.5;
+        else if (rezim.includes("UTLUM")) skoreVlna -= 2.5;
+
+        const repScore =
+          (cAll / Math.max(1, nTot)) * 120.0 +
+          (c100 / Math.max(1, w100.length)) * 80.0 +
+          (mkvHits / Math.max(1, nTot)) * 220.0 +
+          (coocHits / Math.max(1, nTot)) * 160.0 +
+          Math.min(gap, 35) * 0.45 +
+          emaPct * 0.9;
+
+        vysledky.push({
+          c, c20, c50, c100, c500, cAll,
+          gap, avgGap, maxGap, gapRatio,
+          hazard: hazardPct, mom, ema: emaPct,
+          mkvHits, coocHits,
+          rezim, barva,
+          skore: +skoreVlna.toFixed(2),
+          repScore: +repScore.toFixed(2),
+          hlasy: 0, rankVlna: 0, rankRep: 0
+        });
+      }
+
+      const metriky = [
+        x => x.ema, x => x.c50, x => x.c100, x => x.c500,
+        x => x.mom, x => x.hazard, x => x.repScore, x => x.gap
+      ];
+      for (const fn of metriky) {
+        const top8 = vysledky.slice().sort((a, b) => fn(b) - fn(a)).slice(0, 8);
+        for (const item of top8) item.hlasy += 1;
+      }
+
+      const byRep = vysledky.slice().sort((a, b) => (b.hlasy - a.hlasy) || (b.repScore - a.repScore));
+      byRep.forEach((item, idx) => { item.rankRep = idx + 1; });
+
+      const byVlna = vysledky.slice().sort((a, b) => b.skore - a.skore);
+      byVlna.forEach((item, idx) => { item.rankVlna = idx + 1; });
+
+        const aktivniVlna = byVlna.filter(x => !x.rezim.includes("ZMRZLE"));
+      const vlnaSola = aktivniVlna.slice(0, 4).map(x => x.c);
+      const vlnaTroj = aktivniVlna.slice(0, 3).map(x => x.c).sort((a, b) => a - b);
+      const vlnaTroj2 = aktivniVlna.slice(3, 6).map(x => x.c).sort((a, b) => a - b);
+      const vlnaDvoj = aktivniVlna.slice(0, 2).map(x => x.c).sort((a, b) => a - b);
+      const vlnaDvoj2 = aktivniVlna.slice(2, 4).map(x => x.c).sort((a, b) => a - b);
+
+      const repSola = byRep.slice(0, 4).map(x => x.c);
+      const repTroj = byRep.slice(0, 3).map(x => x.c).sort((a, b) => a - b);
+      const repTroj2 = byRep.slice(3, 6).map(x => x.c).sort((a, b) => a - b);
+      const repDvoj = byRep.slice(0, 2).map(x => x.c).sort((a, b) => a - b);
+      const repDvoj2 = byRep.slice(2, 4).map(x => x.c).sort((a, b) => a - b);
+
+      const byCombo = aktivniVlna.slice().sort((a, b) =>
+        (b.skore + b.repScore * 0.65 + b.hlasy * 2.2) - (a.skore + a.repScore * 0.65 + a.hlasy * 2.2)
+      );
+      const comboSola = byCombo.slice(0, 4).map(x => x.c);
+      const comboTroj = byCombo.slice(0, 3).map(x => x.c).sort((a, b) => a - b);
+      const comboTroj2 = byCombo.slice(3, 6).map(x => x.c).sort((a, b) => a - b);
+      const comboDvoj = byCombo.slice(0, 2).map(x => x.c).sort((a, b) => a - b);
+      const comboDvoj2 = byCombo.slice(2, 4).map(x => x.c).sort((a, b) => a - b);
+      // --- 1. TURNAJ STRATEGIÍ (T1–T5) + ROZKLAD KOMBI PLUS ---
+      const byHot = vysledky.slice().sort((a, b) => (b.cAll - a.cAll) || (a.c - b.c)).map(x => x.c);
+      const byCold = vysledky.slice().sort((a, b) => (b.gap - a.gap) || (a.c - b.c)).map(x => x.c);
+      const byTrans = vysledky.slice().sort((a, b) => (b.mkvHits - a.mkvHits) || (a.c - b.c)).map(x => x.c);
+
+      const t2 = byHot.slice(0, 8);
+      const t3 = byCold.slice(0, 8);
+      const t4Set = new Set(byHot.slice(0, 4));
+      for (const c of byCold) { if (t4Set.size < 8) t4Set.add(c); }
+      const t4 = Array.from(t4Set);
+      const t5 = Array.from({ length: 49 }, (_, i) => i + 1)
+        .map(c => ({ c, rankSum: byHot.indexOf(c) + byCold.indexOf(c) + byTrans.indexOf(c) }))
+        .sort((a, b) => (a.rankSum - b.rankSum) || (a.c - b.c))
+        .slice(0, 8)
+        .map(x => x.c);
+
+      const rozlozKombiPlus = (osmicka) => {
+        const pool = osmicka.slice().sort((a, b) => a - b);
+        let bestT = pool.slice(0, 3), bestTScore = -1;
+        for (let i = 0; i < pool.length; i++) {
+          for (let j = i + 1; j < pool.length; j++) {
+            for (let k = j + 1; k < pool.length; k++) {
+              const sc = souvyskyt[pool[i]][pool[j]] + souvyskyt[pool[i]][pool[k]] + souvyskyt[pool[j]][pool[k]];
+              if (sc > bestTScore) { bestTScore = sc; bestT = [pool[i], pool[j], pool[k]]; }
+            }
+          }
+        }
+        const rem1 = pool.filter(x => !bestT.includes(x));
+        let bestD1 = rem1.slice(0, 2), bestD1Score = -1;
+        for (let i = 0; i < rem1.length; i++) {
+          for (let j = i + 1; j < rem1.length; j++) {
+            const sc = souvyskyt[rem1[i]][rem1[j]];
+            if (sc > bestD1Score) { bestD1Score = sc; bestD1 = [rem1[i], rem1[j]]; }
+          }
+        }
+        const rem2 = rem1.filter(x => !bestD1.includes(x));
+        let bestD2 = rem2.slice(0, 2), bestD2Score = -1;
+        for (let i = 0; i < rem2.length; i++) {
+          for (let j = i + 1; j < rem2.length; j++) {
+            const sc = souvyskyt[rem2[i]][rem2[j]];
+            if (sc > bestD2Score) { bestD2Score = sc; bestD2 = [rem2[i], rem2[j]]; }
+          }
+        }
+        const solo = rem2.filter(x => !bestD2.includes(x));
+        return { osmicka: pool, T: bestT, D1: bestD1, D2: bestD2, S: solo };
+      };
+
+      const candT1 = Array.from(new Set([...byHot.slice(0, 10), ...byTrans.slice(0, 8)])).slice(0, 12);
+      const t1 = candT1
+        .map(c => ({ c, link: candT1.reduce((s, o) => s + (o !== c ? souvyskyt[c][o] : 0), 0) }))
+        .sort((a, b) => (b.link - a.link) || (a.c - b.c))
+        .slice(0, 8)
+        .map(x => x.c);
+
+      const turnajT1T5 = [
+        { kod: "T1", nazev: "Strukturovaná", popis: "Nejsilnější vazby celé historie (1×T + 2×D + 1×S).", ...rozlozKombiPlus(t1) },
+        { kod: "T2", nazev: "Čistě HOT", popis: "8 absolutně nejčastějších čísel vybraného řetězce.", ...rozlozKombiPlus(t2) },
+        { kod: "T3", nazev: "Čistě COLD", popis: "8 nejdéle nepadlých čísel (nejdelší aktuální mezery).", ...rozlozKombiPlus(t3) },
+        { kod: "T4", nazev: "Hybrid HOT + COLD", popis: "4 nejčastější + 4 nejdéle nepadlá čísla.", ...rozlozKombiPlus(t4) },
+        { kod: "T5", nazev: "Kitchen Sink", popis: "Součet pořadí: frekvence + mezera + přechod po minulém tahu.", ...rozlozKombiPlus(t5) }
+      ];
+
+      // --- 2. AUDIT ÚSPĚŠNOSTI MODELŮ (POSLEDNÍ TAH + POSLEDNÍCH 500 TAHŮ) ---
+      const auditWindow = Math.min(500, Math.max(0, nTot - 60));
+      const modelySpec = [
+        { key: "vlna", nazev: "1. Živá Vlna & Momentum (TOP 8)", size: 8 },
+        { key: "rep", nazev: "2. Maxa Report – Křížový průnik (TOP 8)", size: 8 },
+        { key: "combo", nazev: "3. Spojený průnik Vlna + Report (TOP 8)", size: 8 },
+        { key: "orto9", nazev: "4. Ortogonální rozpis Kombi Plus (9 čísel)", size: 9 },
+        { key: "cold", nazev: "T3. Čistě COLD – nejdelší mezery (TOP 8)", size: 8 },
+        { key: "ksink", nazev: "T5. Kitchen Sink – kombinace (TOP 8)", size: 8 }
+      ];
+      const statsMap = {};
+      modelySpec.forEach(m => {
+        statsMap[m.key] = { hitsTotal: 0, drawsHit1: 0, drawsHit2: 0, maxHit: 0, lastHitNums: [] };
+      });
+
+      const startIdx = nTot - auditWindow;
+      for (let step = startIdx; step < nTot; step++) {
+        const histSlice = tahySub.slice(Math.max(0, step - 500), step);
+        const targetNums = tahySub[step].numbers;
+        const nH = histSlice.length;
+        const ema = new Float64Array(50).fill(6.0 / 49.0);
+        const lastIdx = new Int32Array(50).fill(-1);
+        const tr = Array.from({ length: 50 }, () => new Uint16Array(50));
+
+        for (let i = 0; i < nH; i++) {
+          const ns = histSlice[i].numbers;
+          for (let c = 1; c <= 49; c++) {
+            const hit = ns.includes(c);
+            ema[c] = alpha * (hit ? 1.0 : 0.0) + (1.0 - alpha) * ema[c];
+            if (hit) lastIdx[c] = i;
+          }
+          if (i > 0) {
+            const pNs = histSlice[i - 1].numbers;
+            for (const p of pNs) for (const n of ns) tr[p][n]++;
+          }
+        }
+
+        const prevNs = histSlice[nH - 1].numbers;
+        const w20s = histSlice.slice(-20);
+        const w100s = histSlice.slice(-100);
+        const rowsStep = [];
+
+        for (let c = 1; c <= 49; c++) {
+          let c20 = 0, c100 = 0, c500 = 0;
+          for (const t of w20s) if (t.numbers.includes(c)) c20++;
+          for (const t of w100s) if (t.numbers.includes(c)) c100++;
+          for (const t of histSlice) if (t.numbers.includes(c)) c500++;
+
+          const gap = lastIdx[c] >= 0 ? (nH - 1 - lastIdx[c]) : nH;
+          const mom = ((c20 / Math.max(1, w20s.length)) - (c500 / Math.max(1, nH))) * 100.0;
+          const emaPct = ema[c] * 100.0;
+          let mkv = 0;
+          for (const p of prevNs) mkv += tr[p][c];
+          const zmrzle = (c20 === 0 && gap >= 18);
+
+          const scVlna = emaPct * 2.1 + mom * 0.4 + (mkv / Math.max(1, nH)) * 170.0 - (zmrzle ? 7.5 : 0.0);
+          const scRep = (c500 / Math.max(1, nH)) * 120.0 + (c100 / Math.max(1, w100s.length)) * 80.0 + (mkv / Math.max(1, nH)) * 220.0 + Math.min(gap, 35) * 0.45 + emaPct * 0.9;
+          rowsStep.push({ c, c500, gap, mkv, emaPct, zmrzle, scVlna, scRep, scCombo: scVlna + scRep * 0.65 });
+        }
+
+        const top8Vlna = rowsStep.filter(x => !x.zmrzle).sort((a, b) => b.scVlna - a.scVlna).slice(0, 8).map(x => x.c);
+        const top8Rep = rowsStep.slice().sort((a, b) => b.scRep - a.scRep).slice(0, 8).map(x => x.c);
+        const top8Combo = rowsStep.filter(x => !x.zmrzle).sort((a, b) => b.scCombo - a.scCombo).slice(0, 8).map(x => x.c);
+        const top8Cold = rowsStep.slice().sort((a, b) => (b.gap - a.gap) || (a.c - b.c)).slice(0, 8).map(x => x.c);
+
+        // Ortogonální devítka (3 EMA + 3 Markov + 3 Cold bez duplicit)
+        const uSet = new Set();
+        const pEma = rowsStep.filter(x => !x.zmrzle).sort((a, b) => b.emaPct - a.emaPct).slice(0, 3).map(x => x.c);
+        pEma.forEach(c => uSet.add(c));
+        const pMkv = rowsStep.filter(x => !x.zmrzle && !uSet.has(x.c)).sort((a, b) => b.mkv - a.mkv).slice(0, 3).map(x => x.c);
+        pMkv.forEach(c => uSet.add(c));
+        const pCold = rowsStep.filter(x => !uSet.has(x.c)).sort((a, b) => b.gap - a.gap).slice(0, 3).map(x => x.c);
+        const orto9 = [...pEma, ...pMkv, ...pCold];
+
+        const byF = rowsStep.slice().sort((a, b) => b.c500 - a.c500).map(x => x.c);
+        const byG = rowsStep.slice().sort((a, b) => b.gap - a.gap).map(x => x.c);
+        const byM = rowsStep.slice().sort((a, b) => b.mkv - a.mkv).map(x => x.c);
+        const top8Ksink = Array.from({ length: 49 }, (_, i) => i + 1)
+          .map(c => ({ c, r: byF.indexOf(c) + byG.indexOf(c) + byM.indexOf(c) }))
+          .sort((a, b) => a.r - b.r).slice(0, 8).map(x => x.c);
+
+        const preds = { vlna: top8Vlna, rep: top8Rep, combo: top8Combo, orto9, cold: top8Cold, ksink: top8Ksink };
+        for (const k of Object.keys(preds)) {
+          const hitNums = preds[k].filter(n => targetNums.includes(n));
+          statsMap[k].hitsTotal += hitNums.length;
+          if (hitNums.length >= 1) statsMap[k].drawsHit1++;
+          if (hitNums.length >= 2) statsMap[k].drawsHit2++;
+          if (hitNums.length > statsMap[k].maxHit) statsMap[k].maxHit = hitNums.length;
+          if (step === nTot - 1) statsMap[k].lastHitNums = hitNums;
+        }
+      }
+
+      // Aktuální predikce všech 6 auditovaných modelů pro příští losování
+      const uCurSet = new Set();
+      const curEma3 = aktivniVlna.slice().sort((a, b) => b.ema - a.ema).slice(0, 3).map(x => x.c);
+      curEma3.forEach(c => uCurSet.add(c));
+      const curMkv3 = aktivniVlna.filter(x => !uCurSet.has(x.c)).sort((a, b) => b.mkvHits - a.mkvHits).slice(0, 3).map(x => x.c);
+      curMkv3.forEach(c => uCurSet.add(c));
+      const curCold3 = vysledky.filter(x => !uCurSet.has(x.c)).sort((a, b) => b.gap - a.gap).slice(0, 3).map(x => x.c);
+
+      const aktPredsMap = {
+        vlna: aktivniVlna.slice(0, 8).map(x => x.c).sort((a, b) => a - b),
+        rep: byRep.slice(0, 8).map(x => x.c).sort((a, b) => a - b),
+        combo: byCombo.slice(0, 8).map(x => x.c).sort((a, b) => a - b),
+        orto9: [...curEma3, ...curMkv3, ...curCold3].sort((a, b) => a - b),
+        cold: byCold.slice(0, 8),
+        ksink: t5.slice().sort((a, b) => a - b)
+      };
+
+      const auditModelu = {
+        pocetTahu: auditWindow,
+        radky: modelySpec.map(m => {
+          const st = statsMap[m.key];
+          const avgHit = auditWindow ? (st.hitsTotal / auditWindow) : 0;
+          const hit1Pct = auditWindow ? ((st.drawsHit1 / auditWindow) * 100) : 0;
+          const hit2Pct = auditWindow ? ((st.drawsHit2 / auditWindow) * 100) : 0;
+          return {
+            key: m.key,
+            nazev: m.nazev,
+            size: m.size,
+            lastHitNums: st.lastHitNums,
+            avgHitNum: avgHit,
+            avgHit: avgHit.toFixed(2),
+            hit1Pct: hit1Pct.toFixed(1),
+            hit2Pct: hit2Pct.toFixed(1),
+            maxHit: st.maxHit,
+            aktCisla: aktPredsMap[m.key] || []
+          };
+        })
+      };
+
+
+
+
+      // --- 3. AUTOMATICKÝ DENNÍ ROZBOR, VYHODNOCENÍ MINULÉHO TAHU & SESTAVA A–F + SNIPER 7 ---
+      const dnyNazvy = ["neděle", "pondělí", "úterý", "středa", "čtvrtek", "pátek", "sobota"];
+      const dnyPrid = ["nedělním", "pondělním", "úterním", "středečním", "čtvrtečním", "pátečním", "sobotním"];
+      const dnyPredlozka = ["v neděli", "v pondělí", "v úterý", "ve středu", "ve čtvrtek", "v pátek", "v sobotu"];
+
+      // Určení příštího losování podle posledního záznamu
+      const lastTimeRaw = String(posledni.time || poslDatum || "").toLowerCase();
+      const nextIsVecer = lastTimeRaw.includes("odpo") || lastTimeRaw.includes("14");
+      const cilovyCasTxt = currentRegime === "odp"
+        ? "odpoledne (14:10)"
+        : currentRegime === "vec"
+          ? "večer (18:10)"
+          : (nextIsVecer ? "večer (18:10)" : "odpoledne (14:10)");
+
+      // Odhad dne v týdnu pro příští losování
+      const nowD = new Date();
+      const dayIdx = nowD.getDay();
+      const denCilTxt = `${dnyPredlozka[dayIdx]} ${nowD.getDate()}. ${nowD.getMonth() + 1}. (${cilovyCasTxt})`;
+
+      // Historický žebříček pro daný den v týdnu
+      const dayCounts = new Uint32Array(50);
+      tahySub.forEach(t => {
+        const mDate = String(t.formattedDate || "").match(/(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})/);
+        if (mDate) {
+          const dt = new Date(Number(mDate[3]), Number(mDate[2]) - 1, Number(mDate[1]));
+          if (dt.getDay() === dayIdx) t.numbers.forEach(n => dayCounts[n]++);
+        }
+      });
+      const dayRankMap = {};
+      Array.from({ length: 49 }, (_, i) => i + 1)
+        .sort((a, b) => dayCounts[b] - dayCounts[a] || a - b)
+        .forEach((c, i) => { dayRankMap[c] = { rank: i + 1, cnt: dayCounts[c] }; });
+
+      // Sestavení bohatého popisu pro TOP 8 aktivních kotev
+      const top10VSet = new Set(byVlna.slice(0, 10).map(x => x.c));
+      const jadro8 = byCombo.slice(0, 8).map((x, idx) => {
+        const exp500 = Math.min(500, nTot) * (6 / 49);
+        const std500 = Math.sqrt(Math.max(1, exp500 * (43 / 49)));
+        const z500 = ((x.c500 - exp500) / std500).toFixed(1);
+        const zStr = Number(z500) >= 0 ? `+${z500}` : z500;
+        const dInfo = dayRankMap[x.c];
+
+        const opory = [];
+        opory.push(`#${x.rankRep} v křížovém hlasování (${x.hlasy}/8 hlasů)`);
+        if (dInfo && dInfo.rank <= 8) {
+          opory.push(`#${dInfo.rank} v ${dnyPrid[dayIdx]} žebříčku (${dInfo.cnt}×)`);
+        }
+        opory.push(`${x.c500}×/500 (z = ${zStr}), ${x.c100}×/100, EMA ${x.ema.toFixed(2)} %`);
+        opory.push(`gap ${x.gap} (avg ${x.avgGap})${top10VSet.has(x.c) ? ", v průniku TOP 10 vlny" : ""}`);
+
+        let role = "Opora průniku — potvrzená v konsenzu modelů.";
+        if (idx === 0) role = `Tahoun dne #1 — ideální čas pro návrat po ${x.gap} tazích odmlky.`;
+        else if (x.rezim.includes("ROZJETA")) role = `Rozjetá vlna — vysoké momentum (${x.c20}×/20), gap ${x.gap}.`;
+        else if (Math.abs(x.gap - x.avgGap) <= 1.2) role = `Kotva vlny #${idx} — přesně na svém historickém průměru mezer (${x.avgGap}).`;
+        else if (x.ema >= 14.5) role = `Kotva vlny #${idx} — silný střednědobý trend (EMA ${x.ema.toFixed(2)} %).`;
+
+        return {
+          ...x,
+          oporaText: opory.join(", ") + ".",
+          roleText: role
+        };
+      });
+
+      const cTop = byCombo.slice(0, 8).map(x => x.c);
+      const rTop = byRep.filter(x => !x.rezim.includes("ZMRZLE")).slice(0, 8).map(x => x.c);
+      const vTop = aktivniVlna.slice(0, 8).map(x => x.c);
+      const shoda = cTop.filter(c => rTop.includes(c) && vTop.includes(c));
+
+      const gA = (shoda.length >= 3 ? shoda.slice(0, 3) : comboTroj).slice().sort((a, b) => a - b);
+      // Skupina B: 3 nejsilnější z Maxa Reportu (jiná trojice než A)
+      const gB = (
+        repTroj.join(",") !== gA.join(",") ? repTroj : repTroj2
+      ).slice().sort((a, b) => a - b);
+
+      // Skupina C: Dvojice ze Spojeného průniku (pozice #1 a #2)
+      const gC = comboDvoj.slice().sort((a, b) => a - b);
+      // Skupina D: Dvojice z Živé vlny (pozice #3 a #4, zaručeně odlišná od C)
+      const gD = (
+        vlnaDvoj2.join(",") !== gC.join(",") ? vlnaDvoj2 : comboDvoj2
+      ).slice().sort((a, b) => a - b);
+      // Skupina E: Dvojice z Maxa Reportu (dlouhodobý tlak + přechody)
+      const gE = (
+        repDvoj.join(",") !== gC.join(",") && repDvoj.join(",") !== gD.join(",")
+          ? repDvoj
+          : repDvoj2
+      ).slice().sort((a, b) => a - b);
+      // Skupina F: Sólo pojistka (#1 tahoun z kotev)
+      const gF = [jadro8[0]?.c || comboSola[0]];
+
+
+      const sCore = jadro8.slice(0, 6).map(x => x.c);
+      const sniper = {
+        T1: [sCore[0], sCore[1], sCore[2]].filter(Boolean).sort((a, b) => a - b),
+        D1: [sCore[0], sCore[3] || sCore[1]].filter(Boolean).sort((a, b) => a - b),
+        D2: [sCore[1], sCore[2]].filter(Boolean).sort((a, b) => a - b),
+        D3: [sCore[4] || sCore[0], sCore[5] || sCore[2]].filter(Boolean).sort((a, b) => a - b),
+        S1: gF
+      };
+      const aktualniSestava = { A: gA, B: gB, C: gC, D: gD, E: gE, F: gF, sniper };
+
+      // Zpětné vyhodnocení minulého tahu
+      const minulyTah = nTot >= 2 ? tahySub[nTot - 2] : null;
+      const b2bCisla = minulyTah ? poslCisla.filter(n => minulyTah.numbers.includes(n)) : [];
+      const ukonceneMezery = poslCisla.map(c => {
+        let prevGap = 0;
+        for (let k = nTot - 2; k >= 0; k--) {
+          if (tahySub[k].numbers.includes(c)) break;
+          prevGap++;
+        }
+        return { c, prevGap };
+      }).sort((a, b) => b.prevGap - a.prevGap);
+
+      let vyhodnoceniMinuleho = null;
+      if (nTot > 65) {
+        const prevHist = tahySub.slice(Math.max(0, nTot - 501), nTot - 1);
+        const pH = prevHist.length;
+        const pEma = new Float64Array(50).fill(6.0 / 49.0);
+        const pLast = new Int32Array(50).fill(-1);
+        const pTr = Array.from({ length: 50 }, () => new Uint16Array(50));
+        for (let i = 0; i < pH; i++) {
+          const ns = prevHist[i].numbers;
+          for (let c = 1; c <= 49; c++) {
+            const hit = ns.includes(c);
+            pEma[c] = alpha * (hit ? 1 : 0) + (1 - alpha) * pEma[c];
+            if (hit) pLast[c] = i;
+          }
+          if (i > 0) prevHist[i - 1].numbers.forEach(p => ns.forEach(n => pTr[p][n]++));
+        }
+        const pPrevNs = prevHist[pH - 1].numbers;
+        const pRows = [];
+        for (let c = 1; c <= 49; c++) {
+          const c20 = prevHist.slice(-20).reduce((s, t) => s + (t.numbers.includes(c) ? 1 : 0), 0);
+          const c100 = prevHist.slice(-100).reduce((s, t) => s + (t.numbers.includes(c) ? 1 : 0), 0);
+          const c500 = prevHist.reduce((s, t) => s + (t.numbers.includes(c) ? 1 : 0), 0);
+          const gap = pLast[c] >= 0 ? (pH - 1 - pLast[c]) : pH;
+          const mom = ((c20 / 20) - (c500 / pH)) * 100;
+          const emaPct = pEma[c] * 100;
+          const mkv = pPrevNs.reduce((s, p) => s + pTr[p][c], 0);
+          const zmrzle = (c20 === 0 && gap >= 18);
+          const scV = emaPct * 2.1 + mom * 0.4 + (mkv / pH) * 170 - (zmrzle ? 7.5 : 0);
+          const scR = (c500 / pH) * 120 + (c100 / 100) * 80 + (mkv / pH) * 220 + Math.min(gap, 35) * 0.45 + emaPct * 0.9;
+          pRows.push({ c, zmrzle, scV, scR, scC: scV + scR * 0.65 });
+        }
+        const pRep = pRows.slice().sort((a, b) => b.scR - a.scR);
+        const pCom = pRows.filter(x => !x.zmrzle).sort((a, b) => b.scC - a.scC);
+
+        const prevGroups = [
+          { kod: "A (Trojice)", nums: pCom.slice(0, 3).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "B (Trojice)", nums: pCom.slice(3, 6).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "C (Dvojice)", nums: pCom.slice(0, 2).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "D (Dvojice)", nums: pCom.slice(2, 4).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "E (Dvojice)", nums: pRep.slice(0, 2).map(x => x.c).sort((a, b) => a - b) },
+          { kod: "F (Sólo)", nums: [pCom[0].c] }
+        ];
+        vyhodnoceniMinuleho = prevGroups.map(g => ({
+          ...g,
+          hits: g.nums.filter(n => poslCisla.includes(n))
+        }));
+      }
+
+      const zmrzlaVarovani = byRep.slice(0, 6).filter(x => x.rezim.includes("ZMRZLE")).map(x => `${String(x.c).padStart(2, "0")} (gap ${x.gap})`);
+
+      const denniRozbor = {
+        poslDatum,
+        poslCisla,
+        denCilTxt,
+        cilovyCasTxt,
+        b2bCisla,
+        nejdelsiUkoncena: ukonceneMezery[0] || null,
+        vyhodnoceniMinuleho,
+        jadro8,
+        zmrzlaVarovani,
+        sestava: aktualniSestava
+      };
+
+
+      const top10Vlna = new Set(byVlna.slice(0, 10).map(x => x.c));
+      const shodaTop10 = byRep.slice(0, 10).map(x => x.c).filter(c => top10Vlna.has(c)).sort((a, b) => a - b);
+
+      let evenCount = 0, lowCount = 0, sumTotal = 0, repeatSum = 0;
+      const sumList = [];
+      const pairMap = new Map();
+      tahySub.forEach((t, i) => {
+        let s = 0;
+        for (let a = 0; a < t.numbers.length; a++) {
+          const num = t.numbers[a];
+          if (num % 2 === 0) evenCount++;
+          if (num <= 24) lowCount++;
+          s += num;
+          for (let b = a + 1; b < t.numbers.length; b++) {
+            const pk = `${num}–${t.numbers[b]}`;
+            pairMap.set(pk, (pairMap.get(pk) || 0) + 1);
+          }
+        }
+        sumTotal += s;
+        sumList.push(s);
+        if (i > 0) {
+          const prevSet = new Set(tahySub[i - 1].numbers);
+          repeatSum += t.numbers.filter(n => prevSet.has(n)).length;
+        }
+      });
+
+      const topPairs = Array.from(pairMap.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const fallbackDesitka = byCombo.slice(0, 10).map(x => x.c).sort((a, b) => a - b);
+      const fallbackOsmicka = byRep.slice(0, 8).map(x => x.c).sort((a, b) => a - b);
+      // --- Lokální výpočet pokročilých analýz pro zvolený režim (odpoledne / večer / vše) ---
+      const oknoPk = tahySub.slice(-1000);
+      const nOkno = oknoPk.length;
+      const pozCounts = Array.from({ length: 6 }, () => new Uint32Array(50));
+      const kombiDvojMap = new Map();
+      const kombiTrojMap = new Map();
+
+      for (const t of oknoPk) {
+        const nums = t.numbers;
+        for (let p = 0; p < 6; p++) {
+          pozCounts[p][nums[p]]++;
+        }
+        for (let i = 0; i < 6; i++) {
+          for (let j = i + 1; j < 6; j++) {
+            const dk = `${nums[i]},${nums[j]}`;
+            kombiDvojMap.set(dk, (kombiDvojMap.get(dk) || 0) + 1);
+            for (let k = j + 1; k < 6; k++) {
+              const tk = `${nums[i]},${nums[j]},${nums[k]}`;
+              kombiTrojMap.set(tk, (kombiTrojMap.get(tk) || 0) + 1);
+            }
+          }
+        }
+      }
+
+      const pozicni_top = pozCounts.map((arr, idx) => {
+        const list = [];
+        for (let c = 1; c <= 49; c++) {
+          if (arr[c] > 0) {
+            list.push({ cislo: c, pocet: arr[c], podil_pct: +((arr[c] / Math.max(1, nOkno)) * 100).toFixed(1) });
+          }
+        }
+        list.sort((a, b) => b.pocet - a.pocet || a.cislo - b.cislo);
+        return { pozice: idx + 1, top: list.slice(0, 3) };
+      });
+
+      const expDvoj = nOkno * (6 * 5) / (49 * 48);
+      const kombi_dvojice = Array.from(kombiDvojMap.entries())
+        .map(([k, cnt]) => ({
+          cisla: k.split(",").map(Number),
+          pozorovano: cnt,
+          ocekavano: +expDvoj.toFixed(1),
+          pomer: +(cnt / Math.max(0.1, expDvoj)).toFixed(2)
+        }))
+        .sort((a, b) => b.pozorovano - a.pozorovano)
+        .slice(0, 5);
+
+      const expTroj = nOkno * (6 * 5 * 4) / (49 * 48 * 47);
+      const kombi_trojice = Array.from(kombiTrojMap.entries())
+        .map(([k, cnt]) => ({
+          cisla: k.split(",").map(Number),
+          pozorovano: cnt,
+          ocekavano: +expTroj.toFixed(1),
+          pomer: +(cnt / Math.max(0.1, expTroj)).toFixed(2)
+        }))
+        .sort((a, b) => b.pozorovano - a.pozorovano)
+        .slice(0, 5);
+
+         const sousedni_prechody = [];
+      const zSoucet = new Float64Array(50);
+      const pPrechod = 6.0 / 49.0;
+      for (const a of poslCisla) {
+        let rowSum = 0;
+        for (let b = 1; b <= 49; b++) rowSum += prechody[a][b];
+        const nTrials = rowSum / 6.0;
+        if (nTrials > 10) {
+          const exp = nTrials * pPrechod;
+          const sd = Math.sqrt(nTrials * pPrechod * (1 - pPrechod));
+          for (let b = 1; b <= 49; b++) {
+            const obs = prechody[a][b];
+            const z = (obs - exp) / Math.max(0.01, sd);
+            if (z > 0) zSoucet[b] += z;
+            sousedni_prechody.push({
+              zdroj: a, cil: b, z: +z.toFixed(2),
+              pozorovano: obs, ocekavano: +exp.toFixed(1)
+            });
+          }
+        }
+      }
+      sousedni_prechody.sort((a, b) => b.z - a.z || b.pozorovano - a.pozorovano);
+
+      const doporucene_prechody = [];
+      for (let b = 1; b <= 49; b++) {
+        if (zSoucet[b] > 0) doporucene_prechody.push({ cislo: b, skore_z: +zSoucet[b].toFixed(2) });
+      }
+      doporucene_prechody.sort((a, b) => b.skore_z - a.skore_z);
+
+      const localPokrocile = { pozicni_top, kombi_dvojice, kombi_trojice, sousedni_prechody, doporucene_prechody };
+      // --- Rozbor posledního tahu (frekvence, gap před tahem, přímý přechod i přechod do stejného času dne) ---
+      const rankFreqMap = {};
+      vysledky.slice().sort((a, b) => b.cAll - a.cAll || a.c - b.c).forEach((x, idx) => {
+        rankFreqMap[x.c] = idx + 1;
+      });
+
+      const prechodyAll = {};
+      const prechodySameTime = {};
+      for (let c = 1; c <= 49; c++) {
+        prechodyAll[c] = new Uint32Array(50);
+        prechodySameTime[c] = new Uint32Array(50);
+      }
+
+      for (let i = 0; i < allDraws.length - 1; i++) {
+        const cur = allDraws[i].numbers;
+        const nxt = allDraws[i + 1].numbers;
+        for (const a of cur) {
+          for (const b of nxt) prechodyAll[a][b]++;
+        }
+      }
+
+      const sameChain = allDraws.filter(t => t.isEvening === posledni.isEvening);
+      for (let i = 0; i < sameChain.length - 1; i++) {
+        const cur = sameChain[i].numbers;
+        const nxt = sameChain[i + 1].numbers;
+        for (const a of cur) {
+          for (const b of nxt) prechodySameTime[a][b]++;
+        }
+      }
+
+      const poissonOneSidedP = (obs, exp) => {
+        if (obs <= exp || exp <= 0) return 1.0;
+        let term = Math.exp(-exp);
+        let cdf = term;
+        for (let k = 1; k < obs; k++) {
+          term = (term * exp) / k;
+          cdf += term;
+          if (cdf >= 1.0) break;
+        }
+        return Math.max(0.0, Math.min(1.0, 1.0 - cdf));
+      };
+
+
+      const applyBH = (pVals) => {
+        const mLen = pVals.length;
+        const indexed = pVals.map((p, i) => ({ p, i })).sort((a, b) => a.p - b.p);
+        const qVals = new Array(mLen).fill(1.0);
+        let prev = 1.0;
+        for (let rank = mLen; rank >= 1; rank--) {
+          const idx = indexed[rank - 1].i;
+          const rawQ = (indexed[rank - 1].p * mLen) / rank;
+          prev = Math.min(prev, rawQ, 1.0);
+          qVals[idx] = prev;
+        }
+        return qVals;
+      };
+
+      const rozborPoslednihoTahu = poslCisla.map(c => {
+        const gh = gapyHist[c];
+        const gapPred = gh.length > 0 ? gh[gh.length - 1] : (nTot - 1);
+        const totalHit = vysledky.find(x => x.c === c)?.cAll || 0;
+
+        let sumAll = 0;
+        for (let b = 1; b <= 49; b++) sumAll += prechodyAll[c][b];
+        const expAll = (sumAll / 6.0) * (6.0 / 49.0);
+        let bestB1 = 1, bestObs1 = -1;
+        for (let b = 1; b <= 49; b++) {
+          if (prechodyAll[c][b] > bestObs1) { bestObs1 = prechodyAll[c][b]; bestB1 = b; }
+        }
+        const p1 = poissonOneSidedP(bestObs1, expAll);
+
+        let sumSame = 0;
+        for (let b = 1; b <= 49; b++) sumSame += prechodySameTime[c][b];
+        const expSame = (sumSame / 6.0) * (6.0 / 49.0);
+        let bestB2 = 1, bestObs2 = -1;
+        for (let b = 1; b <= 49; b++) {
+          if (prechodySameTime[c][b] > bestObs2) { bestObs2 = prechodySameTime[c][b]; bestB2 = b; }
+        }
+        const p2 = poissonOneSidedP(bestObs2, expSame);
+
+        return {
+          cislo: c,
+          poradi: rankFreqMap[c] || 49,
+          celkem: totalHit,
+          gapPred,
+          cilAll: bestB1,
+          obsAll: bestObs1,
+          expAll: +expAll.toFixed(1),
+          pAll: p1,
+          bhAll: 1.0,
+          cilSame: bestB2,
+          obsSame: bestObs2,
+          expSame: +expSame.toFixed(1),
+          pSame: p2,
+          bhSame: 1.0
+        };
+      });
+
+      const bh1 = applyBH(rozborPoslednihoTahu.map(r => r.pAll));
+      const bh2 = applyBH(rozborPoslednihoTahu.map(r => r.pSame));
+      rozborPoslednihoTahu.forEach((r, idx) => {
+        r.bhAll = bh1[idx];
+        r.bhSame = bh2[idx];
+      });
+
+        return {
+        rozborPoslednihoTahu,
+        turnajT1T5,
+        auditModelu,
+        denniRozbor,
+        localPokrocile,
+
+
+
+        nazev, pocet: nTot, poslDatum, poslCisla,
+        vlnaTroj, vlnaDvoj, vlnaSola,
+        repTroj, repDvoj, repSola,
+        comboTroj, comboDvoj, comboSola,        vlnaTroj2, vlnaDvoj2, repTroj2, repDvoj2, comboTroj2, comboDvoj2,
+
+        shodaTop10, rows: byVlna, byRep, topPairs,
+        fallbackDesitka, fallbackOsmicka,
+        avgSum: (sumTotal / nTot).toFixed(1),
+        minSum: Math.min(...sumList),
+        maxSum: Math.max(...sumList),
+        lastSum: sumList[sumList.length - 1],
+        avgRepeat: nTot > 1 ? (repeatSum / (nTot - 1)).toFixed(2) : "0",
+        evenPct: ((evenCount / (nTot * 6)) * 100).toFixed(1),
+        lowPct: ((lowCount / (nTot * 6)) * 100).toFixed(1)
+      };
+    }
+
+    function renderLatestDrawsHeader(drawsChrono) {
+      const container = document.getElementById("latestDrawsContainer");
+      if (!drawsChrono || drawsChrono.length === 0) {
+        if (lastValidHeaderHtml) container.innerHTML = lastValidHeaderHtml;
+        return;
+      }
+
+      const newest = drawsChrono[drawsChrono.length - 1];
+      const prev = drawsChrono.length > 1 ? drawsChrono[drawsChrono.length - 2] : null;
+      const topTwo = prev ? [newest, prev] : [newest];
+
+      const html = topTwo.map((draw, idx) => {
+        const tag = idx === 0 ? "Nejnovější tah" : "Předchozí tah";
+        const ballsHtml = draw.numbers.map(n => `<span class="ball">${n}</span>`).join("");
+        return `
+          <div class="draw-box">
+            <div class="draw-meta">
+              <span class="draw-date-fixed">${draw.formattedDate}</span>
+              <span class="draw-tag">${tag}</span>
+            </div>
+            <div class="balls-row">${ballsHtml}</div>
+          </div>
+        `;
+      }).join("");
+
+      lastValidHeaderHtml = html;
+      container.innerHTML = html;
+    }
+
+    // Sjednocený pomocník pro kuličky a řádky přesně ve stylu karet 1–3
+    function renderBallGroup(nums, cls = "") {
+      if (!Array.isArray(nums) || nums.length === 0) return `<span class="stat-val">—</span>`;
+      return `<div class="balls-row">${nums.map(n => `<span class="ball ${cls}">${n}</span>`).join("")}</div>`;
+    }
+
+    function renderRow(label, contentHtml) {
+      return `<div class="stat-row"><span class="stat-label">${label}</span>${contentHtml}</div>`;
+    }
+    function buildOrthogonalSplit(model) {
+      if (!model || !Array.isArray(model.rows)) return null;
+      const used = new Set();
+
+      // 1. Pilíř T1 (EMA 150 – top 3)
+      const t1 = model.rows
+        .slice()
+        .sort((a, b) => b.ema - a.ema || b.skore - a.skore)
+        .slice(0, 3)
+        .map(x => x.c);
+      t1.forEach(c => used.add(c));
+
+      // 2. Pilíř T2 (Markov přechody po zdrojovém tahu – top 3 bez duplicit)
+      const t2 = model.rows
+        .filter(x => !used.has(x.c))
+        .sort((a, b) => b.mkvHits - a.mkvHits || b.repScore - a.repScore)
+        .slice(0, 3)
+        .map(x => x.c);
+      t2.forEach(c => used.add(c));
+
+      // 3. Pilíř D1 + S1 (COLD mezery – top 3 nejdelší mezery bez duplicit)
+      const coldTop3 = model.rows
+        .filter(x => !used.has(x.c))
+        .sort((a, b) => b.gap - a.gap || b.hazard - a.hazard)
+        .slice(0, 3)
+        .map(x => x.c);
+
+      return {
+        zdrojDatum: model.poslDatum,
+        zdrojCisla: model.poslCisla,
+        t1: t1.slice().sort((a, b) => a - b),
+        t2: t2.slice().sort((a, b) => a - b),
+        d1: coldTop3.slice(0, 2).sort((a, b) => a - b),
+        s1: coldTop3.slice(2, 3)
+      };
+    }
+       window.copyCardNumbers = function(btn) {
+      const card = btn.closest(".card");
+      if (!card) return;
+      const title = card.querySelector(".card-title")?.textContent?.trim() || "Maxa tip";
+      const rows = Array.from(card.querySelectorAll(".stat-row"))
+        .map(row => {
+          const label = row.querySelector(".stat-label")?.textContent?.trim() || "";
+          const balls = Array.from(row.querySelectorAll(".ball")).map(b => b.textContent.trim().padStart(2, "0"));
+          return balls.length ? `${label} ${balls.join(" · ")}` : null;
+        })
+        .filter(Boolean);
+
+      const textToCopy = rows.length ? `${title}\n${rows.join("\n")}` : title;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(textToCopy).then(() => {
+          const orig = btn.textContent;
+          btn.textContent = "✓ Zkopírováno";
+          btn.classList.add("copied");
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove("copied");
+          }, 1600);
+        });
+      }
+    };
+
+    window.checkCustomTicket = function() {
+      const inp = document.getElementById("userTicketInput");
+      const out = document.getElementById("userTicketResult");
+      if (!inp || !out) return;
+      const raw = inp.value.trim();
+      localStorage.setItem("maxa_user_ticket", raw);
+
+      const nums = Array.from(new Set(
+        (raw.match(/\d+/g) || [])
+          .map(Number)
+          .filter(n => n >= 1 && n <= 49)
+      )).sort((a, b) => a - b);
+
+      const m = regimeModels ? regimeModels[currentRegime] : null;
+      const target = m?.denniRozbor?.poslCisla || [];
+
+      if (!nums.length) {
+        out.innerHTML = `<span style="color:var(--text-dim); font-size:0.77rem;">Zadejte svá čísla (1–49) oddělená mezerou nebo čárkou a klikněte na Vyhodnotit.</span>`;
+        return;
+      }
+
+      const hits = nums.filter(n => target.includes(n));
+      const ballsHtml = nums.map(n => {
+        const isHit = target.includes(n);
+        return `<span class="ball ${isHit ? "green" : "muted"}" style="width:26px;height:26px;font-size:0.78rem;display:inline-flex;align-items:center;justify-content:center;">${String(n).padStart(2, "0")}</span>`;
+      }).join("");
+
+      out.innerHTML = `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.5rem; margin-top:0.45rem;">
+          <div style="display:flex; flex-wrap:wrap; gap:0.3rem; align-items:center;">${ballsHtml}</div>
+          <div style="font-weight:800; color:${hits.length ? "var(--green)" : "var(--text-dim)"}; font-size:0.82rem;">
+            Trefeno: ${hits.length} z ${nums.length} čísel ${hits.length ? `(${hits.map(n => String(n).padStart(2, "0")).join(", ")})` : ""}
+          </div>
+        </div>
+      `;
+    };
+
+
+    function renderCards() {
+      const grid = document.getElementById("cardsGrid");
+      const m = regimeModels ? regimeModels[currentRegime] : null;
+      const cloud = latestCloudPayload;
+      const pk = (currentRegime === "all" && cloud && cloud.pokrocile_analyzy)
+        ? cloud.pokrocile_analyzy
+        : (m ? m.localPokrocile : null);
+
+      if (!isSubscribed) {
+        const top5 = (publicFreeData?.top_nejcastejsi || []).slice(0, 5).map(x => x.cislo);
+        const bot5 = (publicFreeData?.nejmene_tazene || []).slice(0, 5).map(x => x.cislo);
+        const rekordman = (publicFreeData?.top_nejcastejsi || [])[0];
+
+        const odpTop = [
+          [43, 1, "172×"],
+          [20, 45, "170×"],
+          [46, 23, "169×"],
+          [5, 25, "168×"],
+          [21, 15, "168×"]
+        ];
+        const vecTop = [
+          [39, 13, "200×"],
+          [35, 21, "199×"],
+          [24, 15, "197×"],
+          [13, 27, "196×"],
+          [26, 40, "196×"]
+        ];
+
+                const dnyTop = [
+          { den: "Pondělí", list: [[49, 385], [5, 382], [15, 382], [35, 380]] },
+          { den: "Úterý", list: [[15, 403], [1, 376], [24, 376], [18, 375]] },
+          { den: "Středa", list: [[11, 386], [18, 384], [36, 384], [15, 383]] },
+          { den: "Čtvrtek", list: [[23, 395], [38, 391], [9, 390], [26, 386]] },
+          { den: "Pátek", list: [[15, 384], [32, 382], [6, 377], [25, 377]] },
+          { den: "Sobota", list: [[28, 346], [21, 343], [46, 339], [16, 337]] },
+          { den: "Neděle", list: [[39, 339], [11, 332], [18, 332], [19, 332]] }
+        ];
+
+        const miniBall = (n, cls = "blue") =>
+          `<span class="ball ${cls}" style="width:22px;height:22px;font-size:0.72rem;display:inline-flex;align-items:center;justify-content:center;">${String(n).padStart(2, "0")}</span>`;
+
+        grid.innerHTML = `
+          <article class="card" data-card-id="15">
+            <div>
+              <div class="card-top">
+                <span class="card-kicker">FREE statistika · Celý řetězec</span>
+                <h2 class="card-title">Nejčastější čísla (celý řetězec)</h2>
+              </div>
+              <div class="card-body">
+                ${renderRow("TOP 5 nejčastějších:", renderBallGroup(top5, "green"))}
+                ${renderRow("5 nejméně tažených:", renderBallGroup(bot5, "muted"))}
+                ${renderRow("Rekordman řetězce:", `<span class="stat-val">${rekordman ? `č. ${rekordman.cislo} (${rekordman.pocet}×)` : "—"}</span>`)}
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>Veřejný přehled bez předplatného</span>
+              <span>Zdarma</span>
+            </div>
+          </article>
+
+          <article class="card" data-card-id="free-markov">
+            <div>
+              <div class="card-top">
+                <span class="card-kicker">FREE analýza · Oddělené řetězce</span>
+                <h2 class="card-title">Markovův řetězec: Odpoledne vs. Večer</h2>
+              </div>
+              <div class="card-body" style="font-size:0.81rem;">
+                <p style="color:var(--text-dim); font-size:0.76rem; margin-bottom:0.65rem; line-height:1.4;">
+                  Oddělená historie: Odpoledne (8 807 tahů) vs. Večer (10 708 tahů). Nejčastější přechod se liší (43→01 vs. 39→13).
+                </p>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem;">
+                  <div>
+                    <div style="font-weight:700; color:var(--accent); margin-bottom:0.35rem; font-size:0.78rem;">Odpolední TOP 5</div>
+                    ${odpTop.map(([a, b, cnt]) => `
+                      <div style="display:flex; align-items:center; justify-content:space-between; padding:0.22rem 0; border-bottom:1px solid var(--border);">
+                        <span style="display:inline-flex; align-items:center; gap:0.22rem;">${miniBall(a, "blue")} <span style="color:var(--text-dim);">→</span> ${miniBall(b, "blue")}</span>
+                        <b>${cnt}</b>
+                      </div>
+                    `).join("")}
+                  </div>
+                  <div>
+                    <div style="font-weight:700; color:var(--green); margin-bottom:0.35rem; font-size:0.78rem;">Večerní TOP 5</div>
+                    ${vecTop.map(([a, b, cnt]) => `
+                      <div style="display:flex; align-items:center; justify-content:space-between; padding:0.22rem 0; border-bottom:1px solid var(--border);">
+                        <span style="display:inline-flex; align-items:center; gap:0.22rem;">${miniBall(a, "green")} <span style="color:var(--text-dim);">→</span> ${miniBall(b, "green")}</span>
+                        <b>${cnt}</b>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>Zpětný rozbor samostatných řetězců</span>
+              <span>Zdarma</span>
+            </div>
+          </article>
+
+               <article class="card" data-card-id="free-days">
+            <div>
+              <div class="card-top">
+                <span class="card-kicker">FREE přehled · Dny v týdnu (p = 0,5352)</span>
+                <h2 class="card-title">Top 4 nejčastější čísla podle dne</h2>
+              </div>
+              <div class="card-body" style="font-size:0.79rem;">
+                ${dnyTop.map(d => `
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:0.3rem; padding:0.28rem 0; border-bottom:1px solid var(--border);">
+                    <span style="font-weight:700; min-width:52px; color:var(--text);">${d.den}</span>
+                    <div style="display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:0.24rem; flex:1; max-width:255px;">
+                      ${d.list.map(([num, cnt]) => `
+                        <span style="display:inline-flex; align-items:center; justify-content:space-between; gap:2px; background:rgba(15,23,42,0.65); padding:1px 5px 1px 1px; border-radius:999px; border:1px solid var(--border);">
+                          ${miniBall(num, "muted")}
+                          <span style="font-size:0.66rem; color:var(--text-dim);">${cnt}</span>
+                        </span>
+                      `).join("")}
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>Popisná statistika (bez vazby na den)</span>
+              <span>Zdarma</span>
+            </div>
+          </article>
+
+          <div class="paywall-box">
+            <h2>🔒 Kompletní predikce a pokročilé modely jsou pro předplatitele</h2>
+
+
+            <p>
+              V plné verzi získáte přístup k modelům Živá Vlna &amp; Momentum, Maxa Reportu,
+              ortogonálnímu rozpisu Kombi Plus (9 unikátních čísel), rozboru posledního tahu s BH korekcí i přepínání Odpoledne / Večer.
+            </p>
+            <div class="pricing-grid">
+              <div class="plan-card">
+                <div>
+                  <div class="plan-name">Týdenní zkušební</div>
+                  <div class="plan-price">78 Kč <small>/ 7 dní</small></div>
+                  <div class="plan-note">Vyzkoušení všech 20+ modelů</div>
+                </div>
+                <button type="button" class="btn-outline" onclick="startStripeSubscription('monthly')">Vybrat týdenní</button>
+              </div>
+
+              <div class="plan-card featured">
+                <div>
+                  <div class="plan-name">Měsíční předplatné</div>
+                  <div class="plan-price">270 Kč <small>/ měsíc</small></div>
+                  <div class="plan-note">Nejoblíbenější · Kdykoli zrušitelné</div>
+                </div>
+                <button type="button" onclick="startStripeSubscription('quarterly')">Vybrat měsíční</button>
+              </div>
+
+              <div class="plan-card">
+                <div>
+                  <div class="plan-name">Čtvrtletní předplatné</div>
+                  <div class="plan-price">690 Kč <small>/ 3 měsíce</small></div>
+                  <div class="plan-note">Zvýhodněná cena (230 Kč / měs.)</div>
+                </div>
+                <button type="button" class="btn-outline" onclick="startStripeSubscription('yearly')">Vybrat 3 měsíce</button>
+              </div>
+            </div>
+            ${!currentUser ? `<div><button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button></div>` : ""}
+          </div>
+        `;
+        return;
+      }
+
+      if (m) {
+        document.getElementById("regimeMeta").innerHTML =
+          `Režim: <strong>${m.nazev}</strong> (${m.pocet.toLocaleString("cs-CZ")} tahů) · Zdrojový tah: <strong>${m.poslDatum}</strong>`;
+      }
+
+
+            grid.innerHTML = CARDS_CONFIG
+        .filter(card => ![18,  20].includes(card.id))
+        .map(card => {
+
+        let bodyHtml = renderRow("Stav dat:", `<span class="stat-val">Načítám...</span>`);
+
+        if (m) {
+          switch (card.id) {
+          case 28: {
+            const dr = m?.denniRozbor;
+            if (!dr) {
+              bodyHtml = `<div class="empty-msg">Generuji denní analytický rozbor…</div>`;
+              break;
+            }
+            const s = dr.sestava;
+            const bGroup = (arr, color = "blue") => renderBallGroup(arr, color);
+            const singleBall = (n, color = "blue") =>
+              `<span class="ball ${color}" style="width:28px;height:28px;font-size:0.8rem;display:inline-flex;align-items:center;justify-content:center;">${String(n).padStart(2, "0")}</span>`;
+
+            const kotvyRows = dr.jadro8.map((x, idx) => {
+              const ballColor = idx === 0 ? "amber" : (x.rezim.includes("ROZJETA") ? "green" : "blue");
+              return `
+                <tr style="border-bottom:1px solid var(--border); vertical-align:middle;">
+                  <td style="padding:0.5rem 0.45rem; white-space:nowrap;">${singleBall(x.c, ballColor)}</td>
+                  <td style="padding:0.5rem 0.45rem; font-size:0.79rem; line-height:1.45; color:var(--text);">${x.oporaText}</td>
+                  <td style="padding:0.5rem 0.45rem; font-size:0.79rem; line-height:1.45; color:${x.barva}; font-weight:600;">${x.roleText}</td>
+                </tr>
+              `;
+            }).join("");
+
+            const savedTicket = (localStorage.getItem("maxa_user_ticket") || "").replace(/"/g, "&quot;");
+
+            bodyHtml = `
+              <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:1rem; font-size:0.83rem;">
+                <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.95rem;">
+                  <div style="font-weight:800; color:var(--accent); margin-bottom:0.55rem;">1. Kontrola vlastního tiketu &amp; Minulý tah (${dr.poslDatum})</div>
+                  <div style="margin-bottom:0.65rem; display:flex; align-items:center; gap:0.5rem; flex-wrap:wrap;">
+                    <span>Tažená šestice:</span> ${bGroup(dr.poslCisla, "green")}
+                  </div>
+
+                  <div style="background:rgba(2,6,23,0.45); border:1px solid var(--border); border-radius:8px; padding:0.65rem; margin-bottom:0.65rem;">
+                    <div style="font-size:0.76rem; font-weight:700; color:var(--text); margin-bottom:0.35rem;">Vložte svá čísla nebo celý text tiketu k vyhodnocení:</div>
+                    <div style="display:flex; gap:0.4rem;">
+                      <input type="text" id="userTicketInput" value="${savedTicket}" placeholder="Např. 15 24 36 43 44" style="flex:1; min-width:0; padding:0.42rem 0.6rem; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:0.82rem;" />
+                      <button type="button" onclick="checkCustomTicket()" style="padding:0.42rem 0.75rem; font-size:0.78rem; white-space:nowrap;">Vyhodnotit</button>
+                    </div>
+                    <div id="userTicketResult"></div>
+                  </div>
+
+                  <div style="font-size:0.78rem; color:var(--text-dim); line-height:1.5;">
+                    ${dr.nejdelsiUkoncena ? `<div style="display:flex; align-items:center; gap:0.35rem; margin-bottom:0.25rem;">• Ukončená nejdelší mezera: ${singleBall(dr.nejdelsiUkoncena.c, "amber")} <span>(${dr.nejdelsiUkoncena.prevGap} tahů bez zásahu)</span></div>` : ""}
+                    <div style="display:flex; align-items:center; gap:0.35rem;">• Opakování z předchozího tahu (back-to-back): ${dr.b2bCisla.length ? bGroup(dr.b2bCisla, "blue") : "<b>žádné</b>"}</div>
+                  </div>
+                </div>
+
+                <div style="background:rgba(15,23,42,0.55); border:1px solid var(--border); border-radius:10px; padding:0.95rem;">
+                  <div style="font-weight:800; color:var(--green); margin-bottom:0.55rem;">2. Finální sestava A–F &amp; Vyvážený Sniper 7</div>
+                  <div class="stat-row"><span class="stat-label">Skupina A (Trojice – hlavní shoda):</span>${bGroup(s.A, "amber")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina B (Trojice – kotvy vlny):</span>${bGroup(s.B, "blue")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina C (Dvojice – průnik):</span>${bGroup(s.C, "blue")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina D (Dvojice – opory):</span>${bGroup(s.D, "green")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina E (Dvojice – Report):</span>${bGroup(s.E, "blue")}</div>
+                  <div class="stat-row"><span class="stat-label">Skupina F (Sólo – pojistka):</span>${bGroup(s.F, "green")}</div>
+                  <div style="margin-top:0.7rem; padding-top:0.6rem; border-top:1px dashed var(--border); font-size:0.79rem;">
+                    <div style="font-weight:700; color:var(--accent); margin-bottom:0.4rem;">Vyvážený Sniper 7 (1×T + 3×D + 1×S):</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:0.55rem 0.9rem; align-items:center;">
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>T1:</b> ${bGroup(s.sniper.T1, "amber")}</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>D1:</b> ${bGroup(s.sniper.D1, "blue")}</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>D2:</b> ${bGroup(s.sniper.D2, "blue")}</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>D3:</b> ${bGroup(s.sniper.D3, "green")}</span>
+                      <span style="display:inline-flex; align-items:center; gap:0.3rem;"><b>S1:</b> ${bGroup(s.sniper.S1, "green")}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div style="margin-top:0.95rem; overflow-x:auto;">
+                <div style="font-weight:800; color:var(--text); font-size:0.86rem; margin-bottom:0.4rem;">
+                  3. Analýza a průnik 8 klíčových kotev pro losování ${dr.denCilTxt} (${m.nazev} · ${m.pocet.toLocaleString("cs-CZ")} tahů)
+                </div>
+                <table style="width:100%; border-collapse:collapse; font-size:0.81rem; text-align:left;">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border); color:var(--text-dim); font-size:0.74rem; text-transform:uppercase;">
+                      <th style="padding:0.4rem 0.45rem;">Číslo</th>
+                      <th style="padding:0.4rem 0.45rem;">Opora v datech &amp; Reportu</th>
+                      <th style="padding:0.4rem 0.45rem;">Stav a role pro ${dr.cilovyCasTxt}</th>
+                    </tr>
+                  </thead>
+                  <tbody>${kotvyRows}</tbody>
+                </table>
+                ${dr.zmrzlaVarovani.length ? `<div style="margin-top:0.45rem; font-size:0.75rem; color:var(--amber);">Poznámka k filtru zmrzlých čísel: V hlasování vyskakují čísla ${dr.zmrzlaVarovani.join(", ")} s 0 zásahy za posledních 20 tahů — v souladu s ochranou proti zmrzlým číslům je do hlavních skupin nezařazujeme.</div>` : ""}
+              </div>
+            `;
+            break;
+          }
+
+
+
+              case 1:
+              bodyHtml =
+                renderRow("A1 (1. trojice):", renderBallGroup(m.vlnaTroj, "green")) +
+                renderRow("A2 (2. trojice):", renderBallGroup(m.vlnaTroj2, "green")) +
+                renderRow("B1 (1. dvojice):", renderBallGroup(m.vlnaDvoj, "blue")) +
+                renderRow("B2 (2. dvojice):", renderBallGroup(m.vlnaDvoj2, "blue")) +
+                renderRow("4× Sólo:", renderBallGroup(m.vlnaSola));
+              break;
+
+            case 2:
+              bodyHtml =
+                renderRow("A1 (1. trojice):", renderBallGroup(m.repTroj, "blue")) +
+                renderRow("A2 (2. trojice):", renderBallGroup(m.repTroj2, "blue")) +
+                renderRow("B1 (1. dvojice):", renderBallGroup(m.repDvoj, "purple")) +
+                renderRow("B2 (2. dvojice):", renderBallGroup(m.repDvoj2, "purple")) +
+                renderRow("4× Sólo:", renderBallGroup(m.repSola));
+              break;
+
+            case 3:
+              bodyHtml =
+                renderRow("A1 (1. trojice):", renderBallGroup(m.comboTroj, "purple")) +
+                renderRow("A2 (2. trojice):", renderBallGroup(m.comboTroj2, "purple")) +
+                renderRow("B1 (1. dvojice):", renderBallGroup(m.comboDvoj, "gold")) +
+                renderRow("B2 (2. dvojice):", renderBallGroup(m.comboDvoj2, "gold")) +
+                renderRow("4× Sólo:", renderBallGroup(m.comboSola)) +
+                renderRow("Shoda TOP 10:", m.shodaTop10.length ? renderBallGroup(m.shodaTop10, "green") : `<span class="stat-val">žádná</span>`);
+              break;
+
+            case 4:
+              if (cloud && cloud.finalni_desitka && Array.isArray(cloud.finalni_desitka.cisla)) {
+                const fd = cloud.finalni_desitka;
+                bodyHtml =
+                  renderRow("A (Trojice):", renderBallGroup(fd.trojice, "gold")) +
+                  renderRow("B (Dvojice):", renderBallGroup((fd.dvojice || [])[0] || [], "gold")) +
+                  renderRow("Sólo výběr:", renderBallGroup(fd.solo));
+              } else {
+                bodyHtml =
+                  renderRow("A (Trojice):", renderBallGroup(m.comboTroj, "gold")) +
+                  renderRow("B (Dvojice):", renderBallGroup(m.comboDvoj, "gold")) +
+                  renderRow("Doplnění TOP 10:", renderBallGroup(m.fallbackDesitka.slice(0, 5)));
+              }
+              break;
+
+            case 5:
+              if (cloud && cloud.doporucena_osmicka_vse && Array.isArray(cloud.doporucena_osmicka_vse.cisla)) {
+                const d8 = cloud.doporucena_osmicka_vse;
+                bodyHtml =
+                  renderRow("A (Trojice):", renderBallGroup(d8.trojice, "blue")) +
+                  renderRow("B (Dvojice):", renderBallGroup((d8.dvojice || [])[0] || [], "blue")) +
+                  renderRow("Sólo výběr:", renderBallGroup(d8.solo));
+              } else {
+                bodyHtml =
+                  renderRow("A (Trojice):", renderBallGroup(m.repTroj, "blue")) +
+                  renderRow("B (Dvojice):", renderBallGroup(m.repDvoj, "blue")) +
+                  renderRow("3× Sólo:", renderBallGroup(m.fallbackOsmicka.slice(0, 3)));
+              }
+              break;
+
+            case 6: {
+              const top8 = m.byRep.slice(0, 8);
+              bodyHtml =
+                renderRow("TOP 4 (8–7 hlasů):", renderBallGroup(top8.slice(0, 4).map(x => x.c), "gold")) +
+                renderRow("Další 4 v pořadí:", renderBallGroup(top8.slice(4, 8).map(x => x.c))) +
+                renderRow("Lídr hlasování:", `<span class="stat-val">č. ${top8[0].c} (${top8[0].hlasy}/8 hlasů)</span>`);
+              break;
+            }
+
+            case 7: {
+              const rozjeta = m.rows.filter(x => x.rezim === "ROZJETA VLNA").slice(0, 5).map(x => x.c);
+              const zdravy = m.rows.filter(x => x.rezim === "ZDRAVY NAVRAT").slice(0, 5).map(x => x.c);
+              bodyHtml =
+                renderRow("Rozjetá vlna:", rozjeta.length ? renderBallGroup(rozjeta, "green") : `<span class="stat-val">žádné</span>`) +
+                renderRow("Zdravý návrat:", zdravy.length ? renderBallGroup(zdravy, "blue") : `<span class="stat-val">žádné</span>`) +
+                renderRow("Aktivní celkem:", `<span class="stat-val">${rozjeta.length + zdravy.length} čísel</span>`);
+              break;
+            }
+
+            case 8: {
+              const zmrzle = m.rows.filter(x => x.rezim.includes("ZMRZLE")).sort((a, b) => b.gap - a.gap);
+              const utlum = m.rows.filter(x => x.rezim.includes("UTLUM")).slice(0, 5).map(x => x.c);
+              bodyHtml =
+                renderRow("Zmrzlé (vyřadit):", zmrzle.length ? renderBallGroup(zmrzle.slice(0, 5).map(x => x.c), "red") : `<span class="stat-val">žádné</span>`) +
+                renderRow("Útlum (brzdí):", utlum.length ? renderBallGroup(utlum, "muted") : `<span class="stat-val">žádné</span>`) +
+                renderRow("Nejdelší zmrzlé:", `<span class="stat-val">${zmrzle[0] ? `č. ${zmrzle[0].c} (gap ${zmrzle[0].gap})` : "bez výskytu"}</span>`);
+              break;
+            }
+
+            case 9: {
+              const topHaz = m.rows.slice().sort((a, b) => b.hazard - a.hazard).slice(0, 5);
+              bodyHtml =
+                renderRow("TOP 5 Hazard %:", renderBallGroup(topHaz.map(x => x.c), "purple")) +
+                renderRow("1. nejvyšší zlom:", `<span class="stat-val">č. ${topHaz[0].c} (${topHaz[0].hazard.toFixed(2)} %)</span>`) +
+                renderRow("2. nejvyšší zlom:", `<span class="stat-val">č. ${topHaz[1].c} (${topHaz[1].hazard.toFixed(2)} %)</span>`);
+              break;
+            }
+
+            case 10: {
+              const topEma = m.rows.slice().sort((a, b) => b.ema - a.ema).slice(0, 5);
+              const topMom = m.rows.slice().sort((a, b) => b.mom - a.mom).slice(0, 5);
+              bodyHtml =
+                renderRow("TOP 5 EMA 150:", renderBallGroup(topEma.map(x => x.c), "green")) +
+                renderRow("TOP 5 Momentum:", renderBallGroup(topMom.map(x => x.c), "blue")) +
+                renderRow("Nejsilnější tahoun:", `<span class="stat-val">č. ${topEma[0].c} (EMA ${topEma[0].ema.toFixed(1)} %)</span>`);
+              break;
+            }
+
+            case 11: {
+              const top20 = m.rows.slice().sort((a, b) => b.c20 - a.c20).slice(0, 5).map(x => x.c);
+              const top50 = m.rows.slice().sort((a, b) => b.c50 - a.c50).slice(0, 5).map(x => x.c);
+              const top100 = m.rows.slice().sort((a, b) => b.c100 - a.c100).slice(0, 5).map(x => x.c);
+              bodyHtml =
+                renderRow("Okno 20 tahů:", renderBallGroup(top20, "green")) +
+                renderRow("Okno 50 tahů:", renderBallGroup(top50, "blue")) +
+                renderRow("Okno 100 tahů:", renderBallGroup(top100));
+              break;
+            }
+
+            case 12: {
+              const topGaps = m.rows.slice().sort((a, b) => b.gap - a.gap).slice(0, 5);
+              bodyHtml =
+                renderRow("5 nejdéle čekajících:", renderBallGroup(topGaps.map(x => x.c), "gold")) +
+                renderRow("1. nejdelší mezera:", `<span class="stat-val">č. ${topGaps[0].c} (${topGaps[0].gap} tahů · ${topGaps[0].gapRatio.toFixed(1)}×)</span>`) +
+                renderRow("2. nejdelší mezera:", `<span class="stat-val">č. ${topGaps[1].c} (${topGaps[1].gap} tahů · ${topGaps[1].gapRatio.toFixed(1)}×)</span>`);
+              break;
+            }
+
+            case 13: {
+              const topMkv = m.rows.slice().sort((a, b) => b.mkvHits - a.mkvHits).slice(0, 5);
+              bodyHtml =
+                renderRow("TOP 5 návazností:", renderBallGroup(topMkv.map(x => x.c), "blue")) +
+                renderRow("Nejsilnější přechod:", `<span class="stat-val">č. ${topMkv[0].c} (${topMkv[0].mkvHits}×)</span>`) +
+                renderRow("Druhý přechod:", `<span class="stat-val">č. ${topMkv[1].c} (${topMkv[1].mkvHits}×)</span>`);
+              break;
+            }
+
+            case 14: {
+              const p1 = m.topPairs[0][0].split("–").map(Number);
+              const p2 = m.topPairs[1][0].split("–").map(Number);
+              const p3 = m.topPairs[2][0].split("–").map(Number);
+              bodyHtml =
+                renderRow(`1. pár (${m.topPairs[0][1]}×):`, renderBallGroup(p1, "purple")) +
+                renderRow(`2. pár (${m.topPairs[1][1]}×):`, renderBallGroup(p2, "purple")) +
+                renderRow(`3. pár (${m.topPairs[2][1]}×):`, renderBallGroup(p3));
+              break;
+            }
+
+            case 15: {
+              const topAll = m.rows.slice().sort((a, b) => b.cAll - a.cAll);
+              const botAll = topAll.slice(-5).reverse().map(x => x.c);
+              bodyHtml =
+                renderRow("TOP 5 nejčastějších:", renderBallGroup(topAll.slice(0, 5).map(x => x.c), "green")) +
+                renderRow("5 nejméně tažených:", renderBallGroup(botAll, "muted")) +
+                renderRow("Rekordman řetězce:", `<span class="stat-val">č. ${topAll[0].c} (${topAll[0].cAll}×)</span>`);
+              break;
+            }
+
+                        case 16: {
+              const rowsR = m.rozborPoslednihoTahu || [];
+              const sigAll = rowsR.filter(r => r.bhAll < 0.05).length;
+              const sigSame = rowsR.filter(r => r.bhSame < 0.05).length;
+              const typTahu = m.poslDatum.includes("večer") ? "večerního" : "odpoledního";
+              bodyHtml = `
+                <div style="margin-bottom:0.65rem; font-size:0.82rem; color:var(--text-dim); display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.5rem;">
+                  <span>Rozbor posledního ${typTahu} tahu: <strong style="color:var(--text);">${m.poslCisla.map(n => String(n).padStart(2, "0")).join(", ")}</strong></span>
+                  <span>Významné (BH &lt; 0.05): <strong style="color:var(--green);">${sigAll} z 6</strong> (přímé) · <strong style="color:var(--accent);">${sigSame} z 6</strong> (stejný čas dne)</span>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Číslo</th>
+                        <th>Pořadí frekvence</th>
+                        <th>Celkem padlo</th>
+                        <th>Gap před tahem</th>
+                        <th>Nejsilnější přechod</th>
+                        <th>Pozorováno</th>
+                        <th>Očekáváno</th>
+                        <th>p</th>
+                        <th>p (BH)</th>
+                        <th>Stav</th>
+                        <th>Přechod (stejný čas)</th>
+                        <th>Pozorováno</th>
+                        <th>p (BH)</th>
+                        <th>Stav</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${rowsR.map(r => {
+                        const vyrazne1 = r.bhAll < 0.05;
+                        const vyrazne2 = r.bhSame < 0.05;
+                        return `
+                          <tr>
+                            <td><strong>${String(r.cislo).padStart(2, "0")}</strong></td>
+                            <td>${r.poradi}/49</td>
+                            <td>${r.celkem}×</td>
+                            <td>${r.gapPred}</td>
+                            <td><strong>${String(r.cilAll).padStart(2, "0")}</strong></td>
+                            <td>${r.obsAll}</td>
+                            <td>${r.expAll.toFixed(1)}</td>
+                            <td>${r.pAll.toFixed(4)}</td>
+                            <td>${r.bhAll.toFixed(4)}</td>
+                            <td style="color:${vyrazne1 ? "#3fb950" : "var(--text-dim)"}; font-weight:${vyrazne1 ? "700" : "400"};">${vyrazne1 ? "výrazné" : "–"}</td>
+                            <td><strong>${String(r.cilSame).padStart(2, "0")}</strong></td>
+                            <td>${r.obsSame}</td>
+                            <td>${r.bhSame.toFixed(4)}</td>
+                            <td style="color:${vyrazne2 ? "#38bdf8" : "var(--text-dim)"}; font-weight:${vyrazne2 ? "700" : "400"};">${vyrazne2 ? "výrazné" : "–"}</td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+                  </table>
+                </div>
+              `;
+              break;
+            }
+
+
+                       case 17: {
+              const ortoOdp = buildOrthogonalSplit(regimeModels?.odp);
+              const ortoVec = buildOrthogonalSplit(regimeModels?.vec);
+              const renderOrtoBlock = (label, o) => {
+                if (!o) return renderRow(label, `<span class="stat-val">—</span>`);
+                const zdrojTxt = o.zdrojCisla.map(n => String(n).padStart(2, "0")).join(" · ");
+                return `
+                  <div style="padding:0.45rem 0; border-bottom:1px dashed rgba(51,65,85,0.55);">
+                    <div style="font-size:0.78rem; font-weight:700; color:var(--accent); margin-bottom:0.35rem;">
+                      ${label} <span style="color:var(--text-dim); font-weight:500;">(zdroj: ${zdrojTxt})</span>
+                    </div>
+                    ${renderRow("T1 (EMA 150):", renderBallGroup(o.t1, "green"))}
+                    ${renderRow("T2 (Markov):", renderBallGroup(o.t2, "blue"))}
+                    ${renderRow("D1 (COLD mezery):", renderBallGroup(o.d1, "gold"))}
+                    ${renderRow("S1 (COLD pojistka):", renderBallGroup(o.s1, "purple"))}
+                  </div>
+                `;
+              };
+              bodyHtml =
+                renderOrtoBlock("A) Příští ODPOLEDNÍ tah", ortoOdp) +
+                renderOrtoBlock("B) Příští VEČERNÍ tah", ortoVec);
+              break;
+            }
+
+
+            case 18: {
+              const expected = (m.pocet * 6) / 49;
+              let chi2Stat = 0;
+              for (const r of m.rows) {
+                chi2Stat += Math.pow(r.cAll - expected, 2) / expected;
+              }
+              const chi2Display = (cloud && cloud.statistiky && cloud.statistiky.chi2_p !== undefined)
+                ? cloud.statistiky.chi2_p
+                : `${chi2Stat.toFixed(2)} (df=48)`;
+              const bodZlomu = (cloud && cloud.bod_zlomu) ? cloud.bod_zlomu : "Stabilní distribuce";
+              bodyHtml =
+                renderRow("Chi² test rovnoměrnosti:", `<span class="stat-val">${chi2Display}</span>`) +
+                renderRow("Stav časové řady:", `<span class="stat-val">${bodZlomu}</span>`) +
+                renderRow("Očekávaný průměr:", `<span class="stat-val">${expected.toFixed(1)}× na číslo</span>`);
+              break;
+            }
+
+                       case 20: {
+              if (pk && Array.isArray(pk.pozicni_top) && pk.pozicni_top.length >= 6) {
+                const topPoz = pk.pozicni_top.map(p => p.top[0].cislo);
+                const druhaPoz = pk.pozicni_top.map(p => p.top[1].cislo);
+                const p1 = pk.pozicni_top[0].top[0];
+                const p6 = pk.pozicni_top[5].top[0];
+                bodyHtml =
+                  renderRow("1. volba (pozice 1–6):", renderBallGroup(topPoz, "gold")) +
+                  renderRow("2. volba (pozice 1–6):", renderBallGroup(druhaPoz, "blue")) +
+                  renderRow("Pozice 1 / Pozice 6:", `<span class="stat-val">č. ${p1.cislo} (${p1.podil_pct} %) / č. ${p6.cislo} (${p6.podil_pct} %)</span>`);
+              } else {
+                bodyHtml = renderRow("Cloud data:", `<span class="stat-val">Čeká na další běh vypocet.py</span>`);
+              }
+              break;
+            }
+
+                case 21: {
+              if (pk && Array.isArray(pk.doporucene_prechody) && pk.doporucene_prechody.length > 0) {
+                const topPrech = pk.doporucene_prechody.slice(0, 8).map(x => x.cislo);
+                const vazby8 = (pk.sousedni_prechody || []).slice(0, 8);
+                const vazbyHtml = vazby8.length
+                  ? vazby8.map((v, i) => `
+                      <div style="display:flex; justify-content:space-between; align-items:center; padding:0.25rem 0; border-bottom:1px solid var(--border); font-size:0.8rem;">
+                        <span style="color:var(--text-dim);">${i + 1}. vazba:</span>
+                        <span style="font-weight:700; color:var(--text);">
+                          ${String(v.zdroj).padStart(2, "0")} → ${String(v.cil).padStart(2, "0")}
+                          <span style="color:var(--accent); font-weight:600;">(Z = ${v.z}, ${v.pozorovano}×)</span>
+                        </span>
+                      </div>
+                    `).join("")
+                  : `<span class="stat-val">—</span>`;
+
+                bodyHtml =
+                  renderRow("TOP 8 následníků (Z-skóre):", renderBallGroup(topPrech, "green")) +
+                  `<div style="margin-top:0.55rem; padding-top:0.45rem; border-top:1px dashed var(--border);">
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--text-dim); margin-bottom:0.3rem; text-transform:uppercase;">8 nejsilnějších přechodů po posledním tahu:</div>
+                    ${vazbyHtml}
+                  </div>`;
+              } else {
+                bodyHtml = renderRow("Cloud data:", `<span class="stat-val">Čeká na další běh vypocet.py</span>`);
+              }
+              break;
+            }
+
+
+                           case 22: {
+              if (pk && Array.isArray(pk.kombi_trojice) && pk.kombi_trojice.length > 0) {
+                const t1 = pk.kombi_trojice[0];
+                const t2 = pk.kombi_trojice[1];
+                const d1 = (pk.kombi_dvojice || [])[0];
+                const d2 = (pk.kombi_dvojice || [])[1];
+                bodyHtml =
+                  renderRow(`1. trojice (${t1.pomer}× · ${t1.pozorovano}×):`, renderBallGroup(t1.cisla, "purple")) +
+                  renderRow(`2. trojice (${t2 ? t2.pomer + "× · " + t2.pozorovano + "×" : "—"}):`, t2 ? renderBallGroup(t2.cisla, "blue") : `<span class="stat-val">—</span>`) +
+                  renderRow(`1. dvojice (${d1 ? d1.pomer + "× · " + d1.pozorovano + "×" : "—"}):`, d1 ? renderBallGroup(d1.cisla, "gold") : `<span class="stat-val">—</span>`) +
+                  renderRow(`2. dvojice (${d2 ? d2.pomer + "× · " + d2.pozorovano + "×" : "—"}):`, d2 ? renderBallGroup(d2.cisla, "green") : `<span class="stat-val">—</span>`);
+              } else {
+                            bodyHtml = renderRow("Cloud data:", `<span class="stat-val">Čeká na další běh vypocet.py</span>`);
+              }
+              break;
+            }
+
+            case 26: {
+              const list = m?.turnajT1T5 || [];
+              if (!list.length) {
+                bodyHtml = `<div class="empty-msg">Čekám na data pro výpočet turnaje T1–T5…</div>`;
+                break;
+              }
+              const fmt = (arr) => arr.map(n => String(n).padStart(2, "0")).join(" · ");
+              const rowsHtml = list.map(r => `
+                <tr style="border-bottom:1px solid var(--border);">
+                  <td style="padding:0.55rem 0.4rem; font-weight:800; color:var(--accent); white-space:nowrap;">${r.kod}</td>
+                  <td style="padding:0.55rem 0.5rem;">
+                    <div style="font-weight:700; color:var(--text);">${r.nazev}</div>
+                    <div style="font-size:0.76rem; color:var(--text-dim);">${r.popis}</div>
+                  </td>
+                  <td style="padding:0.55rem 0.5rem; font-weight:700; color:var(--green); white-space:nowrap;">${fmt(r.osmicka)}</td>
+                  <td style="padding:0.55rem 0.4rem; font-size:0.8rem; line-height:1.45; white-space:nowrap;">
+                    <div><strong style="color:var(--amber);">T:</strong> ${fmt(r.T)}</div>
+                    <div><strong style="color:var(--accent);">D:</strong> ${fmt(r.D1)} &nbsp;|&nbsp; <strong style="color:var(--accent);">D:</strong> ${fmt(r.D2)}</div>
+                    <div><strong style="color:var(--text-dim);">S:</strong> ${fmt(r.S)}</div>
+                  </td>
+                </tr>
+              `).join("");
+
+              bodyHtml = `
+                <div style="overflow-x:auto;">
+                  <table style="width:100%; border-collapse:collapse; font-size:0.84rem; text-align:left;">
+                    <thead>
+                      <tr style="border-bottom:1px solid var(--border); color:var(--text-dim); font-size:0.76rem; text-transform:uppercase;">
+                        <th style="padding:0.45rem 0.4rem;">Kód</th>
+                        <th style="padding:0.45rem 0.5rem;">Strategie z turnaje</th>
+                        <th style="padding:0.45rem 0.5rem;">Vybraná osmička (8 čísel)</th>
+                        <th style="padding:0.45rem 0.4rem;">Rozklad Kombi Plus</th>
+                      </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                  </table>
+                </div>
+              `;
+              break;
+            }
+
+          case 27: {
+            const au = m?.auditModelu;
+            if (!au || !au.pocetTahu) {
+              bodyHtml = `<div class="empty-msg">Nedostatek dat pro výpočet zpětného auditu…</div>`;
+              break;
+            }
+            const bestModel = au.radky
+              .slice()
+              .sort((a, b) => (b.avgHitNum - a.avgHitNum) || (parseFloat(b.hit1Pct) - parseFloat(a.hit1Pct)))[0];
+
+            const rowsHtml = au.radky.map(r => {
+              const isWinner = bestModel && r.key === bestModel.key;
+              const hitText = r.lastHitNums.length
+                ? r.lastHitNums.map(n => String(n).padStart(2, "0")).join(", ")
+                : "0 zásahů";
+              return `
+                <tr style="border-bottom:1px solid var(--border); ${isWinner ? "background:rgba(16,185,129,0.08);" : ""}">
+                  <td style="padding:0.5rem 0.45rem; font-weight:700; color:${isWinner ? "var(--green)" : "var(--text)"};">
+                    ${r.nazev} ${isWinner ? `<span style="font-size:0.7rem; background:rgba(16,185,129,0.2); color:var(--green); padding:1px 6px; border-radius:999px; margin-left:4px;">LÍDR 500 TAHŮ</span>` : ""}
+                  </td>
+                  <td style="padding:0.5rem 0.45rem;">
+                    <b>${r.lastHitNums.length} / ${r.size}</b>
+                    <div style="font-size:0.74rem; color:var(--accent);">${hitText}</div>
+                  </td>
+                  <td style="padding:0.5rem 0.45rem; font-weight:700; color:var(--green);">${r.hit1Pct} % tahů</td>
+                  <td style="padding:0.5rem 0.45rem; font-weight:700; color:var(--accent);">${r.hit2Pct} % tahů</td>
+                  <td style="padding:0.5rem 0.45rem;"><b>${r.avgHit}</b> / tah (max <b>${r.maxHit}</b>)</td>
+                </tr>
+              `;
+            }).join("");
+
+            const winnerBoxHtml = bestModel ? `
+              <div style="margin-top:0.85rem; padding:0.85rem 1rem; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.35); border-left:4px solid var(--green); border-radius:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+                <div>
+                  <div style="font-size:0.74rem; font-weight:700; text-transform:uppercase; color:var(--green); margin-bottom:0.2rem;">
+                    🏆 Nejúspěšnější teorie v okně ${au.pocetTahu} tahů (${bestModel.avgHit} zásahu/tah · ${bestModel.hit1Pct} % tahů se zásahem)
+                  </div>
+                  <div style="font-size:0.9rem; font-weight:800; color:var(--text);">
+                    ${bestModel.nazev} — aktuální výběr pro příští losování:
+                  </div>
+                </div>
+                <div>${renderBallGroup(bestModel.aktCisla, "green")}</div>
+              </div>
+            ` : "";
+
+            bodyHtml = `
+              <div style="font-size:0.79rem; color:var(--text-dim); margin-bottom:0.65rem;">
+                Zpětný audit na <strong>${au.pocetTahu} následných tazích</strong> (bez znalosti budoucích výsledků). U náhodné osmičky padne alespoň 1 číslo v <strong>65,8 % tahů</strong> a 2+ čísla v <strong>25,4 % tahů</strong>.
+              </div>
+              <div style="overflow-x:auto;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.83rem; text-align:left;">
+                  <thead>
+                    <tr style="border-bottom:1px solid var(--border); color:var(--text-dim); font-size:0.75rem; text-transform:uppercase;">
+                      <th style="padding:0.4rem 0.45rem;">Metrika / Model</th>
+                      <th style="padding:0.4rem 0.45rem;">Poslední tah</th>
+                      <th style="padding:0.4rem 0.45rem;">Aspoň 1 zásah</th>
+                      <th style="padding:0.4rem 0.45rem;">2+ zásahy v tahu</th>
+                      <th style="padding:0.4rem 0.45rem;">Průměr (Rekord)</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>
+              ${winnerBoxHtml}
+            `;
+            break;
+          }
+
+
+
+                 case 19: {
+              const sortedRows = getSortedMatrixRows(m.rows);
+              bodyHtml = `
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th onclick="sortMatrix(0)"># Vlna</th>
+                        <th onclick="sortMatrix(1)"># Report</th>
+                        <th onclick="sortMatrix(2)">Číslo</th>
+                        <th onclick="sortMatrix(3)">EMA 150 (%)</th>
+                        <th>Okna (20/50/100/500)</th>
+                        <th onclick="sortMatrix(5)">Akt. Gap</th>
+                        <th onclick="sortMatrix(6)">Avg Gap (poměr)</th>
+                        <th onclick="sortMatrix(7)">Hazard %</th>
+                        <th onclick="sortMatrix(8)">Momentum (500)</th>
+                        <th onclick="sortMatrix(9)">Hlasy (z 8)</th>
+                        <th onclick="sortMatrix(10)">Režim vlny</th>
+                        <th onclick="sortMatrix(11)">Skóre Vlna</th>
+                        <th onclick="sortMatrix(12)">Skóre Report</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${sortedRows.map(x => {
+                        const mc = x.mom > 0 ? "#3fb950" : "#f85149";
+                        const ms = (x.mom >= 0 ? "+" : "") + x.mom.toFixed(2) + " %";
+                        const shoda = Math.abs(x.rankVlna - x.rankRep) <= 5 ? `<span class="tag-shoda">SHODA</span>` : "";
+                        return `
+                          <tr>
+                            <td><strong>${x.rankVlna}</strong></td>
+                            <td><strong>${x.rankRep}</strong></td>
+                            <td><strong>${String(x.c).padStart(2, "0")}</strong>${shoda}</td>
+                            <td>${x.ema.toFixed(2)}</td>
+                            <td>${x.c20} / ${x.c50} / ${x.c100} / <strong>${x.c500}</strong></td>
+                            <td><strong>${x.gap}</strong></td>
+                            <td>${x.avgGap.toFixed(2)} (${x.gapRatio.toFixed(2)}×)</td>
+                            <td>${x.hazard.toFixed(2)} %</td>
+                            <td style="color:${mc};"><strong>${ms}</strong></td>
+                            <td><strong>${x.hlasy} / 8</strong></td>
+                            <td style="color:${x.barva}; font-weight:600;">${x.rezim}</td>
+                            <td><strong>${x.skore.toFixed(2)}</strong></td>
+                            <td>${x.repScore.toFixed(2)}</td>
+                          </tr>
+                        `;
+                      }).join("")}
+                    </tbody>
+
+                  </table>
+                </div>
+              `;
+              break;
+            }
+          }
+        }
+        const showCopy = ![16, 19].includes(card.id);
+        return `
+          <article class="card ${card.spanFull ? "span-full" : ""}" data-card-id="${card.id}">
+            <div>
+              <div class="card-top">
+                ${showCopy
+                  ? `<button type="button" class="copy-btn" onclick="copyCardNumbers(this)">📋 Kopírovat tip</button>`
+                  : `<span class="card-kicker">Karta #${card.id} · ${card.tag}</span>`
+                }
+                <h2 class="card-title">${card.title}</h2>
+              </div>
+              <div class="card-body">${bodyHtml}</div>
+            </div>
+            <div class="card-footer">
+              <span>Režim: ${m ? m.nazev : "Načítám"}</span>
+              <span>Aktivní analýza</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+
+    function getSortedMatrixRows(rows) {
+      const copy = rows.slice();
+      const dir = tableSortAsc ? 1 : -1;
+      const getters = [
+        x => x.rankVlna, x => x.rankRep, x => x.c, x => x.ema, null,
+        x => x.gap, x => x.gapRatio, x => x.hazard, x => x.mom,
+        x => x.hlasy, x => x.rezim, x => x.skore, x => x.repScore
+      ];
+      const fn = getters[tableSortCol];
+      if (!fn) return copy;
+      copy.sort((a, b) => {
+        const va = fn(a), vb = fn(b);
+        if (typeof va === "string") return dir * va.localeCompare(vb, "cs");
+        return dir * (va - vb);
+      });
+      return copy;
+    }
+
+    window.sortMatrix = function(colIdx) {
+      if (tableSortCol === colIdx) tableSortAsc = !tableSortAsc;
+      else { tableSortCol = colIdx; tableSortAsc = true; }
+      renderCards();
+    };
+
+    function switchRegime(regKey) {
+      currentRegime = regKey;
+      ["all", "odp", "vec"].forEach(k => {
+        document.getElementById("reg-" + k).classList.toggle("active", k === regKey);
+      });
+      renderCards();
+    }
+
+      
+      async function loadAllData() {
+      const btn = document.getElementById("btnRefresh");
+      const statusEl = document.getElementById("sourceStatus");
+      const badgeEl = document.getElementById("totalDrawsBadge");
+
+      btn.disabled = true;
+      btn.textContent = "↻ Načítám...";
+
+      try {
+        await checkUserSubscription();
+
+        if (!isSubscribed) {
+          publicFreeData = await fetchPublicFreeStats();
+          if (publicFreeData) {
+            badgeEl.textContent = `${(publicFreeData.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
+            statusEl.textContent = `Aktualizováno ${publicFreeData.cas_vypoctu || ""} · FREE verze (základní přehled)`;
+            const hist = (publicFreeData.historie_2 || []).map(h => buildNormalizedDraw(h.datum, h.cas, h.cisla)).filter(Boolean).reverse();
+            renderLatestDrawsHeader(hist);
+          } else {
+            badgeEl.textContent = "FREE verze";
+            statusEl.textContent = "Základní přehled (pro plný přístup se přihlaste).";
+          }
+          renderCards();
+          return;
+        }
+
+        const results = await Promise.allSettled([
+          fetchFreshJson(DATA_ENDPOINTS.full),
+          fetchFreshJson(DATA_ENDPOINTS.recent),
+          fetchCloudPrediction(DATA_ENDPOINTS.supaUrl, DATA_ENDPOINTS.supaKey)
+        ]);
+
+        const fullJson = (results[0].status === "fulfilled") ? results[0].value : null;
+        const recentJson = (results[1].status === "fulfilled") ? results[1].value : null;
+        if (results[2].status === "fulfilled" && results[2].value) {
+          latestCloudPayload = results[2].value;
+        }
+
+        const mergedChrono = mergeAllSources(fullJson, recentJson, latestCloudPayload);
+
+        if (mergedChrono.length > 0) {
+          allDraws = mergedChrono;
+          let tahyOdp = allDraws.filter(t => !t.isEvening);
+          let tahyVec = allDraws.filter(t => t.isEvening);
+          if (tahyOdp.length < 50) tahyOdp = allDraws.filter((_, idx) => idx % 2 === 0);
+          if (tahyVec.length < 50) tahyVec = allDraws.filter((_, idx) => idx % 2 === 1);
+
+          regimeModels = {
+            all: computeLocalRegimeModel(allDraws, "Všechny tahy (kombinovaně)"),
+            odp: computeLocalRegimeModel(tahyOdp, "Pouze ODPOLEDNÍ řetězec (14:10)"),
+            vec: computeLocalRegimeModel(tahyVec, "Pouze VEČERNÍ řetězec (18:10)")
+          };
+
+          badgeEl.textContent = `${allDraws.length.toLocaleString("cs-CZ")} tahů`;
+          statusEl.textContent = `Aktualizováno ${new Date().toLocaleTimeString("cs-CZ")} · Plný přístup PRO`;
+          renderLatestDrawsHeader(allDraws);
+          renderCards();
+        }
+      } catch (err) {
+        badgeEl.textContent = "Chyba";
+        statusEl.textContent = "Došlo k chybě při načítání dat.";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ Obnovit";
+      }
+    }
+
+    // Stripe checkout, přihlášení, registrace, magic link, portál i odhlášení
+    // řeší sdílený js/sdilene.js. Po přihlášení/odhlášení obnovíme data Maxy:
+    window.poPrihlaseni = () => loadAllData();
+    window.poOdhlaseni = () => {
+      latestCloudPayload = null;
+      allDraws = [];
+      regimeModels = null;
+      loadAllData();
+    };
+
+    document.getElementById("btnRefresh").addEventListener("click", () => loadAllData());
+
+    document.querySelectorAll(".regime-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchRegime(btn.dataset.regime));
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCards();
+      loadAllData();
+    });
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+  </script>
+</body>
+</html>

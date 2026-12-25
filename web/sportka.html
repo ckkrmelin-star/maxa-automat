@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sportka – Analytický Přehled</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/spolecne.css" />
+  <style>
+    .draw-strip { display: flex; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 1rem; }
+    .draw-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; min-width: 230px; }
+    .draw-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem; }
+    .locked { filter: blur(1.5px); opacity: 0.55; pointer-events: none; user-select: none; }
+    .poradi-txt { color: var(--text-dim); font-size: 0.78rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          🍀 <a href="/">Sportka</a>
+          <span class="badge" id="totalDrawsBadge">Načítám…</span>
+        </h1>
+        <div class="status-line" id="sourceStatus">Synchronizuji…</div>
+      </div>
+      <div class="auth-bar">
+        <span class="user-pill" id="authStatusBadge">FREE verze</span>
+        <button id="btnAuthModal" class="btn-outline" type="button">Přihlásit se</button>
+        <button id="btnManageSub" class="btn-outline" type="button" style="display:none;">Spravovat předplatné</button>
+        <button id="btnLogout" class="btn-outline" type="button" style="display:none;">Odhlásit</button>
+        <a href="/metodika.html" class="btn-outline" style="text-decoration:none;">📖 Metodika</a>
+        <button id="btnRefresh" class="btn-outline" type="button">↻ Obnovit</button>
+      </div>
+    </header>
+
+    <div class="disclaimer-bar" role="note">
+      <strong>Upozornění:</strong> LOTERIE NEMÁ PAMĚŤ. Statistiky a modely vycházejí pouze ze zpětné analýzy
+      historických dat (1. i 2. tah). Nejde o předpověď budoucích tahů.
+    </div>
+
+    <main class="cards-grid" id="cardsGrid"></main>
+
+    <footer>
+      <span>Sportka · data z oficiálního Allwyn API</span>
+      <span><a href="/">← Všechny loterie</a></span>
+    </footer>
+  </div>
+
+  <script>
+    window.LOTERIE = "sportka";
+    window.poPrihlaseni = () => nactiData();
+    window.poOdhlaseni = () => nactiData();
+  </script>
+  <script src="/js/sdilene.js"></script>
+  <script>
+    let cloudData = null;   // PRO payload (advanced + historie_10)
+    let freeData = null;    // FREE payload
+
+    function paywallHTML(text) {
+      return `
+      <div class="paywall-box">
+        <h2>🔒 Tato sekce je součástí PRO</h2>
+        <p>${text || "Kompletní analytiku Sportky (konzensus, 30 teorií, ML, FFT) odemkne předplatné."}</p>
+        <div class="cena">${(window.LOTERIE_INFO.sportka.cena)} Kč <small style="color:var(--text-dim);">/ měsíc</small></div>
+        <div style="margin-top:1rem;">
+          <button class="btn-primary" type="button" onclick="window.startStripeSubscription('monthly')">Předplatné Sportka PRO</button>
+        </div>
+        ${!window.currentUser ? `<div style="margin-top:0.8rem;"><button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button></div>` : ""}
+      </div>`;
+    }
+
+    function tahStripka(tahy) {
+      return `<div class="draw-strip">` + tahy.map((t) => `
+        <div class="draw-box">
+          <div class="draw-meta"><span>${t.datum}</span><strong>${t.cas}</strong></div>
+          <div>${window.kouleRadek(t.cisla)} ${t.dod != null ? window.koule(t.dod, "extra") : ""}</div>
+          <div class="poradi-txt">${(t.poradi || []).join(" → ")}</div>
+        </div>`).join("") + `</div>`;
+    }
+
+    function kartaKonzensus(ktor, titulek) {
+      const k = ktor;
+      const sys = (k.system8 || []).map((s, i) =>
+        `<div style="margin:0.25rem 0;">Sl.${i + 1}: ${window.kouleRadek(s)} <small style="color:var(--text-dim);">(součet ${s.reduce((a, b) => a + b, 0)})</small></div>`).join("");
+      const rows = (k.top10 || []).map((x, i) => `
+        <tr><td>${i + 1}.</td><td>${window.koule(x.cislo)}</td><td>${x.body} b.</td>
+        <td>${x.gap != null ? x.gap + " tahů" : "—"}</td><td style="font-size:0.78rem;">${(x.sekce || []).join(", ")}</td></tr>`).join("");
+      return `
+      <div class="card">
+        <h2>${titulek}</h2>
+        <div class="popis">Křížový konsenzus více rodin metod (ML regrese, FFT, Markov, EMA, HOT…).</div>
+        <p><strong>Hlavní sloupec:</strong> ${window.kouleRadek(k.sloupec6)}</p>
+        <div style="margin:0.6rem 0;"><strong>Rozpis 8 čísel (4 sloupce):</strong>${sys}</div>
+        <table><thead><tr><th>#</th><th>Číslo</th><th>Body</th><th>Gap</th><th>Opora</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>`;
+    }
+
+    function kartaZebricek(adv) {
+      const rows = (adv.zebricek_30 || []).map((m, i) => `
+        <tr><td>${i + 1}.</td><td><b>${m.kod}</b></td><td>${m.nazev}</td>
+        <td><b>${(m.prumer || 0).toFixed(4)}</b> (${(m.rozdil || 0) >= 0 ? "+" : ""}${(m.rozdil || 0).toFixed(4)})</td>
+        <td>${m.ge3}× / ${m.ge4}×</td>
+        <td>${window.kouleRadek(m.sloupec_t1, "sm")}</td>
+        <td>${window.kouleRadek(m.sloupec_t2, "sm")}</td></tr>`).join("");
+      return `
+      <div class="card span-full">
+        <h2>Žebříček 30 teorií (M01–M30) se sloupci pro 1. i 2. tah</h2>
+        <div class="popis">Walk-forward backtest — průměrná úspěšnost tipu (6 čísel) proti náhodě (0,7347).</div>
+        <div style="overflow-x:auto;">
+        <table><thead><tr><th>#</th><th>Kód</th><th>Teorie</th><th>Průměr tref</th><th>3+ / 4+</th>
+        <th>Sloupec 1. tah</th><th>Sloupec 2. tah</th></tr></thead><tbody>${rows}</tbody></table>
+        </div>
+      </div>`;
+    }
+
+    function kartaML(adv) {
+      const rows = [...Array(10).keys()].map((i) => {
+        const a = (adv.ml_t1 || [])[i], b = (adv.ml_t2 || [])[i];
+        return `<tr><td>${i + 1}.</td><td>${a ? window.koule(a[1]) : ""}</td><td>${a ? a[0] + " %" : ""}</td>
+        <td>${b ? window.koule(b[1]) : ""}</td><td>${b ? b[0] + " %" : ""}</td></tr>`;
+      }).join("");
+      return `
+      <div class="card">
+        <h2>ML logistická regrese (Top 10)</h2>
+        <div class="popis">Online trénovaná regrese (EMA, gapy, Markov) — odhad pravděpodobnosti výskytu. Průměrná úspěšnost modelu: ${(adv.ml_prumer || 0).toFixed(4)}</div>
+        <table><thead><tr><th>#</th><th>1. tah</th><th>Odhad</th><th>2. tah</th><th>Odhad</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>`;
+    }
+
+    function kartaFFT(adv) {
+      const rows = (adv.fft_top || []).map((f) => `
+        <tr><td>${window.koule(f.cislo)}</td><td>~${f.perioda} tahů</td><td>${f.sila_pct} %</td><td>${f.gap} tahů</td></tr>`).join("");
+      return `
+      <div class="card">
+        <h2>FFT spektrální cykly</h2>
+        <div class="popis">Dominantní zdánlivé periodicity výskytu (posledních 256 tahů).</div>
+        <table><thead><tr><th>Číslo</th><th>Perioda</th><th>Síla vlny</th><th>Gap</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+      </div>`;
+    }
+
+    function renderFREE() {
+      const h = (freeData.historie_2 || []);
+      const top = freeData.top_nejcastejsi || [];
+      const bot = freeData.nejmene_tazene || [];
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = `
+        <div class="card span-full">
+          <h2>Poslední tahy</h2>
+          ${tahStripka(h)}
+        </div>
+        <div class="card">
+          <h2>Nejčastější čísla (TOP 5)</h2>
+          ${(top).map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
+        </div>
+        <div class="card">
+          <h2>Nejméně tažená (5)</h2>
+          ${(bot).map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
+        </div>
+        <div class="card span-full">
+          ${paywallHTML("Konzensus pro příští 1. i 2. tah, rozpisy 8 čísel, žebříček 30 teorií, ML regrese a FFT cykly.")}
+        </div>`;
+    }
+
+    function renderPRO() {
+      const adv = cloudData.advanced || {};
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = `
+        <div class="card span-full">
+          <h2>Poslední tahy (10)</h2>
+          ${tahStripka(cloudData.historie_10 || [])}
+        </div>
+        ${kartaKonzensus(adv.konsenzus_t1, "🎯 Konzensus pro příští 1. TAH")}
+        ${kartaKonzensus(adv.konsenzus_t2, "🎯 Konzensus pro příští 2. TAH")}
+        ${kartaML(adv)}
+        ${kartaFFT(adv)}
+        ${kartaZebricek(adv)}`;
+    }
+
+    async function nactiData() {
+      const badge = document.getElementById("totalDrawsBadge");
+      const status = document.getElementById("sourceStatus");
+      try {
+        await window.checkUserSubscription();
+        if (!window.isSubscribed) {
+          freeData = await window.fetchPublicFreeStats("sportka");
+          if (freeData) {
+            badge.textContent = `${(freeData.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
+            status.textContent = `Aktualizováno ${freeData.cas_vypoctu || ""} · FREE verze`;
+            renderFREE();
+          } else {
+            badge.textContent = "FREE verze";
+            status.textContent = "Základní přehled (pro plný přístup se přihlaste).";
+            renderFREE();
+          }
+          return;
+        }
+        cloudData = await window.fetchCloudPrediction();
+        if (cloudData && cloudData.data && cloudData.data.advanced) cloudData = cloudData.data;
+        if (cloudData && cloudData.advanced) {
+          badge.textContent = `${(cloudData.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
+          status.textContent = `Aktualizováno ${cloudData.cas_vypoctu || ""} · PRO (Sportka)`;
+          renderPRO();
+        } else {
+          badge.textContent = "PRO (Sportka)";
+          status.textContent = "PRO data ještě nebyla vypočtena — spusť workflow.";
+          renderFREE();
+        }
+      } catch (err) {
+        badge.textContent = "Chyba";
+        status.textContent = "Chyba při načítání dat.";
+      }
+    }
+
+    document.getElementById("btnRefresh").addEventListener("click", nactiData);
+    window.addEventListener("DOMContentLoaded", nactiData);
+  </script>
+</body>
+</html>

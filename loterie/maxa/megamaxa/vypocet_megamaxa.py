@@ -1,0 +1,368 @@
+#!/usr/bin/env python3
+"""
+Výpočet pro Mega Maxu — podle filozofie loterií Maxy (maxa.cz / Tipsport):
+ 6 čísel z 49 + Mega číslo. Historie je krátká (~170 tahů), proto jsou
+ metody přizpůsobené krátké historii (nižší warmup, krátká EMA okna).
+
+Obsahu maxa filozofie, které se počítají:
+  * chi² test rovnoměrnosti
+  * frekvence (celá historie + okna 20/50) → HOT / COLD
+  * gapy: aktuální, historické rekordy + hazard (odhad pravděpodobnosti zlomu)
+  * Markov 1. řádu (následníci posledního tahu)
+  * EMA trendy (N=20, N=50) + momentum
+  * sedminy (bloky 7×7)
+  * dvojice
+  * turnaj strategií (walk-forward): hot × cold × gap × markov × konsenzus × náhoda
+  * statistiky Mega čísla (1–10)
+  * konsenzus (vážené hlasování)
+
+Upload: PRO payload → tabulka `predikce`, FREE payload → `public_stats`,
+vždy se sloupcem lottery_id = 'megamaxa'.
+"""
+import json
+import math
+import os
+import random
+from collections import Counter, defaultdict
+from datetime import datetime
+from itertools import combinations
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ARCHIV = os.path.join(BASE_DIR, "megamaxa_archiv.json")
+LOTTERY_ID = "megamaxa"
+NAZEV = "Mega Maxa"
+
+N_CISEL = 49          # rozsah hlavních čísel 1–49
+K_TAhu = 6            # tažených čísel na tah
+ROZSAH_MEGA = 10      # Mega číslo 1–10
+WARMUP = 60           # zahřívání pro turnaj (krátká historie)
+
+
+# --------------------------------------------------------------------------
+#  Pomocné statistické funkce
+# --------------------------------------------------------------------------
+def chi2_uniformity(counts_list, expected):
+    if expected <= 0 or len(counts_list) < 2:
+        return 0.0, 1.0
+    chi2 = sum(((c - expected) ** 2) / expected for c in counts_list)
+    df = len(counts_list) - 1
+    z = ((chi2 / df) ** (1 / 3) - (1 - 2 / (9 * df))) / math.sqrt(2 / (9 * df))
+    p_val = 0.5 * math.erfc(z / math.sqrt(2))
+    return round(chi2, 2), round(max(0.0, min(1.0, p_val)), 4)
+
+
+def nacti_tahy():
+    with open(ARCHIV, "r", encoding="utf-8") as f:
+        raw = json.load(f)
+    tahy = []
+    for item in raw:
+        cisla = [int(x) for x in (item.get("hlavni_cisla") or item.get("hlavni_poradi") or [])]
+        if len(cisla) != K_TAhu:
+            continue
+        mega = item.get("mega_cislo")
+        tahy.append({
+            "datum": item.get("datum"),
+            "iso": item.get("iso_datum") or item.get("datum"),
+            "cisla": sorted(cisla),
+            "mega": int(mega) if mega is not None else None,
+        })
+    tahy.sort(key=lambda t: t["iso"] or "")
+    return tahy
+
+
+def hlavni_analyza(tahy):
+    """Hlavní čísla (1–49) — kompletní maxa-filozofie analýza."""
+    n = len(tahy)
+    cetnost = Counter()
+    for t in tahy:
+        cetnost.update(t["cisla"])
+    serazene = sorted(range(1, N_CISEL + 1), key=lambda c: (-cetnost[c], c))
+    expected = (n * K_TAhu) / N_CISEL
+    chi2_stat, chi2_p = chi2_uniformity([cetnost[c] for c in range(1, N_CISEL + 1)], expected)
+
+    # gapy + hazard (empirická pravděpodobnost zlomu gapu této délky)
+    posledni_vyskyt = {}
+    gap_histogram = defaultdict(list)   # cislo -> seznam gapů
+    for i, t in enumerate(tahy):
+        for c in t["cisla"]:
+            if c in posledni_vyskyt:
+                gap = i - posledni_vyskyt[c] - 1
+                gap_histogram[c].append(gap)
+            posledni_vyskyt[c] = i
+    aktualni_gap = {c: (n - 1 - posledni_vyskyt[c]) if c in posledni_vyskyt else n
+                    for c in range(1, N_CISEL + 1)}
+    vsechny_gapy = [g for gapy in gap_histogram.values() for g in gapy]
+
+    def hazard(c):
+        """Podíl gapů v historii čísla, které trvaly >= aktuální gap →
+        pravděpodobnost, že mezera ještě není 'přerostlá'."""
+        gs = gap_histogram.get(c, [])
+        if not gs or aktualni_gap[c] <= 0:
+            return 0.0
+        return round(sum(1 for g in gs if g >= aktualni_gap[c]) / len(gs), 3)
+
+    rekordy = {c: max(gap_histogram.get(c, [aktualni_gap[c]])) for c in range(1, N_CISEL + 1)}
+
+    # Markov 1. řádu
+    prechody = defaultdict(Counter)
+    for i in range(n - 1):
+        for a in tahy[i]["cisla"]:
+            for b in tahy[i + 1]["cisla"]:
+                prechody[a][b] += 1
+    posledni = tahy[-1]["cisla"]
+    markov_posledni = []
+    for z in sorted(posledni):
+        markov_posledni.append({
+            "z": z,
+            "naslednici": [{"cislo": m, "pocet": cnt} for m, cnt in prechody[z].most_common(3)],
+        })
+    markov_tip = sorted({x["cislo"] for m in markov_posledni for x in m["naslednici"]})[:6]
+
+    # EMA trendy (N=20, 50) + momentum
+    a20, a50 = 2 / 21.0, 2 / 51.0
+    ema20 = [K_TAhu / N_CISEL] * (N_CISEL + 1)
+    ema50 = [K_TAhu / N_CISEL] * (N_CISEL + 1)
+    for t in tahy:
+        s = set(t["cisla"])
+        for c in range(1, N_CISEL + 1):
+            x = 1.0 if c in s else 0.0
+            ema20[c] = a20 * x + (1 - a20) * ema20[c]
+            ema50[c] = a50 * x + (1 - a50) * ema50[c]
+    ema_top = sorted(range(1, N_CISEL + 1), key=lambda c: (-ema20[c], c))[:8]
+    momentum_top = sorted(range(1, N_CISEL + 1), key=lambda c: (-(ema20[c] - ema50[c]), c))[:8]
+
+    # sedminy (bloky 1–7, 8–14, … 43–49)
+    sedm = lambda c: (c - 1) // 7
+    sedminy_cetnost = Counter()
+    for t in tahy:
+        for c in t["cisla"]:
+            sedminy_cetnost[sedm(c)] += 1
+    sedminy_data = [
+        {"blok": f"{s * 7 + 1}–{s * 7 + 7}", "pocet": sedminy_cetnost[s], "prumer": round(sedminy_cetnost[s] / n, 2)}
+        for s in range(7)
+    ]
+
+    # dvojice
+    dvojice = Counter()
+    for t in tahy:
+        dvojice.update(combinations(t["cisla"], 2))
+
+    # konsenzus (vážené hlasování: frekvence + gap tlak + markov + EMA)
+    body = Counter()
+    for i, c in enumerate(serazene[:12]):
+        body[c] += (12 - i) * 1.0
+    for i, c in enumerate(sorted(range(1, N_CISEL + 1), key=lambda x: -aktualni_gap[x])[:12]):
+        body[c] += (12 - i) * 0.9
+    for z in posledni:
+        for m, cnt in prechody[z].most_common(6):
+            body[m] += min(cnt, 30) / 10.0
+    for i, c in enumerate(ema_top[:8]):
+        body[c] += (8 - i) * 0.4
+    konsenzus_detail = [{"cislo": c, "body": round(b, 1)} for c, b in body.most_common(8)]
+
+    # ---- turnaj strategií (walk-forward) --------------------------------
+    def tipy(t_idx, strategie):
+        okno50 = tahy[max(0, t_idx - 50):t_idx]
+        f50 = Counter(x for d in okno50 for x in d["cisla"])
+        fall = Counter(x for d in tahy[:t_idx] for x in d["cisla"])
+        if strategie == "hot":
+            return sorted(range(1, N_CISEL + 1), key=lambda c: (-fall[c], c))[:6]
+        if strategie == "cold":
+            ls = {}
+            for i, d in enumerate(tahy[:t_idx]):
+                for x in d["cisla"]:
+                    ls[x] = i
+            return sorted(range(1, N_CISEL + 1), key=lambda c: ((t_idx - 1 - ls[c]) if c in ls else t_idx, -c))[:6]
+        if strategie == "gap":
+            ls = {}
+            for i, d in enumerate(tahy[:t_idx]):
+                for x in d["cisla"]:
+                    ls[x] = i
+            return sorted(range(1, N_CISEL + 1), key=lambda c: -((t_idx - 1 - ls[c]) if c in ls else t_idx))[:6]
+        if strategie == "markov":
+            pred = tahy[t_idx - 1]["cisla"]
+            mk = Counter()
+            for i in range(t_idx - 1):
+                for a in tahy[i]["cisla"]:
+                    if a in pred:
+                        mk.update(tahy[i + 1]["cisla"])
+            return sorted(range(1, N_CISEL + 1), key=lambda c: (-mk[c], -f50[c], c))[:6]
+        if strategie == "ema":
+            return ema_tip(tahy[:t_idx])[:6]
+        if strategie == "konsenzus":
+            hlasy = Counter()
+            for lst in (tipy(t_idx, "hot"), tipy(t_idx, "gap"), tipy(t_idx, "markov")):
+                for i, c in enumerate(lst):
+                    hlasy[c] += 6 - i
+            return [c for c, _ in hlasy.most_common(6)]
+        return random.sample(range(1, N_CISEL + 1), 6)
+
+    def ema_tip(historie):
+        e20 = [K_TAhu / N_CISEL] * (N_CISEL + 1)
+        for d in historie:
+            s = set(d["cisla"])
+            for c in range(1, N_CISEL + 1):
+                e20[c] = a20 * (1.0 if c in s else 0.0) + (1 - a20) * e20[c]
+        return sorted(range(1, N_CISEL + 1), key=lambda c: (-e20[c], c))
+
+    random.seed(42)
+    strategie = ["hot", "cold", "gap", "markov", "ema", "konsenzus", "random"]
+    vysledky = {s: {"trefy": 0, "tahy": 0, "ge3": 0} for s in strategie}
+    for t in range(WARMUP, n, 3):
+        dalsi = set(tahy[t]["cisla"])
+        for s in strategie:
+            tip = set(tipy(t, s))
+            tr = len(tip & dalsi)
+            vysledky[s]["trefy"] += tr
+            vysledky[s]["tahy"] += 1
+            if tr >= 3:
+                vysledky[s]["ge3"] += 1
+    ocekavana = K_TAhu * K_TAhu / N_CISEL  # 0.7347
+    turnaj = [
+        {
+            "strategie": s,
+            "prumer": round(vysledky[s]["trefy"] / max(1, vysledky[s]["tahy"]), 4),
+            "odchylka": round(vysledky[s]["trefy"] / max(1, vysledky[s]["tahy"]) - ocekavana, 4),
+            "ge3": vysledky[s]["ge3"],
+            "n": vysledky[s]["tahy"],
+        }
+        for s in strategie
+    ]
+    turnaj.sort(key=lambda x: -x["prumer"])
+
+    return {
+        "pravidla": {"pocet_cisel": K_TAhu, "rozsah": f"1–{N_CISEL}", "extra_nazev": "Mega číslo"},
+        "obdobi": {"od": tahy[0]["datum"], "do": tahy[-1]["datum"]},
+        "statistiky": {
+            "chi2": {"statistika": chi2_stat, "p": chi2_p,
+                     "zaver": ("Rozdělení odpovídá fér loterii (p ≥ 0,05)."
+                               if chi2_p >= 0.05 else
+                               "Nerovnoměrnost na hranici významnosti (p < 0,05) — u krátké historie "
+                               "jde typicky o náhodnou fluktuaci.")},
+            "nejcastejsi": [{"cislo": c, "pocet": cetnost[c]} for c in serazene[:10]],
+            "nejmene": [{"cislo": c, "pocet": cetnost[c]} for c in serazene[-10:][::-1]],
+        },
+        "gapy": {
+            "aktualni_top": [{"cislo": c, "mezera": aktualni_gap[c], "hazard": hazard(c)}
+                             for c in sorted(range(1, N_CISEL + 1),
+                                             key=lambda x: (-aktualni_gap[x], x))[:10]],
+            "rekordy": [{"cislo": c, "rekord": rekordy[c]}
+                        for c in sorted(range(1, N_CISEL + 1), key=lambda x: (-rekordy[x], x))[:10]],
+        },
+        "dvojice": [{"cisla": list(p), "pocet": cnt} for p, cnt in dvojice.most_common(10)],
+        "markov_posledni": markov_posledni,
+        "ema_trendy": {
+            "ema20_top": ema_top,
+            "momentum_top": momentum_top,
+            "popis": "EMA 20 = krátkodobý trend, momentum = EMA20 vůči EMA50 (zrychlení).",
+        },
+        "sedminy": sedminy_data,
+        "turnaj": turnaj,
+        "predikce": {
+            "hot": {"cisla": serazene[:6], "popis": "6 nejčastějších čísel historie"},
+            "cold": {"cisla": sorted(range(1, N_CISEL + 1), key=lambda c: (-aktualni_gap[c], c))[:6],
+                     "popis": "6 nejdéle nepadlých čísel"},
+            "konsenzus": {"cisla": [d["cislo"] for d in konsenzus_detail], "detail": konsenzus_detail,
+                          "popis": "vážený souhlas frekvence + mezer + přechodů + EMA"},
+            "markov_tip": {"cisla": markov_tip,
+                           "popis": "nejčastější následníci čísel posledního tahu"},
+        },
+    }
+
+
+def mega_analyza(tahy):
+    """Statistiky Mega čísla (1–10)."""
+    n = len(tahy)
+    megas = [t["mega"] for t in tahy if t["mega"] is not None]
+    if not megas:
+        return {}
+    cetnost = Counter(megas)
+    serazene = sorted(range(1, ROZSAH_MEGA + 1), key=lambda c: (-cetnost[c], c))
+    posledni_vyskyt = {}
+    for i, m in enumerate(megas):
+        posledni_vyskyt[m] = i
+    aktualni = {c: (len(megas) - 1 - posledni_vyskyt[c]) if c in posledni_vyskyt else len(megas)
+                for c in range(1, ROZSAH_MEGA + 1)}
+    chi2_stat, chi2_p = chi2_uniformity([cetnost[c] for c in range(1, ROZSAH_MEGA + 1)], len(megas) / ROZSAH_MEGA)
+    return {
+        "rozsah": f"1–{ROZSAH_MEGA}",
+        "nejcastejsi": [{"cislo": c, "pocet": cetnost[c]} for c in serazene[:5]],
+        "posledni": megas[-1],
+        "aktualni_gapy_top": [{"cislo": c, "mezera": aktualni[c]}
+                              for c in sorted(range(1, ROZSAH_MEGA + 1), key=lambda x: -aktualni[x])[:5]],
+        "chi2": {"statistika": chi2_stat, "p": chi2_p},
+    }
+
+
+def main():
+    print("=" * 60)
+    print("  MEGA MAXA — VÝPOČET DLE FILOZOFIE MAXY")
+    print("=" * 60)
+    tahy = nacti_tahy()
+    print(f"Načteno {len(tahy)} tahů ({tahy[0]['datum']} – {tahy[-1]['datum']}).")
+
+    analyza = hlavni_analyza(tahy)
+    mega = mega_analyza(tahy)
+    cas_ted = datetime.now().strftime("%d.%m.%Y %H:%M")
+
+    def tvar(t):
+        return {"datum": t["datum"], "cas": "tah", "cisla": t["cisla"],
+                "extra": [t["mega"]] if t["mega"] is not None else []}
+
+    payload_pro = {
+        "loteria": NAZEV,
+        "rodina": "maxa",
+        "cas_vypoctu": cas_ted,
+        "celkem_tahu": len(tahy),
+        "historie_10": [tvar(t) for t in reversed(tahy[-10:])],
+        "posledni_tah": tvar(tahy[-1]),
+    }
+    payload_pro.update(analyza)
+    payload_pro["extra_statistiky"] = mega
+
+    top = analyza["statistiky"]["nejcastejsi"]
+    bot = analyza["statistiky"]["nejmene"]
+    payload_free = {
+        "loteria": NAZEV,
+        "cas_vypoctu": cas_ted,
+        "celkem_tahu": len(tahy),
+        "historie_2": [tvar(t) for t in reversed(tahy[-2:])],
+        "top_nejcastejsi": [{"cislo": x["cislo"], "pocet": x["pocet"]} for x in top[:5]],
+        "nejmene_tazene": [{"cislo": x["cislo"], "pocet": x["pocet"]} for x in bot[:5]],
+    }
+
+    print(f"chi² = {analyza['statistiky']['chi2']['statistika']} (p = {analyza['statistiky']['chi2']['p']})")
+    print(f"Konsenzus: {analyza['predikce']['konsenzus']['cisla']}")
+    print(f"Turnaj (top 3): " + ", ".join(
+        f"{t['strategie']} ({t['prumer']:.4f})" for t in analyza["turnaj"][:3]))
+
+    upload_do_supabase(payload_pro, payload_free)
+    print("=" * 60)
+
+
+def upload_do_supabase(payload_pro, payload_free):
+    supa_url = os.environ.get("SUPABASE_URL")
+    supa_key = os.environ.get("SUPABASE_KEY")
+    if not (supa_url and supa_key):
+        print("[SKIP] SUPABASE_URL/KEY nejsou nastavené — upload přeskočen.")
+        return
+    from supabase import create_client
+    sb = create_client(supa_url, supa_key)
+    chyba_pro = None
+    try:
+        sb.table("predikce").insert({"lottery_id": LOTTERY_ID, "data": payload_pro}).execute()
+    except Exception as e_pro:
+        chyba_pro = e_pro
+        print(f"!! Chyba PRO uploadu: {e_pro}")
+    try:
+        sb.table("public_stats").insert({"lottery_id": LOTTERY_ID, "data": payload_free}).execute()
+    except Exception as e_free:
+        print(f"!! Chyba FREE uploadu: {e_free}")
+    if chyba_pro is None:
+        print("[CLOUD] Mega Maxa: data odeslána do Supabase (PRO i FREE).")
+    else:
+        print("[CLOUD] Mega Maxa: FREE data odeslána; PRO upload selhal (viz výše).")
+
+
+if __name__ == "__main__":
+    main()

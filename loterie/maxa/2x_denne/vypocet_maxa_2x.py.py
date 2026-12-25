@@ -12130,7 +12130,7 @@ else:
         # 1. Upload PRO dat (selhani neblokuje FREE upload nize)
         chyba_pro = None
         try:
-            sb.table('predikce').insert({'data': payload_pro}).execute()
+            sb.table('predikce').insert({'lottery_id': 'maxa', 'data': payload_pro}).execute()
         except Exception as e_pro:
             chyba_pro = e_pro
             print(f' !! Chyba pri PRO uploadu do tabulky "predikce": {e_pro}')
@@ -12144,7 +12144,7 @@ else:
             'nejmene_tazene': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-5:][::-1]]
         }
         try:
-            sb.table('public_stats').insert({'data': payload_free}).execute()
+            sb.table('public_stats').insert({'lottery_id': 'maxa', 'data': payload_free}).execute()
         except Exception as e_free:
             print(f' !! Chyba pri FREE uploadu do tabulky "public_stats": {e_free}')
         if chyba_pro is None:

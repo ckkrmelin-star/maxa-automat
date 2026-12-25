@@ -1,82 +1,111 @@
-# LOTERIE CLOUD
+# LOTERIE CLOUD / Historie Loterie
 
-Kompletní systém pro stahování, analýzu a publikaci historie českých loterií.
+Kompletní systém pro stahování, analýzu a publikaci historie **šesti českých
+loterií** s vlastními předplatnými pro každou z nich.
 
-**Cesta dat:** scrapery (lokální PC) → GitHub (toto repo) → GitHub Actions (výpočet) → Supabase (publikace) → web `web/index.html`.
+**Cesta dat:** scrapery → GitHub (toto repo) → GitHub Actions (výpočty) →
+Supabase (publikace PRO/FREE) → web (Cloudflare Workers).
+
+## Loterie
+
+| Loterie | Stránka | Data | Výpočet | Předplatné |
+|---|---|---|---|---|
+| Maxa 2× denně | `/maxa.html` | `loterie/maxa/2x_denne/` | maxa filozofie (40+ statistik) | samostatné PRO |
+| Mega Maxa | `/megamaxa.html` | `loterie/maxa/megamaxa/` | **maxa filozofie** (gapy+hazard, Markov, EMA, sedminy, turnaj) | samostatné PRO |
+| Sportka | `/sportka.html` | `loterie/allwyn/sportka/` | sportka filozofie (M01–M30, ML, FFT) | samostatné PRO |
+| Eurojackpot | `/eurojackpot.html` | `loterie/allwyn/eurojackpot/` | klasický rozbor | samostatné PRO |
+| Extra renta | `/extrarenta.html` | `loterie/allwyn/extrarenta/` | klasický rozbor | samostatné PRO |
+| Mini renta | `/minirenta.html` | `loterie/allwyn/minirenta/` | klasický rozbor | samostatné PRO |
+
+> Mega Maxa patří do **rodiny loterií Maxa** (maxa.cz / Tipsport) — na webu je
+> vizuálně i datově zařazená k Maxe, ale má vlastní předplatné a výpočet
+> dle filozofie Maxy přizpůsobený krátké historii.
+
+Landing page s přehledem všech loterií je na `/` (index.html).
 
 ## Struktura
 
 ```
 loterie/
   allwyn/                    # loterie provozované Allwynem (Sazka)
-    sportka/                 #   scraper (oficiální API) + kompletní analýzy + report
-    eurojackpot/             #   scraper API + scraper euro-jackpot.net + čištění dat
+    sportka/                 #   scraper (oficiální API) + sportka_vse.py (výpočet+upload)
+    eurojackpot/             #   scraper API + scraper euro-jackpot.net + čištění
     extrarenta/              #   scraper + archiv
     minirenta/               #   scraper + archiv
-  maxa/
-    2x_denne/                # Maxa 2× denně – scraper (Selenium) + hlavní výpočet
-    megamaxa/                #   Mega Maxa – scraper + archiv
+  maxa/                      # RODINA MAXY (maxa.cz / Tipsport)
+    2x_denne/                #   Maxa 2× denně – scraper (Selenium) + vypocet_maxa_2x.py.py
+    megamaxa/                #   Mega Maxa – scraper + vypocet_megamaxa.py (maxa filozofie)
+  vypocet_klasik.py          # sjednocený výpočet EJ / ER / MR + upload do Supabase
 
 sdilene_moduly/              # sdílené analytické moduly (pokročilé analýzy, backtest)
-  pokrocile_analyzy_modul.py
-  rozbor_backtest_modul.py
 
-web/                         # veřejná web aplikace (Maxa Analytický Přehled)
-  index.html                 #   dashboard – data z GitHub raw + Supabase
-  manifest.json, icon.svg, sw.js, metodika.html
+web/                         # veřejná aplikace
+  index.html                 #   landing page (přehled loterií)
+  maxa.html, sportka.html …  #   stránky jednotlivých loterií
+  js/sdilene.js              #   sdílené auth + předplatné (dle loterie) + Stripe
+  js/klasicka.js             #   renderer klasických loterií
+  css/spolecne.css           #   sdílené styly
+  _generuj_klasiky.py        #   generátor stránek klasických loterií
+  NASTAVENI.md               #   postup: Supabase migrace + Stripe edge funkce
+  supabase_migrace.sql       #   SQL migrace na lottery_id
 
-.github/workflows/maxa.yml   # automatizace (GitHub Actions)
+.github/workflows/loterie.yml  # automatizace (GitHub Actions)
 ```
 
 ## Jak to funguje
 
-### 1. Stahování výsledků (lokálně na PC)
-```bash
-python loterie/maxa/2x_denne/maxa_scraper.py          # Maxa 2× denně (~19 500 tahů)
-python loterie/allwyn/sportka/scraper_allwyn_api.py   # Sportka
-python loterie/allwyn/eurojackpot/scraper_eurojackpot.py
-python loterie/allwyn/extrarenta/scraper_extrarenta.py
-python loterie/allwyn/minirenta/scraper_minirenta.py
-python loterie/maxa/megamaxa/scraper_megamaxa.py
-```
-Scrapery ukládají archivy JSON přímo ve svých složkách. Maxa navíc zapisuje
-`maxa_recent.json` (poslední tahy) a `maxa_full_chronological.json` (celá historie).
+### 1. Automatizace (GitHub Actions, workflow „Lotte­rie Výpočet")
 
-### 2. Push na GitHub → automatický výpočet
-Po pushi souboru `loterie/maxa/2x_denne/maxa_recent.json` se spustí
-[GitHub Actions workflow](.github/workflows/maxa.yml):
+Běží **2× denně** (14:30 a 21:30 SEČ), při pushi datových souborů
+nebo ručně (tlačítko *Run workflow*):
 
-1. spustí `loterie/maxa/2x_denne/vypocet_maxa_2x.py.py` (~40 statistik,
-   Markov, Monte Carlo, backtesty, report `maxa_report.html`),
-2. výsledky odešle do **Supabase** (tabulky `predikce` = PRO data,
-   `public_stats` = FREE data pro web),
-3. sloučenou historii tahů commitne zpět do repa.
+1. stáhne nové tahy Allwyn loterií (Sportka, Eurojackpot, Extra/Mini renta),
+2. spustí výpočty pro **všechny loterie**,
+3. uploadne PRO data do tabulky `predikce` a FREE data do `public_stats`
+   (vždy se `lottery_id`),
+4. commitne aktualizovaná data zpět do repa → Cloudflare Workers
+   web se automaticky aktualizuje.
 
-Workflow lze spustit i ručně (tlačítkem *Run workflow* na kartě Actions).
+Maxu a Mega Maxu stahuje uživatel lokálně (Selenium) a pushne
+`loterie/maxa/2x_denne/maxa_recent.json` – workflow se pak spustí sama.
 
-### 3. Web
-`web/index.html` načítá:
-- historii tahů z `raw.githubusercontent.com` (toto repo),
-- aktuální statistiky a předikce z Supabase,
-- autentizaci/předplatné přes Supabase Auth + Stripe.
+### 2. Předplatná
 
-## Požadavky
+Každá loterie má **samostatné PRO předplatné** (tabulka `subscriptions`
+se sloupcem `lottery_id`). Web kontroluje stav pro stránku, na které
+uživatel je. Sdílený modul `web/js/sdilene.js` zajišťuje přihlášení
+(e-mail + heslo / magic link), paywall i Stripe checkout s parametrem
+`lottery`.
+
+> Úvodní nastavení (Supabase migrace + Stripe edge funkce) popisuje
+> [web/NASTAVENI.md](web/NASTAVENI.md).
+
+### 3. Spuštění lokálně
 
 ```bash
 pip install -r requirements.txt
+
+# scrapery (Allwyn loterie – čisté API)
+python loterie/allwyn/sportka/scraper_allwyn_api.py
+python loterie/allwyn/eurojackpot/scraper_eurojackpot.py
+python loterie/allwyn/extrarenta/scraper_extrarenta.py
+python loterie/allwyn/minirenta/scraper_minirenta.py
+
+# scraper Maxy (vyžaduje Chrome + Selenium)
+python loterie/maxa/2x_denne/maxa_scraper.py
+
+# výpočty
+python loterie/maxa/2x_denne/vypocet_maxa_2x.py.py     # Maxa
+python loterie/allwyn/sportka/sportka_vse.py           # Sportka
+python loterie/maxa/megamaxa/vypocet_megamaxa.py       # Mega Maxa (maxa filozofie)
+python loterie/vypocet_klasik.py                       # EJ/ER/MR
 ```
-Pro Maxu scraper je potřeba nainstalovaný Chrome (Selenium headless).
 
-## Proměnné prostředí (upload do Supabase)
+Upload do Supabase se provede, jen když jsou nastavené proměnné
+`SUPABASE_URL` a `SUPABASE_KEY` (v GitHub Secrets, ne v kódu).
+Proměnná `CLOUD_AUTO=1` potlačí otevírání reportu v prohlížeči (CI).
 
-| Proměnná | Význam |
-|---|---|
-| `SUPABASE_URL` | URL projektu Supabase |
-| `SUPABASE_KEY` | service key (v GitHub Secrets, ne v kódu!) |
-| `CLOUD_AUTO=1` | potlačí otevírání prohlížeče s reportem (pro CI) |
+## Nasazení webu
 
-## Poznámka k nasazení webu
-
-Web je servírován přes Cloudflare Workers (`wrangler.jsonc`, assets ve složce `web/`).
-Po změnách v `web/` je potřeba redeploy (automaticky, pokud je Cloudflare
-napojen na toto repo přes Git integraci).
+Cloudflare Workers (`wrangler.jsonc`, assets ve složce `web/`).
+Po pushi do `main` se web nasadí automaticky (Git integrace).

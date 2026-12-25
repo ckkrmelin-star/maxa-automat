@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Extra renta – Analytický Přehled</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="description" content="7 čísel + doplňkové číslo (Allwyn) – statistiky, gapy, predikce a historie tahů." />
+  <link rel="stylesheet" href="/css/spolecne.css" />
+  <style>
+    .draw-strip { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+    .draw-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; min-width: 200px; }
+    .draw-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>
+          💰 <a href="/">Extra renta</a>
+          <span class="badge" id="totalDrawsBadge">Načítám…</span>
+        </h1>
+        <div class="status-line" id="sourceStatus">Synchronizuji…</div>
+      </div>
+      <div class="auth-bar">
+        <span class="user-pill" id="authStatusBadge">FREE verze</span>
+        <button id="btnAuthModal" class="btn-outline" type="button">Přihlásit se</button>
+        <button id="btnManageSub" class="btn-outline" type="button" style="display:none;">Spravovat předplatné</button>
+        <button id="btnLogout" class="btn-outline" type="button" style="display:none;">Odhlásit</button>
+        <a href="/metodika.html" class="btn-outline" style="text-decoration:none;">📖 Metodika</a>
+        <button id="btnRefresh" class="btn-outline" type="button">↻ Obnovit</button>
+      </div>
+    </header>
+
+    <div class="disclaimer-bar" role="note">
+      <strong>Upozornění:</strong> LOTERIE NEMÁ PAMĚŤ. Statistiky a predikce vycházejí pouze ze zpětné
+      analýzy historických dat (7 čísel + doplňkové číslo (Allwyn)). Nejde o předpověď budoucích tahů ani sázkové poradenství.
+    </div>
+
+    <main class="cards-grid" id="cardsGrid"></main>
+
+    <footer>
+      <span>Extra renta · data aktualizována z GitHub Actions → Supabase</span>
+      <span><a href="/">← Všechny loterie</a></span>
+    </footer>
+  </div>
+
+  <script>
+    window.LOTERIE = "extrarenta";
+    window.poPrihlaseni = () => window.nactiDataLoterie();
+    window.poOdhlaseni = () => window.nactiDataLoterie();
+  </script>
+  <script src="/js/sdilene.js"></script>
+  <script src="/js/klasicka.js"></script>
+</body>
+</html>

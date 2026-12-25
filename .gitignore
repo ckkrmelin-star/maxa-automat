@@ -9,6 +9,8 @@ scraper_log.txt
 
 # Generované reporty (přegenerují se při každém běhu výpočtu)
 loterie/maxa/2x_denne/maxa_report.html
+loterie/allwyn/sportka/sportka_vysledky.json
+loterie/allwyn/sportka/sportka_report.html
 
 # Prostředí / tajemství
 .env
