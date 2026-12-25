@@ -228,18 +228,60 @@ tr:last-child td { border-bottom: none; }
 
 .pill small { color: var(--text-dim); font-size: 0.76rem; }
 
-/* ---------- Paywall ---------- */
+/* ---------- Paywall (vzhled převzat z Maxy) ---------- */
 .paywall-box {
-  border: 1px dashed var(--border);
-  border-radius: 12px;
-  padding: 1.4rem;
+  background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 14px;
+  padding: 1.5rem;
   text-align: center;
-  background: rgba(15, 23, 42, 0.6);
 }
 
-.paywall-box h2 { color: var(--accent); font-size: 1.15rem; margin-bottom: 0.5rem; }
-.paywall-box p { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 1rem; }
-.paywall-box .cena { font-size: 1.6rem; font-weight: 700; color: var(--text); }
+.paywall-box h2 { font-size: 1.2rem; margin-bottom: 0.45rem; color: var(--accent); }
+
+.paywall-box p {
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  max-width: 620px;
+  margin: 0 auto 1rem auto;
+}
+
+/* --- CENOVÉ TARIFY V PAYWALLU --- */
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  max-width: 780px;
+  margin: 0 auto 1rem auto;
+}
+
+@media (max-width: 680px) {
+  .pricing-grid { grid-template-columns: 1fr; }
+}
+
+.plan-card {
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.plan-card.featured {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+}
+
+.plan-name { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+
+.plan-price { font-size: 1.35rem; font-weight: 800; color: var(--accent); }
+
+.plan-price small { font-size: 0.78rem; font-weight: 500; color: var(--text-dim); }
+
+.plan-note { font-size: 0.75rem; color: var(--text-dim); margin-top: 0.2rem; }
 
 /* ---------- Upozornění ---------- */
 .disclaimer-bar {

@@ -3,13 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Historie Loterie – analytický přehled českých loterií</title>
+  <title>Historie Loterie – statistiky, gapy a predikce českých loterií</title>
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="apple-touch-icon" href="/icon.svg" />
   <meta name="theme-color" content="#0b1120" />
-  <meta name="description" content="Statistiky, analýzy a historie tahů: Maxa 2× denně, Sportka, Eurojackpot, Extra renta, Mini renta a Mega Maxa." />
+  <meta name="description" content="Analytický přehled historie tahů: Maxa 2× denně, Mega Maxa, Sportka, Eurojackpot, Extra renta a Mini renta. Frekvence, gapy, Markovovy přechody, konsenzus i statistické testy férnosti." />
   <link rel="stylesheet" href="/css/spolecne.css" />
+  <style>
+    /* Rozvržení vychází z původní Maxy (header + badge + status + karty) */
+    .intro-box {
+      background: linear-gradient(145deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 1.3rem 1.5rem;
+      margin-bottom: 1.1rem;
+    }
+    .intro-box h2 { font-size: 1.05rem; color: var(--accent); margin-bottom: 0.5rem; }
+    .intro-box p { color: var(--text-dim); font-size: 0.88rem; max-width: 900px; }
+    .intro-box strong { color: var(--text); }
+
+    .stats-strip {
+      display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0 0 1.2rem 0;
+    }
+    .stat-pill {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 0.45rem 1rem;
+      font-size: 0.82rem; color: var(--text-dim);
+    }
+    .stat-pill b { color: var(--text); }
+
+    .jak-box {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.9rem; margin: 1.2rem 0;
+    }
+    .jak-krok {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.1rem;
+    }
+    .jak-krok .cislo {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent); font-weight: 700; font-size: 0.8rem; margin-bottom: 0.5rem;
+    }
+    .jak-krok h3 { font-size: 0.92rem; margin-bottom: 0.3rem; }
+    .jak-krok p { font-size: 0.78rem; color: var(--text-dim); }
+
+    .cena-od { font-size: 0.78rem; color: var(--text-dim); }
+    .cena-od b { color: var(--accent); }
+  </style>
 </head>
 <body>
   <div class="container">
@@ -31,19 +74,58 @@
       </div>
     </header>
 
+    <div class="intro-box">
+      <h2>📊 Statistiky a historie tahů českých loterií — na jednom místě</h2>
+      <p>
+        Sledujeme <strong>šest loterií</strong> od dvou provozovatelů: rodinu <strong>Maxy</strong>
+        (maxa.cz / Tipsport) a loterie <strong>Allwyn</strong> (Sazka). Pro každou loterii počítáme
+        frekvence čísel, nejdelší mezery (gapy), Markovovy přechody mezi tahy, dvojice, EMA trendy
+        i statistické testy férnosti (chi²). Data se aktualizují <strong>automaticky dvakrát denně</strong> —
+        každá loterie má vlastní analytickou stránku a samostatné předplatné
+        (týden / měsíc / čtvrtletí).
+      </p>
+    </div>
+
     <div class="disclaimer-bar" role="note">
       <strong>Upozornění:</strong> LOTERIE NEMÁ PAMĚŤ. Veškeré přehledy a modely vycházejí výhradně ze zpětné
-      analýzy historických dat. Slouží pouze pro informační a studijní účely – nejde o věštění ani sázkové
+      analýzy historických dat. Slouží pouze pro informační a studijní účely — nejde o věštění ani sázkové
       poradenství. Výsledky loterie jsou náhodné.
+    </div>
+
+    <div class="stats-strip" id="statsStrip">
+      <span class="stat-pill">📊 <b id="statLoterii">6</b> loterií</span>
+      <span class="stat-pill">🎯 <b id="statTahu">…</b> tahů celkem</span>
+      <span class="stat-pill">🔄 aktualizace 2× denně</span>
     </div>
 
     <main class="loterie-grid" id="loterieGrid">
       <!-- karty loterií vygeneruje JavaScript -->
     </main>
 
+    <div class="jak-box">
+      <div class="jak-krok">
+        <span class="cislo">1</span>
+        <h3> scraping</h3>
+        <p>Scrapery stahují oficiální výsledky (Allwyn API / maxa.cz) přímo do gitového repozitáře.</p>
+      </div>
+      <div class="jak-krok">
+        <span class="cislo">2</span>
+        <h3>Výpočty v cloudu</h3>
+        <p>GitHub Actions dvakrát denně spočítá statistiky, backtesty i predikce pro každou loterii zvlášť.</p>
+      </div>
+      <div class="jak-krok">
+        <span class="cislo">3</span>
+        <h3>Publikace</h3>
+        <p>Výsledky putují do Supabase — FREE přehled je veřejný, kompletní analytiku odemkne předplatné.</p>
+      </div>
+    </div>
+
     <footer>
       <span>Historie Loterie · data aktualizována automaticky z GitHub Actions</span>
-      <span><a href="/metodika.html">Metodika a statistické testy</a> · <a href="/maxa.html">Maxa</a> · <a href="/sportka.html">Sportka</a></span>
+      <span>
+        <a href="/metodika.html">Metodika a statistické testy</a> ·
+        <a href="/maxa.html">Maxa</a> · <a href="/sportka.html">Sportka</a>
+      </span>
     </footer>
   </div>
 
@@ -56,42 +138,67 @@
   <script>
     const PORADI = ["maxa", "megamaxa", "sportka", "eurojackpot", "extrarenta", "minirenta"];
     const NAZVY = {
-      maxa: { nazev: "Maxa 2× denně", emoji: "🎯", popis: "Denně 2 losování (14:10 / 18:10), 19 500+ tahů historie." },
-      megamaxa: { nazev: "Mega Maxa", emoji: "🎰", popis: "Rodina Maxy (maxa.cz): 6 čísel z 49 + Mega číslo, výpočty dle filozofie Maxy." },
-      sportka: { nazev: "Sportka", emoji: "🍀", popis: "Klasika Allwyn – 2 tahy, dodatková čísla a Šance." },
-      eurojackpot: { nazev: "Eurojackpot", emoji: "⭐", popis: "5 čísel + 2 Euro čísla, evropský jackpot." },
-      extrarenta: { nazev: "Extra renta", emoji: "💰", popis: "7 čísel + doplňkové číslo, výhry opakovaně." },
-      minirenta: { nazev: "Mini renta", emoji: "🪙", popis: "7 čísel denně, menší výhry častěji." },
+      maxa: {
+        nazev: "Maxa 2× denně", emoji: "🎯",
+        popis: "Denně dvě losování (odpoledne 14:10 i večer 18:10). Kompletní analytika: Živá vlna, " +
+               "Maxa Report, ortogonální rozpisy Kombi Plus, rozbor posledního tahu s BH korekcí " +
+               "a přepínání řetězců odpoledne / večer.",
+      },
+      megamaxa: {
+        nazev: "Mega Maxa", emoji: "🎰",
+        popis: "Rodina loterií Maxa (maxa.cz): 6 čísel z 49 + Mega číslo. Výpočty dle filozofie Maxy — " +
+               "gapy s hazardem zlomu, Markovovy přechody, EMA trendy, sedminy a turnaj strategií.",
+      },
+      sportka: {
+        nazev: "Sportka", emoji: "🍀",
+        popis: "Klasika Allwyn — dva tahy, dodatková čísla a Šance. Křížový konsenzus pro příští 1. i 2. tah, " +
+               "žebříček 30 teorií (M01–M30), ML logistická regrese a FFT cykly.",
+      },
+      eurojackpot: {
+        nazev: "Eurojackpot", emoji: "⭐",
+        popis: "Evropský jackpot: 5 čísel z 50 + 2 Euro čísla z 12. Frekvence, gapy, dvojice, " +
+               "Markovovi následníci i statistiky Euro čísel.",
+      },
+      extrarenta: {
+        nazev: "Extra renta", emoji: "💰",
+        popis: "7 čísel + doplňkové číslo. Výhry se opakují — analytika rozdělená dle filozofie loterie.",
+      },
+      minirenta: {
+        nazev: "Mini renta", emoji: "🪙",
+        popis: "7 čísel, denní losování. Menší výhry, ale častěji — kompletní rozbor historie.",
+      },
     };
 
-    function kartaHTML(id, info, freeData) {
+    function kartaHTML(id, freeData) {
       const cfg = window.LOTERIE_INFO[id] || {};
-      let posledniHTML = "<span class='meta'>data se načítají…</span>";
+      const info = NAZVY[id] || {};
+      const ceny = cfg.ceny || {};
+      let teloHTML = "<span class='meta' style='color:var(--text-dim); font-size:0.8rem;'>data se načítají…</span>";
       let metaHTML = "";
 
       if (freeData) {
         const h = (freeData.historie_2 || [])[0];
         if (h) {
-          posledniHTML = `
+          teloHTML = `
             <div class="posledni"><strong>${h.datum || ""}</strong> · ${h.cas || "tah"}</div>
             <div class="balls-row">${window.kouleRadek(h.cisla)}</div>
             ${(h.extra && h.extra.length) ? `<div class="balls-row" style="margin-top:0.3rem;">${window.kouleRadek(h.extra, "extra")}</div>` : ""}`;
         } else {
-          posledniHTML = "<span class='meta'>zatím bez dat</span>";
+          teloHTML = "<span class='meta' style='color:var(--text-dim);'>zatím bez dat</span>";
         }
-        metaHTML = `<div class="meta">${(freeData.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů · aktualizováno ${freeData.cas_vypoctu || "?"}</div>`;
+        metaHTML = `${(freeData.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů · aktualizováno ${freeData.cas_vypoctu || "?"}`;
       }
 
       return `
       <div class="loterie-card">
         <div class="hlavicka">
-          <h2>${info.emoji} <a href="${cfg.stranka || "#"}" style="color:var(--text); text-decoration:none;">${info.nazev}</a></h2>
-          ${metaHTML ? `<span class="meta">${metaHTML.replace("<div class=\"meta\">", "").replace("</div>", "")}</span>` : ""}
+          <h2>${info.emoji || "🎰"} <a href="${cfg.stranka || "#"}" style="color:var(--text); text-decoration:none;">${info.nazev || id}</a></h2>
+          <span class="meta">${metaHTML}</span>
         </div>
-        <div>${info.popis}</div>
-        <div>${posledniHTML}</div>
-        <div style="font-size:0.78rem; color:var(--text-dim);">
-          PRO přístup: <strong>${cfg.cena || "—"} Kč / měsíc</strong> (samostatné předplatné)
+        <div style="font-size:0.84rem; color:var(--text-dim); line-height:1.45;">${info.popis || ""}</div>
+        <div>${teloHTML}</div>
+        <div class="cena-od">
+          PRO od <b>${ceny.tyden || "?"} Kč / týden</b> · ${ceny.mesic || "?"} Kč / měsíc · ${ceny.ctvrtleti || "?"} Kč / 3 měsíce
         </div>
         <a class="btn-primary" href="${cfg.stranka || "#"}">Otevřít analytiku →</a>
       </div>`;
@@ -101,26 +208,27 @@
       const grid = document.getElementById("loterieGrid");
       const badge = document.getElementById("celkemBadge");
       const status = document.getElementById("sourceStatus");
+      const statTahu = document.getElementById("statTahu");
 
-      // vykreslíme kostry karet hned
-      grid.innerHTML = PORADI.map((id) => kartaHTML(id, NAZVY[id], null)).join("");
+      // kostry karet hned
+      grid.innerHTML = PORADI.map((id) => kartaHTML(id, null)).join("");
 
-      // zkontrolujeme přihlášení (kvůli badge v hlavičce)
+      // přihlášení (kvůli badge v hlavičce)
       await window.checkUserSubscription();
 
-      // načteme FREE data pro každou loterii paralelně
       const vysledky = await Promise.allSettled(PORADI.map((id) => window.fetchPublicFreeStats(id)));
       let celkem = 0, sDaty = 0;
       const html = PORADI.map((id, i) => {
         const r = vysledky[i];
         const freeData = r.status === "fulfilled" ? r.value : null;
         if (freeData) { sDaty++; celkem += freeData.celkem_tahu || 0; }
-        return kartaHTML(id, NAZVY[id], freeData);
+        return kartaHTML(id, freeData);
       });
       grid.innerHTML = html.join("");
 
       badge.textContent = `${celkem.toLocaleString("cs-CZ")} tahů celkem`;
-      status.textContent = `Přehled ${sDaty} loterií · zdroj dat: Supabase (FREE statistiky)`;
+      statTahu.textContent = celkem.toLocaleString("cs-CZ");
+      status.textContent = `Přehled ${sDaty} z ${PORADI.length} loterií · zdroj dat: Supabase (FREE statistiky)`;
     }
 
     window.addEventListener("DOMContentLoaded", nactiData);

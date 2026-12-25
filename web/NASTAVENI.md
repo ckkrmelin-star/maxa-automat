@@ -24,7 +24,8 @@ přeskočí), ale:
 
 ## 2. Stripe edge funkce (create-stripe-checkout)
 
-Web volá edge funkci s novým parametrem `lottery`:
+Web volá edge funkci s novými parametry `lottery` a `plan`
+(tři plány: **weekly** = týden, **monthly** = měsíc, **quarterly** = čtvrtletí):
 
 ```
 POST /functions/v1/create-stripe-checkout?plan=monthly&lotery=sportka
@@ -32,33 +33,35 @@ body: { "plan": "monthly", "lottery": "sportka" }
 ```
 
 Ve funkci je potřeba:
-1. přečíst `lottery` (query nebo body),
-2. vybrat podle ní Stripe **Price ID** (každá loterie má vlastní produkt/cenu),
-3. předat `metadata.lottery` do checkout session
-   (aby webhook věděl, ke které loterii předplatné patří).
+1. přečíst `lottery` a `plan` (query nebo body),
+2. vybrat podle nich Stripe **Price ID** (každá loterie × plán má vlastní cenu),
+3. předat `metadata.lottery` + `metadata.plan` do checkout session
+   (aby webhook věděl, ke které loterii a na jak dlouho předplatné patří).
 
 Příklad úpravy (přizpůsob své aktuální funkci):
 
 ```js
 const CENY = {
-  maxa:       "price_XXXX1", // Maxa PRO 230 Kč/měs
-  sportka:    "price_XXXX2", // Sportka PRO 190 Kč/měs
-  eurojackpot:"price_XXXX3",
-  extrarenta: "price_XXXX4",
-  minirenta:  "price_XXXX5",
-  megamaxa:   "price_XXXX6",
+  //                týden          měsíc           čtvrtletí
+  maxa:       { weekly: "price_XX1", monthly: "price_XX2", quarterly: "price_XX3" },
+  megamaxa:   { weekly: "price_XX4", monthly: "price_XX5", quarterly: "price_XX6" },
+  sportka:    { weekly: "price_XX7", monthly: "price_XX8", quarterly: "price_XX9" },
+  eurojackpot:{ weekly: "price_X10", monthly: "price_X11", quarterly: "price_X12" },
+  extrarenta: { weekly: "price_X13", monthly: "price_X14", quarterly: "price_X15" },
+  minirenta:  { weekly: "price_X16", monthly: "price_X17", quarterly: "price_X18" },
 };
 
 const loterie = (req.body?.lottery) || (new URL(req.url).searchParams.get("lottery")) || "maxa";
-const cena = CENY[loterie] || CENY.maxa;
+const plan    = (req.body?.plan)    || (new URL(req.url).searchParams.get("plan"))    || "monthly";
+const cena = (CENY[loterie] || CENY.maxa)[plan] || CENY.maxa.monthly;
 
 const session = await stripe.checkout.sessions.create({
   mode: "subscription",
   line_items: [{ price: cena, quantity: 1 }],
   success_url: "https://historie-loterie.cz/?payment=success",
   cancel_url:  "https://historie-loterie.cz/",
-  metadata: { user_id: user.id, lottery: loterie },   // ← klíčové
-  subscription_data: { metadata: { user_id: user.id, lottery: loterie } },
+  metadata: { user_id: user.id, lottery: loterie, plan: plan },   // ← klíčové
+  subscription_data: { metadata: { user_id: user.id, lottery: loterie, plan: plan } },
 });
 ```
 

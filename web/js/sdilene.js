@@ -19,13 +19,26 @@
 
   // Ceny jsou jen pro zobrazení v paywallu – skutečné ceny
   // se nastavují ve Stripe / edge funkci create-stripe-checkout.
+  // Vždy 3 varianty: týden / měsíc / čtvrtletí.
   const LOTERIE_INFO = {
-    maxa:       { nazev: "Maxa 2× denně", stranka: "/maxa.html",       cena: 230, popis: "19 500+ tahů, odpoledne i večer" },
-    sportka:    { nazev: "Sportka",        stranka: "/sportka.html",    cena: 190, popis: "2 tahy týdně, 7 700+ tahů historie" },
-    eurojackpot:{ nazev: "Eurojackpot",    stranka: "/eurojackpot.html",cena: 150, popis: "1 000+ tahů, hlavní + Euro čísla" },
-    extrarenta: { nazev: "Extra renta",    stranka: "/extrarenta.html", cena: 120, popis: "7 čísel + doplňkové" },
-    minirenta:  { nazev: "Mini renta",     stranka: "/minirenta.html",  cena: 120, popis: "7 čísel, denní losování" },
-    megamaxa:   { nazev: "Mega Maxa",      stranka: "/megamaxa.html",   cena: 150, popis: "6 čísel + Mega číslo" },
+    maxa:       { nazev: "Maxa 2× denně", stranka: "/maxa.html",
+                  ceny: { tyden: 78,  mesic: 270, ctvrtleti: 690 },
+                  popis: "19 500+ tahů, odpoledne i večer, 27 analytických karet" },
+    megamaxa:   { nazev: "Mega Maxa", stranka: "/megamaxa.html",
+                  ceny: { tyden: 68,  mesic: 230, ctvrtleti: 590 },
+                  popis: "Rodina Maxy: 6 čísel z 49 + Mega číslo" },
+    sportka:    { nazev: "Sportka", stranka: "/sportka.html",
+                  ceny: { tyden: 68,  mesic: 230, ctvrtleti: 590 },
+                  popis: "2 tahy týdně, 7 700+ tahů historie" },
+    eurojackpot:{ nazev: "Eurojackpot", stranka: "/eurojackpot.html",
+                  ceny: { tyden: 58,  mesic: 190, ctvrtleti: 490 },
+                  popis: "1 000+ tahů, hlavní + Euro čísla" },
+    extrarenta: { nazev: "Extra renta", stranka: "/extrarenta.html",
+                  ceny: { tyden: 48,  mesic: 150, ctvrtleti: 390 },
+                  popis: "7 čísel + doplňkové, výhry opakovaně" },
+    minirenta:  { nazev: "Mini renta", stranka: "/minirenta.html",
+                  ceny: { tyden: 48,  mesic: 150, ctvrtleti: 390 },
+                  popis: "7 čísel, denní losování" },
   };
 
   const LOTERIE = window.LOTERIE || "maxa";
@@ -367,6 +380,44 @@
   // ---------- Pomocné funkce pro stránky ----------
   window.koule = function (cislo, trida) {
     return `<span class="ball ${trida || ""}">${cislo}</span>`;
+  };
+
+  // ---------- Sdílený paywall (3 plány: týden / měsíc / čtvrletí) ----------
+  // Vrací HTML s cenovými kartami dle rozvržení původní Maxy.
+  window.vykresliPaywall = function (titulek, text) {
+    const ceny = INFO.ceny || { tyden: 78, mesic: 270, ctvrtleti: 690 };
+    return `
+      <div class="paywall-box">
+        <h2>${titulek || "🔒 Kompletní predikce a pokročilé modely jsou pro předplatitele"}</h2>
+        <p>${text || "Odemkněte kompletní analytiku této loterie."}</p>
+        <div class="pricing-grid">
+          <div class="plan-card">
+            <div>
+              <div class="plan-name">Týdenní zkušební</div>
+              <div class="plan-price">${ceny.tyden} Kč <small>/ 7 dní</small></div>
+              <div class="plan-note">Vyzkoušení všech modelů</div>
+            </div>
+            <button type="button" class="btn-outline" onclick="window.startStripeSubscription('weekly')">Vybrat týdenní</button>
+          </div>
+          <div class="plan-card featured">
+            <div>
+              <div class="plan-name">Měsíční předplatné</div>
+              <div class="plan-price">${ceny.mesic} Kč <small>/ měsíc</small></div>
+              <div class="plan-note">Nejoblíbenější · Kdykoli zrušitelné</div>
+            </div>
+            <button type="button" class="btn-primary" onclick="window.startStripeSubscription('monthly')">Vybrat měsíční</button>
+          </div>
+          <div class="plan-card">
+            <div>
+              <div class="plan-name">Čtvrtletní předplatné</div>
+              <div class="plan-price">${ceny.ctvrtleti} Kč <small>/ 3 měsíce</small></div>
+              <div class="plan-note">Zvýhodněná cena (${Math.round(ceny.ctvrtleti / 3)} Kč / měs.)</div>
+            </div>
+            <button type="button" class="btn-outline" onclick="window.startStripeSubscription('quarterly')">Vybrat 3 měsíce</button>
+          </div>
+        </div>
+        ${!window.currentUser ? `<div><button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button></div>` : ""}
+      </div>`;
   };
 
   window.kouleRadek = function (cisla, trida) {

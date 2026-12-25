@@ -18,18 +18,10 @@
     const badge = document.getElementById("totalDrawsBadge");
     const status = document.getElementById("sourceStatus");
 
-    const paywall = (text) => `
-      <div class="paywall-box">
-        <h2>🔒 Tato sekce je součástí PRO</h2>
-        <p>${text || "Kompletní analytiku odemkne samostatné předplatné této loterie."}</p>
-        <div class="cena">${INFO.cena || "—"} Kč <small style="color:var(--text-dim);">/ měsíc</small></div>
-        <div style="margin-top:1rem;">
-          <button class="btn-primary" type="button" onclick="window.startStripeSubscription('monthly')">
-            Předplatné ${INFO.nazev || ""} PRO
-          </button>
-        </div>
-        ${!window.currentUser ? `<div style="margin-top:0.8rem;"><button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button></div>` : ""}
-      </div>`;
+    const paywall = (text) => window.vykresliPaywall(
+      `🔒 Kompletní analytika ${INFO.nazev || ""} je pro předplatitele`,
+      text || "Predikce, gapy, dvojice, Markovovy přechody a výsledky statistických testů odemkne samostatné předplatné této loterie."
+    );
 
     function tahStripka(tahy, extraNazev) {
       return `<div class="draw-strip">` + (tahy || []).map((t) => `

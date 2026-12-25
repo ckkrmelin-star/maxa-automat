@@ -1966,7 +1966,7 @@
                   <div class="plan-price">78 Kč <small>/ 7 dní</small></div>
                   <div class="plan-note">Vyzkoušení všech 20+ modelů</div>
                 </div>
-                <button type="button" class="btn-outline" onclick="startStripeSubscription('monthly')">Vybrat týdenní</button>
+                <button type="button" class="btn-outline" onclick="startStripeSubscription('weekly')">Vybrat týdenní</button>
               </div>
 
               <div class="plan-card featured">
@@ -1975,7 +1975,7 @@
                   <div class="plan-price">270 Kč <small>/ měsíc</small></div>
                   <div class="plan-note">Nejoblíbenější · Kdykoli zrušitelné</div>
                 </div>
-                <button type="button" onclick="startStripeSubscription('quarterly')">Vybrat měsíční</button>
+                <button type="button" class="btn-primary" onclick="startStripeSubscription('monthly')">Vybrat měsíční</button>
               </div>
 
               <div class="plan-card">
@@ -1984,7 +1984,7 @@
                   <div class="plan-price">690 Kč <small>/ 3 měsíce</small></div>
                   <div class="plan-note">Zvýhodněná cena (230 Kč / měs.)</div>
                 </div>
-                <button type="button" class="btn-outline" onclick="startStripeSubscription('yearly')">Vybrat 3 měsíce</button>
+                <button type="button" class="btn-outline" onclick="startStripeSubscription('quarterly')">Vybrat 3 měsíce</button>
               </div>
             </div>
             ${!currentUser ? `<div><button type="button" class="btn-outline" onclick="document.getElementById('authModal').classList.add('open')">Již mám předplatné (Přihlásit se)</button></div>` : ""}
