@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.pyc
+*.tmp
+
+# Logy scraperů (běhové artefakty)
+*_log.txt
+scraper_log.txt
+
+# Prostředí / tajemství
+.env

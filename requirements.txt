@@ -1,3 +1,8 @@
+# Scrapery (lokální běh – Maxa/Mega Maxa přes Selenium, ostatní přes requests)
 selenium
 webdriver-manager
+requests
+beautifulsoup4
+
+# Výpočet + upload do Supabase (GitHub Actions i lokální běh)
 supabase

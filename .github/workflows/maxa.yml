@@ -3,7 +3,7 @@ name: Maxa Automaticky Vypocet
 on:
   push:
     paths:
-      - 'maxa_recent.json'
+      - 'loterie/maxa/2x_denne/maxa_recent.json'
   workflow_dispatch: # Ruční spuštění tlačítkem
 
 permissions:
@@ -22,19 +22,19 @@ jobs:
           python-version: '3.11'
 
       - name: Instalace knihoven
-        run: pip install supabase
+        run: pip install -r requirements.txt
 
-      - name: Výpočet 40 statistik a odeslání do Supabase
+      - name: Výpočet statistik a odeslání do Supabase
         env:
           CLOUD_AUTO: "1"
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
-        run: python vypocet.py
+        run: python loterie/maxa/2x_denne/vypocet_maxa_2x.py.py
 
       - name: Uložení aktualizované historie tahů na GitHub
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add maxa_full_chronological.json
+          git add loterie/maxa/2x_denne/maxa_full_chronological.json
           git diff --quiet && git diff --staged --quiet || git commit -m "Aktualizace tahů Maxa"
           git push
