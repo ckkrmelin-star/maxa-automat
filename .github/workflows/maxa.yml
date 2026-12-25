@@ -36,5 +36,5 @@ jobs:
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
           git add loterie/maxa/2x_denne/maxa_full_chronological.json
-          git diff --quiet && git diff --staged --quiet || git commit -m "Aktualizace tahů Maxa"
+          git diff --staged --quiet || git commit -m "Aktualizace tahů Maxa"
           git push
