@@ -17,6 +17,8 @@
     const INFO = window.LOTERIE_INFO[LOTERIE] || {};
     const badge = document.getElementById("totalDrawsBadge");
     const status = document.getElementById("sourceStatus");
+    const btnRefresh = document.getElementById("btnRefresh");
+    if (btnRefresh) { btnRefresh.disabled = true; btnRefresh.textContent = "↻ Načítám…"; }
 
     const paywall = (text) => window.vykresliPaywall(
       `🔒 Kompletní analytika ${INFO.nazev || ""} je pro předplatitele`,
@@ -210,6 +212,8 @@
     } catch (err) {
       badge.textContent = "Chyba";
       status.textContent = "Chyba při načítání dat.";
+    } finally {
+      if (btnRefresh) { btnRefresh.disabled = false; btnRefresh.textContent = "↻ Obnovit"; }
     }
   };
 
