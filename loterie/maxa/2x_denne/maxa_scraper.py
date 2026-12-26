@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 parser = argparse.ArgumentParser()
 parser.add_argument("--output-dir", default=None, help="Slozka pro vystupni soubory")
 parser.add_argument("--recent", type=int, default=50, help="Pocet poslednich losovani v data.json")
+parser.add_argument("--days", type=int, default=0, help="Rychly rezim: stahnout jen poslednich N dni (ulozi jen maxa_recent.json; 0 = cely archiv)")
 args, _ = parser.parse_known_args()
 
 OUT_DIR = Path(args.output_dir) if args.output_dir else Path(__file__).parent
@@ -225,13 +226,24 @@ MAX_DRAWS = 25000
 MAX_YEARS = 30
 empty_streak = 0
 
+# --- RYCHLÝ REŽIM (--days N): jen posledních N dní, uloží POUZE maxa_recent.json ---
+# Slouží k dennímu doplňování: merge do maxa_full + výpočet + upload do Supabase
+# provede GitHub Actions workflow po pushnutí maxa_recent.json.
+RYCHLY_REZIM = bool(args.days and args.days > 0)
+if RYCHLY_REZIM:
+    MAX_YEARS = 1
+    print("  RYCHLÝ REŽIM: posledních %d dní (uloží se jen maxa_recent.json)" % args.days)
+
 print("  Stahuji archiv (limit %d slosovani, max %d let) ..." % (MAX_DRAWS, MAX_YEARS))
 
 for year_back in range(0, MAX_YEARS):
     if found >= MAX_DRAWS: break
 
     block_end   = today - timedelta(days=year_back * 365)
-    block_start = today - timedelta(days=(year_back + 1) * 365)
+    if RYCHLY_REZIM:
+        block_start = today - timedelta(days=args.days)
+    else:
+        block_start = today - timedelta(days=(year_back + 1) * 365)
     date_from = block_start.strftime("%Y-%m-%d")
     date_to   = block_end.strftime("%Y-%m-%d")
     print("  Blok %d: %s - %s" % (year_back+1, date_from, date_to))
@@ -428,12 +440,18 @@ recent_out = {
     "times": [d["time"]    for d in recent],
 }
 
-vysledky_ukladani = {
-    "data.json":                     uloz_json(DATA_JSON, data_out, "hlavni soubor"),
-    "maxa_stats.json":                uloz_json(STATS_JSON, freq, "cetnosti"),
-    "maxa_full_chronological.json":  uloz_json(FULL_JSON, full_out, "kompletni chronologicka historie"),
-    "maxa_recent.json":              uloz_json(RECENT_JSON, recent_out, "posledni tahy"),
-}
+if RYCHLY_REZIM:
+    # Rychlý režim: jen maxa_recent.json (merge do full udělá workflow)
+    vysledky_ukladani = {
+        "maxa_recent.json": uloz_json(RECENT_JSON, recent_out, "posledni tahy (rychlý režim)"),
+    }
+else:
+    vysledky_ukladani = {
+        "data.json":                     uloz_json(DATA_JSON, data_out, "hlavni soubor"),
+        "maxa_stats.json":                uloz_json(STATS_JSON, freq, "cetnosti"),
+        "maxa_full_chronological.json":  uloz_json(FULL_JSON, full_out, "kompletni chronologicka historie"),
+        "maxa_recent.json":              uloz_json(RECENT_JSON, recent_out, "posledni tahy"),
+    }
 
 print("")
 print("=" * 55)
@@ -476,15 +494,23 @@ print("Bot 5 historicky: " + ", ".join("%s(%sx)" % (n,c) for n,c in bot5))
 print("")
 print("")
 print("Soubory ulozeny v: " + str(OUT_DIR))
-popisy_souboru = {
-    "data.json": "hlavni soubor se vsim",
-    "maxa_stats.json": "cetnosti (pro Bayesian/Dirichlet)",
-    "maxa_full_chronological.json": "vsechny tahy chronologicky (pro timeseries/advanced)",
-    "maxa_recent.json": "poslednich %d tahy (pro trend analyzu)" % RECENT_N,
-}
-for nazev, popis in popisy_souboru.items():
-    znacka = "OK" if vysledky_ukladani.get(nazev) else "CHYBEJICI"
-    print("  [%s] %-30s <- %s" % (znacka, nazev, popis))
+if RYCHLY_REZIM:
+    print("  (rychly rezim: z ostatnich souboru se nic nemenilo)")
+    print("")
+    print("DALSI KROK - nahraj tahy na GitHub (workflow je spocte a posle do Supabase):")
+    print("  git add loterie/maxa/2x_denne/maxa_recent.json")
+    print("  git commit -m \"Nove tahy z PC\"")
+    print("  git push")
+else:
+    popisy_souboru = {
+        "data.json": "hlavni soubor se vsim",
+        "maxa_stats.json": "cetnosti (pro Bayesian/Dirichlet)",
+        "maxa_full_chronological.json": "vsechny tahy chronologicky (pro timeseries/advanced)",
+        "maxa_recent.json": "poslednich %d tahy (pro trend analyzu)" % RECENT_N,
+    }
+    for nazev, popis in popisy_souboru.items():
+        znacka = "OK" if vysledky_ukladani.get(nazev) else "CHYBEJICI"
+        print("  [%s] %-30s <- %s" % (znacka, nazev, popis))
 
 if kriticka_chyba:
     sys.exit(1)
