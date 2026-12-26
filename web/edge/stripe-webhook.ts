@@ -65,10 +65,20 @@ Deno.serve(async (req) => {
 
         if (session.mode === "subscription" && typeof session.subscription === "string") {
           // předplatné – vezmeme konec aktuálního období
+          // (novější Stripe API posílá period na items/faktuře, ne na subscription)
           const sub = await stripe.subscriptions.retrieve(session.subscription);
           stripeSubscriptionId = sub.id;
           stripeCustomerId = typeof sub.customer === "string" ? sub.customer : null;
-          validUntil = sub.current_period_end ? new Date(sub.current_period_end * 1000) : null;
+          let periodEnd: number | null = (sub as any).current_period_end ?? null;
+          if (!periodEnd && (sub as any).items?.data?.length) {
+            periodEnd = (sub as any).items.data[0].current_period_end ?? null;
+          }
+          if (!periodEnd) {
+            const invs = await stripe.invoices.list({ subscription: sub.id, limit: 1 });
+            const inv: any = invs.data[0];
+            periodEnd = inv?.period_end ?? inv?.lines?.data?.[0]?.period?.end ?? null;
+          }
+          validUntil = periodEnd ? new Date(periodEnd * 1000) : null;
         } else {
           // týdenní one-time → přístup na 7 dní
           stripeCustomerId = typeof session.customer === "string" ? session.customer : null;
@@ -101,11 +111,26 @@ Deno.serve(async (req) => {
         if (!userId) break;
 
         const aktivni = sub.status === "active" || sub.status === "trialing";
+        let periodEnd: number | null = (sub as any).current_period_end ?? null;
+        if (!periodEnd && (sub as any).items?.data?.length) {
+          periodEnd = (sub as any).items.data[0].current_period_end ?? null;
+        }
+        if (!periodEnd) {
+          try {
+            const invs = await stripe.invoices.list({ subscription: sub.id, limit: 1 });
+            const inv: any = invs.data[0];
+            periodEnd = inv?.period_end ?? inv?.lines?.data?.[0]?.period?.end ?? null;
+          } catch { /* fallback níže */ }
+        }
+        if (!periodEnd) {
+          const mesicu = (sub as any).items?.data?.[0]?.price?.recurring?.interval_count ?? 1;
+          periodEnd = (sub as any).created + mesicu * 31 * 24 * 3600;
+        }
         await supa.from("subscriptions").upsert({
           user_id: userId,
           lottery_id: loterieWeb,
           status: aktivni ? "active" : sub.status,
-          valid_until: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
+          valid_until: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
           stripe_customer_id: typeof sub.customer === "string" ? sub.customer : null,
           stripe_subscription_id: sub.id,
         }, { onConflict: "user_id,lottery_id" });
