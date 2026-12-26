@@ -199,19 +199,53 @@
       </div>`;
     }
 
+    function kartaKonzensus10(ktor, titulek) {
+      if (!ktor) return "";
+      const top10 = ktor.top10 || [];
+      const rows = top10.map((x, i) => `
+        <tr${i === 0 ? " style='color:var(--accent); font-weight:700;'" : ""}>
+          <td>${i + 1}.</td>
+          <td>${window.koule(x.cislo)}</td>
+          <td><b>${x.body} b.</b></td>
+          <td style="font-size:0.78rem;">${[...new Set(x.podpora)].join(", ")}</td>
+        </tr>`).join("");
+      const metodyTxt = (ktor.metody || []).map((m) =>
+        `<div style="margin:0.3rem 0; font-size:0.8rem;">
+          <b>${m.nazev}:</b> <span style="color:var(--text-dim)">${m.popis}</span>
+          <span style="margin-left:0.4rem;">${window.kouleRadek(m.top.slice(0, 6), "sm")}</span>
+        </div>`).join("");
+      return `
+      <div class="card span-full">
+        <h2>${titulek}</h2>
+        <div class="popis">10 analytických metod hlasuje rank-váženě (top 8 = 8…1 bodů).
+        Analýza: ${ktor.okno || "celá historie + okno 100 losování"}, samostatná řada dle losovací politiky.</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:1rem;">
+          <div>
+            <div class="popis">🎯 <b>Hlavní sloupec (6):</b></div>
+            <div style="margin:0.4rem 0 0.8rem 0;">${window.kouleRadek(ktor.sloupec6 || [])}</div>
+            <div style="overflow-x:auto;">
+            <table><thead><tr><th>#</th><th>Číslo</th><th>Body</th><th>Podpora metod</th></tr></thead>
+            <tbody>${rows}</tbody></table>
+            </div>
+          </div>
+          <div>
+            <div class="popis">📋 <b>10 metod a jejich tipy:</b></div>
+            ${metodyTxt}
+          </div>
+        </div>
+      </div>`;
+    }
+
     function renderPRO() {
       const adv = cloudData.advanced || {};
       const grid = document.getElementById("cardsGrid");
       const vl = cloudData.vlna_momentum || {};
+      const k10 = cloudData.konzensus_10 || {};
       grid.innerHTML = `
-        <div class="card span-full">
-          <h2>Poslední tahy (10)</h2>
-          ${tahStripka(cloudData.historie_10 || [])}
-        </div>
+        ${k10["1. tah"] ? kartaKonzensus10(k10["1. tah"], "🎯 Křížový konsenzus 10 metod – příští 1. TAH") : ""}
+        ${k10["2. tah"] ? kartaKonzensus10(k10["2. tah"], "🎯 Křížový konsenzus 10 metod – příští 2. TAH") : ""}
         ${vl["1. tah"] ? kartaVlna(vl["1. tah"], "Živá Vlna & Momentum — 1. tah (samostatná řada)") : ""}
         ${vl["2. tah"] ? kartaVlna(vl["2. tah"], "Živá Vlna & Momentum — 2. tah (samostatná řada)") : ""}
-        ${kartaKonzensus(adv.konsenzus_t1, "🎯 Konzensus pro příští 1. TAH")}
-        ${kartaKonzensus(adv.konsenzus_t2, "🎯 Konzensus pro příští 2. TAH")}
         ${kartaML(adv)}
         ${kartaFFT(adv)}
         ${kartaZebricek(adv)}`;

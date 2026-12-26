@@ -13,6 +13,111 @@ ARCHIV_FILE = os.path.join(BASE_DIR, "sportka_archiv.json")
 OUT_JSON = os.path.join(BASE_DIR, "sportka_vysledky.json")
 OUT_HTML = os.path.join(BASE_DIR, "sportka_report.html")
 
+def konzensus_10_metod(tahy, k=6, rozsah=49):
+    """Křížový konsenzus 10 analytických metod pro JEDNU řadu tahů (chain).
+    Analýza: celá historie + okno posledních 100 losování.
+    Vrací dict pro payload (metody, top10 s podporou, sloupec 6)."""
+    n = len(tahy)
+    if n < 50:
+        return None
+
+    w100 = tahy[-100:]
+    posledni = tahy[-1]
+
+    # --- příprava statistik ---
+    freq_all = Counter(x for t in tahy for x in t)
+    freq100 = Counter(x for t in w100 for x in t)
+
+    last_idx = {}
+    gap_hist = defaultdict(list)
+    for i, t in enumerate(tahy):
+        for x in t:
+            if x in last_idx:
+                gap_hist[x].append(i - last_idx[x] - 1)
+            last_idx[x] = i
+    gaps = {c: (n - 1 - last_idx[c]) if c in last_idx else n for c in range(1, rozsah + 1)}
+    exp_gap = (rozsah - k) / k
+
+    ema150 = [k / rozsah] * (rozsah + 1)
+    a150 = 2.0 / 151.0
+    trans = defaultdict(Counter)   # markov: a -> b
+    cooc = defaultdict(Counter)     # spoluvýskyt
+    for i, t in enumerate(tahy):
+        s_t = set(t)
+        for c in range(1, rozsah + 1):
+            ema150[c] = a150 * (1.0 if c in s_t else 0.0) + (1 - a150) * ema150[c]
+        if i > 0:
+            for a in tahy[i - 1]:
+                for b in t:
+                    trans[a][b] += 1
+        for a in t:
+            for b in t:
+                if a != b:
+                    cooc[a][b] += 1
+
+    def hazard(c):
+        gh = gap_hist.get(c, [])
+        if not gh or gaps[c] <= 0:
+            return 0.0
+        dosazeno = sum(1 for g in gh if g >= gaps[c])
+        padlo = sum(1 for g in gh if g == gaps[c])
+        return round(((padlo + 1.0) / (dosazeno + exp_gap + 1.0)) * 100.0, 2)
+
+    # --- 10 analytických metod (každá volí top 8 čísel) ---
+    sedm = lambda c: (c - 1) // 7
+    sedm100 = Counter(sedm(x) for t in w100 for x in t)
+    hoke_bloky = {b for b, _ in sedm100.most_common(3)}
+    pozice100 = [Counter() for _ in range(k)]
+    for t in w100:
+        for p, x in enumerate(sorted(t)):
+            pozice100[p][x] += 1
+    mod100 = Counter(x % 10 for t in w100 for x in t)
+
+    metody = [
+        ("Frekvence – celá historie", "nejčastější čísla za celou historii řady",
+         sorted(range(1, rozsah + 1), key=lambda c: (-freq_all[c], c))),
+        ("Frekvence – 100 losování", "nejčastější čísla v posledních 100 losováních",
+         sorted(range(1, rozsah + 1), key=lambda c: (-freq100[c], -freq_all[c], c))),
+        ("Gap tlak (COLD)", "čísla nejdéle nepadlá – tlak návratu",
+         sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c))),
+        ("EMA 150 (vlna)", "krátkodobý trend výskytu",
+         sorted(range(1, rozsah + 1), key=lambda c: (-ema150[c], c))),
+        ("Markovovi následníci", "nejčastější pokračování po číslech posledního tahu",
+         sorted(range(1, rozsah + 1),
+                key=lambda c: (-sum(trans[a][c] for a in posledni), -freq100[c], c))),
+        ("Spoluvýskyt", "čísla padající společně s čísly posledního tahu",
+         sorted(range(1, rozsah + 1),
+                key=lambda c: (-sum(cooc[a][c] for a in posledni), -freq100[c], c))),
+        ("Sedminy – horké bloky", "čísla z 3 nejhorkějších bloků 7×7 (okno 100)",
+         sorted((c for c in range(1, rozsah + 1) if sedm(c) in hoke_bloky),
+                key=lambda c: (-freq100[c], c))),
+        ("Poziční četnost", "nejčastější čísla na seřazených pozicích 1–6 (okno 100)",
+         sorted((c for p in range(k) for c, _ in pozice100[p].most_common(3)),
+                key=lambda c: (-freq100[c], c))),
+        ("Koncové číslice", "čísla s horkými koncovkami mod 10 (okno 100)",
+         sorted(range(1, rozsah + 1), key=lambda c: (-mod100[c % 10], -freq100[c], c))),
+        ("Hazard zlomu mezery", "pravděpodobnost, že číslo právě ukončí gap",
+         sorted(range(1, rozsah + 1), key=lambda c: (-hazard(c), -freq100[c], c))),
+    ]
+
+    # --- křížové hlasování (rank-vážené) ---
+    body = Counter()
+    podpora = defaultdict(list)
+    for nazev, popis, serazene in metody:
+        for i, c in enumerate(serazene[:8]):
+            body[c] += 8 - i
+            podpora[c].append(nazev)
+
+    top10 = [{"cislo": c, "body": b, "podpora": podpora[c]}
+             for c, b in body.most_common(10)]
+    return {
+        "metody": [{"nazev": m[0], "popis": m[1], "top": m[2][:8]} for m in metody],
+        "top10": top10,
+        "sloupec6": [x["cislo"] for x in top10[:6]],
+        "okno": f"posledních {len(w100)} losování + celá historie ({n} tahů)",
+    }
+
+
 def chi2_test(counts, exp):
     chi2 = sum(((c - exp) ** 2) / exp for c in counts)
     df = len(counts) - 1
@@ -354,6 +459,11 @@ def build_html_and_save(tahy, dod, adv):
     payload_pro["vlna_momentum"] = vlna_momentum_loterie(
         {"vše": [t["cisla"] for t in tahy], "1. tah": t1, "2. tah": t2}, k=6, rozsah=49
     )
+    # Křížový konsenzus 10 analytických metod (celá historie + 100 losování, per řada)
+    payload_pro["konzensus_10"] = {
+        "1. tah": konzensus_10_metod(t1),
+        "2. tah": konzensus_10_metod(t2),
+    }
     payload_free = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "historie_2": tahy[-2:][::-1], "top_nejcastejsi": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: -adv["freq"][x])[:5]]}
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         json.dump({"pro": payload_pro, "free": payload_free}, f, ensure_ascii=False, indent=2)
