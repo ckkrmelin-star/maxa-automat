@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'loterie/maxa/2x_denne/maxa_recent.json'
+      - 'loterie/maxa/2x_denne/maxa_full_chronological.json'
       - 'loterie/allwyn/sportka/sportka_archiv.json'
       - 'loterie/allwyn/eurojackpot/eurojackpot_archiv.json'
       - 'loterie/allwyn/extrarenta/extrarenta_archiv.json'

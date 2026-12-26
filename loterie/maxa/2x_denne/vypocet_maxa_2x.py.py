@@ -7019,6 +7019,7 @@ try:
                             data["draws"] = raw_draws
                             data["times"] = raw_times
                             data["dates"] = raw_dates
+                            data["count"] = len(raw_draws)
                             _tmp_path = data_path + ".tmp"
                             with open(_tmp_path, "w", encoding="utf-8") as _out_f:
                                 json.dump(data, _out_f, ensure_ascii=False, separators=(",", ":"))
