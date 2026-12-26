@@ -56,9 +56,17 @@ web/                         # veřejná aplikace
 
 ### 1. Automatizace (GitHub Actions, workflow „Lotte­rie Výpočet")
 
-Běží **2× denně** (15:05 a 22:40 SEČ), při pushi datových souborů
+Běží **automaticky po každém tahu loterií**, při pushi datových souborů
 nebo ručně (tlačítko *Run workflow*):
 
+| Běh (SEČ) | Co se aktualizuje |
+|---|---|
+| 14:40 denně | Maxa odpoledne (14:10) |
+| 18:40 denně | Maxa večer (18:10), Mini renta, Extra renta |
+| 20:30 denně | Sportka (st/pá/ne ~20:00), Mega Maxa (čt/ne) |
+| 21:40 út+pá | Eurojackpot (21:00) |
+
+Každý běh:
 1. stáhne nové tahy **všech loterií** – Allwyn přes API (requests),
    rodinu Maxy přes Selenium+Chrome (rovněž v runneru),
 2. spustí výpočty pro **všechny loterie**,
