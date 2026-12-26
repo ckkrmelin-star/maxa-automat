@@ -12,9 +12,11 @@ on:
       - 'loterie/maxa/megamaxa/megamaxa_archiv.json'
   workflow_dispatch: # Ruční spuštění tlačítkem
   schedule:
-    # 14:30 a 21:30 českého času — po odpoledních i večerních tazích
-    - cron: '30 12 * * *'
-    - cron: '30 19 * * *'
+    # Časy v UTC! Zimní čas (CET = UTC+1):
+    #   15:05 SEČ (po odpolední Maxě 14:10)
+    #   22:40 SEČ (po večerních tazích, včetně Eurojackpotu 21:00 SEČ)
+    - cron: '5 14 * * *'
+    - cron: '40 21 * * *'
 
 permissions:
   contents: write
