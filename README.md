@@ -92,7 +92,8 @@ python loterie/allwyn/extrarenta/scraper_extrarenta.py
 python loterie/allwyn/minirenta/scraper_minirenta.py
 
 # scraper Maxy (vyžaduje Chrome + Selenium)
-python loterie/maxa/2x_denne/maxa_scraper.py
+python loterie/maxa/2x_denne/maxa_scraper.py            # celý archiv (~90 min)
+python loterie/maxa/2x_denne/maxa_scraper.py --days 10  # RYCHLÝ režim (~20 s, jen maxa_recent.json)
 
 # výpočty
 python loterie/maxa/2x_denne/vypocet_maxa_2x.py.py     # Maxa
