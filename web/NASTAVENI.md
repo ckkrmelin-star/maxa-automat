@@ -24,7 +24,15 @@ přeskočí), ale:
 
 ## 2. Stripe edge funkce (create-stripe-checkout)
 
-Web volá edge funkci s novými parametry `lottery` a `plan`
+> ✅ **Hotové šablony s namapovanými cenami jsou v repu:**
+> - [`web/edge/create-stripe-checkout.ts`](edge/create-stripe-checkout.ts)
+> - [`web/edge/stripe-webhook.ts`](edge/stripe-webhook.ts)
+>
+> Obsah zkopíruj do příslušných funkcí v Supabase (Dashboard → Edge Functions).
+> Produkty a ceny (test režim) vytvořil skript [`web/stripe_produkty.py`](stripe_produkty.py),
+> mapa Price ID je v [`web/stripe_price_mapa.json`](stripe_price_mapa.json).
+
+Web volá edge funkci s parametry `lottery` a `plan`
 (tři plány: **weekly** = týden, **monthly** = měsíc, **quarterly** = čtvrtletí):
 
 ```
@@ -32,38 +40,32 @@ POST /functions/v1/create-stripe-checkout?plan=monthly&lotery=sportka
 body: { "plan": "monthly", "lottery": "sportka" }
 ```
 
-Ve funkci je potřeba:
-1. přečíst `lottery` a `plan` (query nebo body),
-2. vybrat podle nich Stripe **Price ID** (každá loterie × plán má vlastní cenu),
-3. předat `metadata.lottery` + `metadata.plan` do checkout session
-   (aby webhook věděl, ke které loterii a na jak dlouho předplatné patří).
+Důležité detaily implementace:
+- **týdenní cena je ONE-TIME** → checkout běží v `mode="payment"` a webhook
+  zapíše přístup na 7 dní (`valid_until = nyní + 7 dní`), nejde o Stripe subscription
+- **měsíční/čtvrtletní** běží v `mode="subscription"` → webhook čte `current_period_end`
+- **Překlad identifikátorů:** Stripe metadata používají u Maxy `lottery_id="maxa_2x"`
+  (dle zadání), ale web a Supabase používají `"maxa"` — edge funkce i webhook
+  proto překládají `maxa_2x → maxa` (pomocná metadata `web_lottery`/`web_lottery_id`)
+- tabulka `subscriptions` potřebuje unique constraint:
+  ```sql
+  ALTER TABLE public.subscriptions
+    ADD CONSTRAINT subscriptions_user_lottery_uniq UNIQUE (user_id, lottery_id);
+  ```
+  (bez něj `onConflict: "user_id,lottery_id"` v upsertu selže)
 
-Příklad úpravy (přizpůsob své aktuální funkci):
+### Povinné secrets v Supabase (Edge Functions → Secrets)
+| Secret | Hodnota |
+|---|---|
+| `STRIPE_SECRET_KEY` | `sk_test_...` (po přechodu na live: `sk_live_...`) |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_...` ze Stripe → Developers → Webhooks |
+| `SITE_URL` | `https://maxa-automat.predikce.workers.dev` |
 
-```js
-const CENY = {
-  //                týden          měsíc           čtvrtletí
-  maxa:       { weekly: "price_XX1", monthly: "price_XX2", quarterly: "price_XX3" },
-  megamaxa:   { weekly: "price_XX4", monthly: "price_XX5", quarterly: "price_XX6" },
-  sportka:    { weekly: "price_XX7", monthly: "price_XX8", quarterly: "price_XX9" },
-  eurojackpot:{ weekly: "price_X10", monthly: "price_X11", quarterly: "price_X12" },
-  extrarenta: { weekly: "price_X13", monthly: "price_X14", quarterly: "price_X15" },
-  minirenta:  { weekly: "price_X16", monthly: "price_X17", quarterly: "price_X18" },
-};
-
-const loterie = (req.body?.lottery) || (new URL(req.url).searchParams.get("lottery")) || "maxa";
-const plan    = (req.body?.plan)    || (new URL(req.url).searchParams.get("plan"))    || "monthly";
-const cena = (CENY[loterie] || CENY.maxa)[plan] || CENY.maxa.monthly;
-
-const session = await stripe.checkout.sessions.create({
-  mode: "subscription",
-  line_items: [{ price: cena, quantity: 1 }],
-  success_url: "https://historie-loterie.cz/?payment=success",
-  cancel_url:  "https://historie-loterie.cz/",
-  metadata: { user_id: user.id, lottery: loterie, plan: plan },   // ← klíčové
-  subscription_data: { metadata: { user_id: user.id, lottery: loterie, plan: plan } },
-});
-```
+### Registrace webhooku v Stripe
+Developers → Webhooks → **Add endpoint**:
+- URL: `https://btctvysgipfkhouovwxr.supabase.co/functions/v1/stripe-webhook`
+- Eventy: `checkout.session.completed`, `customer.subscription.updated`,
+  `customer.subscription.deleted`, `invoice.payment_failed`
 
 > ⚠️ `success_url` nastav na finální doménu (nyní workers.dev) – jinak se
 > uživatel po platbě vrátí na starou adresu.

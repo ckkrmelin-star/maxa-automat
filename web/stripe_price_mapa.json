@@ -1,0 +1,32 @@
+{
+  "maxa": {
+    "tyden": "price_1UqofgJxx0MRPlfjlyurMGt6",
+    "mesic": "price_1UqofhJxx0MRPlfjVV9ZLpIF",
+    "ctvrtleti": "price_1UqofiJxx0MRPlfjP8IAqlgb"
+  },
+  "megamaxa": {
+    "tyden": "price_1UqofjJxx0MRPlfjJt6aHnXy",
+    "mesic": "price_1UqofkJxx0MRPlfj02FRXurh",
+    "ctvrtleti": "price_1UqoflJxx0MRPlfjCcySGLPb"
+  },
+  "sportka": {
+    "tyden": "price_1UqofmJxx0MRPlfjGm8ok7ug",
+    "mesic": "price_1UqofnJxx0MRPlfjyuJF35W3",
+    "ctvrtleti": "price_1UqofnJxx0MRPlfjAWlBv82m"
+  },
+  "eurojackpot": {
+    "tyden": "price_1UqofpJxx0MRPlfjbUcUR8iB",
+    "mesic": "price_1UqofqJxx0MRPlfjQh8mkqrs",
+    "ctvrtleti": "price_1UqofrJxx0MRPlfjHY88wlRe"
+  },
+  "extrarenta": {
+    "tyden": "price_1UqoftJxx0MRPlfjJjaM2ScY",
+    "mesic": "price_1UqofuJxx0MRPlfje2BhKQxW",
+    "ctvrtleti": "price_1UqofvJxx0MRPlfj978eiPEv"
+  },
+  "minirenta": {
+    "tyden": "price_1UqofyJxx0MRPlfj5s5ay3Pb",
+    "mesic": "price_1UqofzJxx0MRPlfjhBSv1nwF",
+    "ctvrtleti": "price_1Uqog0Jxx0MRPlfjItZeqNET"
+  }
+}
