@@ -12,5 +12,9 @@ loterie/maxa/2x_denne/maxa_report.html
 loterie/allwyn/sportka/sportka_vysledky.json
 loterie/allwyn/sportka/sportka_report.html
 
+# Běhové výstupy scraperu Maxy (repo používá full + recent)
+loterie/maxa/2x_denne/data.json
+loterie/maxa/2x_denne/maxa_stats.json
+
 # Prostředí / tajemství
 .env
