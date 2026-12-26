@@ -56,18 +56,19 @@ web/                         # veřejná aplikace
 
 ### 1. Automatizace (GitHub Actions, workflow „Lotte­rie Výpočet")
 
-Běží **2× denně** (14:30 a 21:30 SEČ), při pushi datových souborů
+Běží **2× denně** (15:05 a 22:40 SEČ), při pushi datových souborů
 nebo ručně (tlačítko *Run workflow*):
 
-1. stáhne nové tahy Allwyn loterií (Sportka, Eurojackpot, Extra/Mini renta),
+1. stáhne nové tahy **všech loterií** – Allwyn přes API (requests),
+   rodinu Maxy přes Selenium+Chrome (rovněž v runneru),
 2. spustí výpočty pro **všechny loterie**,
 3. uploadne PRO data do tabulky `predikce` a FREE data do `public_stats`
    (vždy se `lottery_id`),
 4. commitne aktualizovaná data zpět do repa → Cloudflare Workers
    web se automaticky aktualizuje.
 
-Maxu a Mega Maxu stahuje uživatel lokálně (Selenium) a pushne
-`loterie/maxa/2x_denne/maxa_recent.json` – workflow se pak spustí sama.
+> Scrapery lze spustit i lokálně (fallback): `python loterie/maxa/2x_denne/maxa_scraper.py --days 10`
+> a pushnout `maxa_recent.json` – workflow se pak spustí sama.
 
 ### 2. Předplatná
 

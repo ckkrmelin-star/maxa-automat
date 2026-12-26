@@ -41,7 +41,6 @@ jobs:
         run: pip install -r requirements.txt
 
       # Allwyn loterie mají čisté API scrapery (requests) — stáhnou se přímo v CI.
-      # Maxu a Mega Maxu stahuje uživatel lokálně (Selenium) a pushne data.
       - name: Stažení nových tahů (Allwyn API)
         continue-on-error: true
         run: |
@@ -49,6 +48,16 @@ jobs:
           python loterie/allwyn/eurojackpot/scraper_eurojackpot.py
           python loterie/allwyn/extrarenta/scraper_extrarenta.py
           python loterie/allwyn/minirenta/scraper_minirenta.py
+
+      # Rodina Maxy vyžaduje Selenium+Chrome (API hlídá session) —
+      # Chrome je na ubuntu runnerech předinstalovaný.
+      - name: Stažení Maxy 2x denně (Selenium, rychlý režim)
+        continue-on-error: true
+        run: python loterie/maxa/2x_denne/maxa_scraper.py --days 10
+
+      - name: Stažení Mega Maxy (Selenium)
+        continue-on-error: true
+        run: python loterie/maxa/megamaxa/scraper_megamaxa.py
 
       - name: Výpočet Maxa 2x denně + upload
         continue-on-error: true
