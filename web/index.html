@@ -155,11 +155,11 @@
             </div>
           `).join("");
         } else if (hist.length) {
-          const h = hist[0];
-          teloHTML = `
+          // Ostatní loterie: poslední 2 tahy, každý s datem (styl jako Sportka)
+          teloHTML = hist.map((h) => `
             <div class="posledni"><strong>${h.datum || ""}</strong> · ${h.cas || "tah"}</div>
-            <div class="balls-row">${window.kouleRadek(h.cisla)}</div>
-            ${(h.extra && h.extra.length) ? `<div class="balls-row" style="margin-top:0.3rem;">${window.kouleRadek(h.extra, "extra")}</div>` : ""}`;
+            <div class="balls-row">${window.kouleRadek(h.cisla)}${(h.extra && h.extra.length) ? " " + window.kouleRadek(h.extra, "extra") : ""}</div>
+          `).join("");
         } else {
           teloHTML = "<span class='meta' style='color:var(--text-dim);'>zatím bez dat</span>";
         }
