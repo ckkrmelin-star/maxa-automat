@@ -142,8 +142,20 @@
       let metaHTML = "";
 
       if (freeData) {
-        const h = (freeData.historie_2 || [])[0];
-        if (h) {
+        const hist = freeData.historie_2 || [];
+        if (id === "sportka" && hist.length) {
+          // Sportka: kompletní poslední slosování – oba tahy (1. tah + 2. tah)
+          const datum = hist[0].datum || "";
+          teloHTML = `
+            <div class="posledni"><strong>${datum}</strong> · poslední slosování</div>
+          ` + hist.slice().reverse().map((h) => `
+            <div style="margin-top:0.25rem;">
+              <span style="color:var(--text-dim); font-size:0.78rem;">${h.cas || "tah"}:</span>
+              ${window.kouleRadek(h.cisla)}${h.dod != null ? " " + window.koule(h.dod, "extra") : ""}
+            </div>
+          `).join("");
+        } else if (hist.length) {
+          const h = hist[0];
           teloHTML = `
             <div class="posledni"><strong>${h.datum || ""}</strong> · ${h.cas || "tah"}</div>
             <div class="balls-row">${window.kouleRadek(h.cisla)}</div>
