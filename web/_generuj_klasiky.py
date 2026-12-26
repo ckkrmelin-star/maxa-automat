@@ -46,6 +46,7 @@ SABLONA = """<!DOCTYPE html>
         <button id="btnAuthModal" class="btn-outline" type="button">Přihlásit se</button>
         <button id="btnManageSub" class="btn-outline" type="button" style="display:none;">Spravovat předplatné</button>
         <button id="btnLogout" class="btn-outline" type="button" style="display:none;">Odhlásit</button>
+        <a href="/" class="btn-outline" style="text-decoration:none;">🏠 Loterie</a>
         <a href="/metodika.html" class="btn-outline" style="text-decoration:none;">📖 Metodika</a>
         <button id="btnRefresh" class="btn-outline" type="button">↻ Obnovit</button>
       </div>
