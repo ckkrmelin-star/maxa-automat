@@ -20,6 +20,10 @@ from itertools import combinations
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
+SDILENE_DIR = os.path.join(ROOT_DIR, "sdilene_moduly")
+if SDILENE_DIR not in sys.path:
+    sys.path.insert(0, SDILENE_DIR)
+from vlna_momentum_modul import vlna_momentum_loterie
 
 # ============================================================================
 #  KONFIGURACE LOTERIÍ
@@ -237,6 +241,14 @@ def sestav_payloady(konfig):
         "posledni_tah": tvar_historie(tahy[-1]),
     }
     payload_pro.update(statistiky)
+
+    # Vlna & Momentum (sdílený modul, dle losovací politiky loterie)
+    rozsah = statistiky["pravidla"]["rozsah"]
+    rozsah_cislo = int(rozsah.split("–")[-1])
+    pocet = statistiky["pravidla"]["pocet_cisel"]
+    payload_pro["vlna_momentum"] = vlna_momentum_loterie(
+        {"vše": [t["cisla"] for t in tahy]}, k=pocet, rozsah=rozsah_cislo
+    )
 
     cetnost_top = statistiky["statistiky"]["nejcastejsi"]
     cetnost_bottom = statistiky["statistiky"]["nejmene"]

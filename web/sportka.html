@@ -162,14 +162,54 @@
         </div>`;
     }
 
+    function kartaVlna(ktor, titulek) {
+      if (!ktor) return "";
+      const REZIMY = { "ROZJETA VLNA": "var(--green)", "ZDRAVY NAVRAT": "var(--blue)",
+                       "ZMRZLE": "var(--red)", "UTLUM": "var(--amber)" };
+      return `
+      <div class="card span-full">
+        <h2>🌊 ${titulek}</h2>
+        <div class="popis">Režimy čísel — EMA 150, momentum (20 vs 500 tahů řady),
+        hazard %. Řada se počítá samostatně dle losovací politiky Sportky.</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:0.8rem;">
+          <div>
+            <div class="popis">🔥 Rozjetá vlna:</div>
+            <div>${ktor.rozjeta_vlna.length ? window.kouleRadek(ktor.rozjeta_vlna) : "—"}</div>
+            <div class="popis" style="margin-top:0.4rem;">🔄 Zdravý návrat:</div>
+            <div>${ktor.zdravy_navrat.length ? window.kouleRadek(ktor.zdravy_navrat, "extra") : "—"}</div>
+            <div class="popis" style="margin-top:0.4rem;">❄️ Zmrzlá:</div>
+            <div>${ktor.zmrzla.length ? window.kouleRadek(ktor.zmrzla) : "—"}</div>
+            <div class="popis" style="margin-top:0.4rem;">⚡ Hazard top:</div>
+            <div>${window.kouleRadek(ktor.hazard_top, "extra")}</div>
+            <div class="popis" style="margin-top:0.4rem;">🎯 Top vlna:</div>
+            <div>${window.kouleRadek(ktor.top_vlna)}</div>
+            ${ktor.sestavy ? `<div style="margin-top:0.6rem; font-size:0.82rem;">
+              <b>Sestavy:</b> T1 ${ktor.sestavy.troj_1.join(", ")} · T2 ${ktor.sestavy.troj_2.join(", ")} ·
+              D1 ${ktor.sestavy.dvoj_1.join(", ")} · D2 ${ktor.sestavy.dvoj_2.join(", ")}</div>` : ""}
+          </div>
+          <div style="overflow-x:auto;">
+            <table><thead><tr><th>Č</th><th>Režim</th><th>EMA</th><th>Mom</th><th>Haz%</th><th>Gap</th><th>Skóre</th></tr></thead>
+            <tbody>${(ktor.tabulka || []).slice(0, 12).map((x) => `
+              <tr><td>${window.koule(x.cislo, "sm")}</td>
+              <td style="color:${REZIMY[x.rezim] || "var(--text-dim)"}; font-size:0.78rem; font-weight:600;">${x.rezim}</td>
+              <td>${x.ema}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
+              <td>${x.hazard}</td><td>${x.gap}</td><td><b>${x.skore}</b></td></tr>`).join("")}</tbody></table>
+          </div>
+        </div>
+      </div>`;
+    }
+
     function renderPRO() {
       const adv = cloudData.advanced || {};
       const grid = document.getElementById("cardsGrid");
+      const vl = cloudData.vlna_momentum || {};
       grid.innerHTML = `
         <div class="card span-full">
           <h2>Poslední tahy (10)</h2>
           ${tahStripka(cloudData.historie_10 || [])}
         </div>
+        ${vl["1. tah"] ? kartaVlna(vl["1. tah"], "Živá Vlna & Momentum — 1. tah (samostatná řada)") : ""}
+        ${vl["2. tah"] ? kartaVlna(vl["2. tah"], "Živá Vlna & Momentum — 2. tah (samostatná řada)") : ""}
         ${kartaKonzensus(adv.konsenzus_t1, "🎯 Konzensus pro příští 1. TAH")}
         ${kartaKonzensus(adv.konsenzus_t2, "🎯 Konzensus pro příští 2. TAH")}
         ${kartaML(adv)}

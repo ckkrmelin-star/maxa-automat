@@ -12128,6 +12128,14 @@ else:
                 'historie_10': historie_10
             }
         }
+        # Vlna & Momentum (sdílený modul, dle losovací politiky Maxy 2x denně:
+        # samostatné řady odpoledne / večer + kombinovaná)
+        from vlna_momentum_modul import vlna_momentum_loterie
+        payload_pro['vlna_momentum'] = vlna_momentum_loterie({
+            'vše': valid_draws,
+            'odpoledne': [d for d, t in zip(valid_draws, valid_times) if t == 'odpoledne'],
+            'večer': [d for d, t in zip(valid_draws, valid_times) if t == 'vecer'],
+        }, k=6, rozsah=49)
         # 1. Upload PRO dat (selhani neblokuje FREE upload nize)
         chyba_pro = None
         try:

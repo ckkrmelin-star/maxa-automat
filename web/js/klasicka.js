@@ -171,6 +171,56 @@
           </div>`);
       }
 
+      // ---- Vlna & Momentum (sdílený modul, dle losovací politiky) ----
+      if (d.vlna_momentum && d.vlna_momentum["vše"]) {
+        const v = d.vlna_momentum["vše"];
+        const REZIM_BARVY = {
+          "ROZJETA VLNA": "var(--green)",
+          "ZDRAVY NAVRAT": "var(--blue)",
+          "ZMRZLE": "var(--red)",
+          "UTLUM": "var(--amber)",
+        };
+        cards.push(`
+          <div class="card">
+            <h2>🌊 Živá Vlna &amp; Momentum</h2>
+            <div class="popis">Režimy čísel — EMA 150 (vlna), momentum (20 vs 500 tahů),
+            hazard % (pravděpodobnost zlomu mezery). Práhy normalizovány na četnost
+            losování této loterie.</div>
+            <div class="popis">🔥 Rozjetá vlna:</div>
+            <div>${v.rozjeta_vlna.length ? window.kouleRadek(v.rozjeta_vlna) : "<span class='meta'>žádná</span>"}</div>
+            <div class="popis" style="margin-top:0.6rem;">🔄 Zdravý návrat:</div>
+            <div>${v.zdravy_navrat.length ? window.kouleRadek(v.zdravy_navrat, "extra") : "<span class='meta'>žádná</span>"}</div>
+            <div class="popis" style="margin-top:0.6rem;">❄️ Zmrzlá (vyřadit z D/T):</div>
+            <div>${v.zmrzla.length ? window.kouleRadek(v.zmrzla) : "<span class='meta'>žádná</span>"}</div>
+            <div class="popis" style="margin-top:0.6rem;">⚡ Hazard top:</div>
+            <div>${window.kouleRadek(v.hazard_top, "extra")}</div>
+          </div>
+          <div class="card">
+            <h2>🎯 Sestavy dle vlny</h2>
+            <div class="popis">Výběr top čísel podle skóre vlny (EMA + momentum + Markov + hazard − penalizace).</div>
+            <div class="stat-row" style="margin:0.3rem 0;">Top vlna: ${window.kouleRadek(v.top_vlna)}</div>
+            ${v.sestavy ? `
+              <div style="margin:0.35rem 0;">Trojice 1: ${window.kouleRadek(v.sestavy.troj_1, "sm")}</div>
+              <div style="margin:0.35rem 0;">Trojice 2: ${window.kouleRadek(v.sestavy.troj_2, "sm")}</div>
+              <div style="margin:0.35rem 0;">Dvojice 1: ${window.kouleRadek(v.sestavy.dvoj_1, "sm")}</div>
+              <div style="margin:0.35rem 0;">Dvojice 2: ${window.kouleRadek(v.sestavy.dvoj_2, "sm")}</div>
+              <div style="margin:0.35rem 0;">Sóla: ${window.kouleRadek(v.sestavy.sola, "sm")}</div>` : ""}
+          </div>
+          <div class="card span-full">
+            <h2>🌊 Režimy čísel (top 15 dle skóre vlny)</h2>
+            <div style="overflow-x:auto;">
+            <table><thead><tr><th>Číslo</th><th>Režim</th><th>EMA %</th><th>Momentum</th>
+            <th>Hazard %</th><th>Gap</th><th>Prům. gap</th><th>Skóre</th></tr></thead>
+            <tbody>${(v.tabulka || []).slice(0, 15).map((x) => `
+              <tr><td>${window.koule(x.cislo)}</td>
+              <td style="color:${REZIM_BARVY[x.rezim] || "var(--text-dim)"}; font-weight:600;">${x.rezim}</td>
+              <td>${x.ema}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
+              <td>${x.hazard}</td><td>${x.gap}</td><td>${x.avg_gap}</td>
+              <td><b>${x.skore}</b></td></tr>`).join("")}</tbody></table>
+            </div>
+          </div>`);
+      }
+
       cards.push(`
         <div class="card span-full">
           <h2>🧪 Chi² test rovnoměrnosti</h2>

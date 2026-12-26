@@ -1,9 +1,14 @@
-import json, math, os, webbrowser
+import json, math, os, sys, webbrowser
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SDILENE_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "..", "..", "sdilene_moduly"))
+if SDILENE_DIR not in sys.path:
+    sys.path.insert(0, SDILENE_DIR)
+from vlna_momentum_modul import vlna_momentum_loterie
+
 ARCHIV_FILE = os.path.join(BASE_DIR, "sportka_archiv.json")
 OUT_JSON = os.path.join(BASE_DIR, "sportka_vysledky.json")
 OUT_HTML = os.path.join(BASE_DIR, "sportka_report.html")
@@ -342,6 +347,13 @@ def build_html_and_save(tahy, dod, adv):
         f.write(full_html)
 
     payload_pro = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "advanced": adv, "historie_10": tahy[-10:][::-1]}
+
+    # Vlna & Momentum dle losovací politiky Sportky – řady 1. tah / 2. tah / vše
+    t1 = [t["cisla"] for t in tahy if t["cas"] == "1. tah"]
+    t2 = [t["cisla"] for t in tahy if t["cas"] == "2. tah"]
+    payload_pro["vlna_momentum"] = vlna_momentum_loterie(
+        {"vše": [t["cisla"] for t in tahy], "1. tah": t1, "2. tah": t2}, k=6, rozsah=49
+    )
     payload_free = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "historie_2": tahy[-2:][::-1], "top_nejcastejsi": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: -adv["freq"][x])[:5]]}
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         json.dump({"pro": payload_pro, "free": payload_free}, f, ensure_ascii=False, indent=2)

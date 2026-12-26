@@ -23,9 +23,16 @@ import json
 import math
 import os
 import random
+import sys
 from collections import Counter, defaultdict
 from datetime import datetime
 from itertools import combinations
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+SDILENE_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "..", "..", "sdilene_moduly"))
+if SDILENE_DIR not in sys.path:
+    sys.path.insert(0, SDILENE_DIR)
+from vlna_momentum_modul import vlna_momentum_loterie
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 ARCHIV = os.path.join(BASE_DIR, "megamaxa_archiv.json")
@@ -319,6 +326,11 @@ def main():
     }
     payload_pro.update(analyza)
     payload_pro["extra_statistiky"] = mega
+
+    # Vlna & Momentum (sdílený modul, rodina Maxy)
+    payload_pro["vlna_momentum"] = vlna_momentum_loterie(
+        {"vše": [t["cisla"] for t in tahy]}, k=6, rozsah=49
+    )
 
     top = analyza["statistiky"]["nejcastejsi"]
     bot = analyza["statistiky"]["nejmene"]
