@@ -23,7 +23,7 @@ ROOT_DIR = os.path.abspath(os.path.join(BASE_DIR, ".."))
 SDILENE_DIR = os.path.join(ROOT_DIR, "sdilene_moduly")
 if SDILENE_DIR not in sys.path:
     sys.path.insert(0, SDILENE_DIR)
-from vlna_momentum_modul import vlna_momentum_loterie
+from vlna_momentum_modul import vlna_momentum_loterie, vlna_momentum_riad
 
 # ============================================================================
 #  KONFIGURACE LOTERIÍ
