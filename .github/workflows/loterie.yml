@@ -10,6 +10,14 @@ on:
       - 'loterie/allwyn/extrarenta/extrarenta_archiv.json'
       - 'loterie/allwyn/minirenta/minirenta_archiv.json'
       - 'loterie/maxa/megamaxa/megamaxa_archiv.json'
+      # změna výpočetního kódu → přepočet (payload se drží synchronně s kódem)
+      - 'loterie/maxa/2x_denne/vypocet_maxa_2x.py.py'
+      - 'loterie/allwyn/sportka/sportka_vse.py'
+      - 'loterie/maxa/megamaxa/vypocet_megamaxa.py'
+      - 'loterie/vypocet_klasik.py'
+      - 'sdilene_moduly/vlna_momentum_modul.py'
+      - 'sdilene_moduly/pokrocile_analyzy_modul.py'
+      - 'sdilene_moduly/rozbor_backtest_modul.py'
   workflow_dispatch: # Ruční spuštění tlačítkem
   schedule:
     # Běh VŽDY PO JEDNOTLIVÝCH TAZÍCH (časy SEČ zimní = UTC+1):

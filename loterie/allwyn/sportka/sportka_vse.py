@@ -1,4 +1,5 @@
 import json, math, os, sys, webbrowser
+# VERZE: 2 — přepínače dnů losování (st/pá/ne) + rozbor posledního tahu
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
