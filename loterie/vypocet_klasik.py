@@ -222,6 +222,168 @@ def spocti_statistiky(tahy, konfig):
     }
 
 
+# ============================================================================
+#  KŘÍŽOVÝ KONSENZUS 10 METOD (generalizovaný pro libovolnou loterii)
+# ============================================================================
+def konzensus_10_metod(tahy, k, rozsah):
+    """10 analytických metod, rank-vážené hlasování. Analýza: celá historie + 100 losování."""
+    n = len(tahy)
+    if n < 50:
+        return None
+
+    w100 = tahy[-100:]
+    posledni = tahy[-1]
+
+    freq_all = Counter(x for t in tahy for x in t)
+    freq100 = Counter(x for t in w100 for x in t)
+
+    last_idx = {}
+    gap_hist = defaultdict(list)
+    for i, t in enumerate(tahy):
+        for x in t:
+            if x in last_idx:
+                gap_hist[x].append(i - last_idx[x] - 1)
+            last_idx[x] = i
+    gaps = {c: (n - 1 - last_idx[c]) if c in last_idx else n for c in range(1, rozsah + 1)}
+    exp_gap = (rozsah - k) / k
+
+    ema150 = [k / rozsah] * (rozsah + 1)
+    a150 = 2.0 / 151.0
+    trans = defaultdict(Counter)
+    cooc = defaultdict(Counter)
+    for i, t in enumerate(tahy):
+        s_t = set(t)
+        for c in range(1, rozsah + 1):
+            ema150[c] = a150 * (1.0 if c in s_t else 0.0) + (1 - a150) * ema150[c]
+        if i > 0:
+            for a in tahy[i - 1]:
+                for b in t:
+                    trans[a][b] += 1
+        for a in t:
+            for b in t:
+                if a != b:
+                    cooc[a][b] += 1
+
+    def hazard(c):
+        gh = gap_hist.get(c, [])
+        if not gh or gaps[c] <= 0:
+            return 0.0
+        dosazeno = sum(1 for g in gh if g >= gaps[c])
+        padlo = sum(1 for g in gh if g == gaps[c])
+        return round(((padlo + 1.0) / (dosazeno + exp_gap + 1.0)) * 100.0, 2)
+
+    sedm = lambda c: (c - 1) // 7 if rozsah >= 42 else (c - 1) // 5
+    sedm100 = Counter(sedm(x) for t in w100 for x in t)
+    hoke_bloky = {b for b, _ in sedm100.most_common(3)}
+    pozice100 = [Counter() for _ in range(k)]
+    for t in w100:
+        for p, x in enumerate(sorted(t)):
+            pozice100[p][x] += 1
+    mod100 = Counter(x % 10 for t in w100 for x in t)
+
+    metody = [
+        ("Frekvence – celá historie", "nejčastější čísla za celou historii",
+         sorted(range(1, rozsah + 1), key=lambda c: (-freq_all[c], c))),
+        ("Frekvence – 100 losování", "nejčastější čísla v posledních 100 losováních",
+         sorted(range(1, rozsah + 1), key=lambda c: (-freq100[c], -freq_all[c], c))),
+        ("Gap tlak (COLD)", "čísla nejdéle nepadlá – tlak návratu",
+         sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c))),
+        ("EMA 150 (vlna)", "krátkodobý trend výskytu",
+         sorted(range(1, rozsah + 1), key=lambda c: (-ema150[c], c))),
+        ("Markovovi následníci", "nejčastější pokračování po číslech posledního tahu",
+         sorted(range(1, rozsah + 1),
+                key=lambda c: (-sum(trans[a][c] for a in posledni), -freq100[c], c))),
+        ("Spoluvýskyt", "čísla padající společně s čísly posledního tahu",
+         sorted(range(1, rozsah + 1),
+                key=lambda c: (-sum(cooc[a][c] for a in posledni), -freq100[c], c))),
+        ("Bloky – horké skupiny", "čísla z 3 nejhorkějších bloků (okno 100)",
+         sorted((c for c in range(1, rozsah + 1) if sedm(c) in hoke_bloky),
+                key=lambda c: (-freq100[c], c))),
+        ("Poziční četnost", f"nejčastější čísla na seřazených pozicích 1–{k} (okno 100)",
+         sorted((c for p in range(k) for c, _ in pozice100[p].most_common(3)),
+                key=lambda c: (-freq100[c], c))),
+        ("Koncové číslice", "čísla s horkými koncovkami mod 10 (okno 100)",
+         sorted(range(1, rozsah + 1), key=lambda c: (-mod100[c % 10], -freq100[c], c))),
+        ("Hazard zlomu mezery", "pravděpodobnost, že číslo právě ukončí gap",
+         sorted(range(1, rozsah + 1), key=lambda c: (-hazard(c), -freq100[c], c))),
+    ]
+
+    body = Counter()
+    podpora = defaultdict(list)
+    for nazev, popis, serazene in metody:
+        for i, c in enumerate(serazene[:8]):
+            body[c] += 8 - i
+            podpora[c].append(nazev)
+
+    top10 = [{"cislo": c, "body": b, "podpora": podpora[c]}
+             for c, b in body.most_common(10)]
+    return {
+        "metody": [{"nazev": m[0], "popis": m[1], "top": m[2][:8]} for m in metody],
+        "top10": top10,
+        "sloupec5": [x["cislo"] for x in top10[:5]],
+        "okno": f"posledních {len(w100)} losování + celá historie ({n} tahů)",
+    }
+
+
+def rozbor_posledniho_tahu(tahy_cisla, k, rozsah):
+    """Rozbor POSLEDNÍHO tahu: každé číslo -> pořadí frekvence, gap, přechod."""
+    if not tahy_cisla:
+        return None
+    n = len(tahy_cisla)
+    posledni = tahy_cisla[-1]
+
+    freq = Counter(x for t in tahy_cisla for x in t)
+    serazene = sorted(range(1, rozsah + 1), key=lambda c: (-freq[c], c))
+    rank = {c: i + 1 for i, c in enumerate(serazene)}
+
+    trans = defaultdict(Counter)
+    for i in range(n - 1):
+        for a in tahy_cisla[i]:
+            for b in tahy_cisla[i + 1]:
+                trans[a][b] += 1
+
+    import math
+    def poisson_p(obs, lam):
+        if lam <= 0 or obs <= 0:
+            return 1.0
+        term = math.exp(-lam)
+        cdf = term
+        for kk in range(1, obs):
+            term *= lam / kk
+            cdf += term
+        return max(0.0, min(1.0, 1.0 - cdf))
+
+    lam = n * k / rozsah / (rozsah / k)
+
+    detail = []
+    for c in posledni:
+        predchozi_idx = None
+        for i in range(n - 1):
+            if c in tahy_cisla[i]:
+                predchozi_idx = i
+        gap_pred = (n - 2 - predchozi_idx) if predchozi_idx is not None else None
+
+        top_prechod = trans[c].most_common(1)
+        prechod = None
+        if top_prechod:
+            m, cnt = top_prechod[0]
+            p = poisson_p(cnt, lam)
+            prechod = {"na": m, "pocet": cnt, "p": round(p, 4)}
+
+        detail.append({
+            "cislo": c,
+            "poradi_freq": rank.get(c, "-"),
+            "celkem_padlo": freq[c],
+            "gap_pred_tahem": gap_pred,
+            "nejsilnejsi_prechod": prechod,
+        })
+
+    return {
+        "cisla": sorted(posledni),
+        "detail": detail,
+    }
+
+
 def sestav_payloady(konfig):
     """PRO i FREE payload pro jednu loterii."""
     tahy = nacti_tahy(konfig)
@@ -246,9 +408,62 @@ def sestav_payloady(konfig):
     rozsah = statistiky["pravidla"]["rozsah"]
     rozsah_cislo = int(rozsah.split("–")[-1])
     pocet = statistiky["pravidla"]["pocet_cisel"]
-    payload_pro["vlna_momentum"] = vlna_momentum_loterie(
-        {"vše": [t["cisla"] for t in tahy]}, k=pocet, rozsah=rozsah_cislo
-    )
+    cisla_pro_vlnu = [t["cisla"] for t in tahy]
+
+    # --- Eurojackpot: K10 + rozbor + varianty dnů (úterý/pátek) ---
+    if konfig.get("klic_cisla") == "hlavni_poradi" and pocet == 5:
+        from datetime import datetime as _dt
+
+        def _den(datum_txt):
+            try:
+                return _dt.strptime(datum_txt, "%d.%m.%Y").weekday()
+            except (ValueError, TypeError):
+                return None
+
+        DNY_EJ = [("vše", None), ("úterý", 1), ("pátek", 4)]
+
+        def varianty_ej(tahy_list):
+            out = {}
+            for nazev, weekday in DNY_EJ:
+                if weekday is None:
+                    out[nazev] = tahy_list
+                else:
+                    out[nazev] = [t["cisla"] for t in tahy_list if _den(t["datum"]) == weekday]
+            return out
+
+        var_ej = varianty_ej(tahy)
+
+        payload_pro["vlna_momentum"] = {
+            nazev: vlna_momentum_riad(var_ej[nazev], k=5, rozsah=50)
+            for nazev in var_ej
+        }
+        payload_pro["konzensus_10"] = {
+            nazev: konzensus_10_metod(var_ej[nazev], k=5, rozsah=50)
+            for nazev in var_ej
+        }
+        payload_pro["rozbor_posledniho_tahu"] = rozbor_posledniho_tahu(
+            cisla_pro_vlnu, k=5, rozsah=50
+        )
+        # Euro čísla rozbor
+        euro_posledni = tahy[-1]["extra"]
+        if euro_posledni:
+            euro_hist = [t["extra"] for t in tahy if t["extra"]]
+            euro_freq = Counter(x for e in euro_hist for x in e)
+            euro_serazene = sorted(range(1, 13), key=lambda c: (-euro_freq.get(c, 0), c))
+            euro_rank = {c: i + 1 for i, c in enumerate(euro_serazene)}
+            payload_pro["rozbor_posledniho_tahu"]["euro_cisla"] = {
+                "cisla": euro_posledni,
+                "detail": [
+                    {"cislo": c, "poradi_freq": euro_rank.get(c, "-"),
+                     "celkem_padlo": euro_freq.get(c, 0)}
+                    for c in euro_posledni
+                ],
+            }
+    else:
+        # Ostatní klasické loterie: jen vlna (bez K10/rozboru)
+        payload_pro["vlna_momentum"] = vlna_momentum_loterie(
+            {"vše": cisla_pro_vlnu}, k=pocet, rozsah=rozsah_cislo
+        )
 
     cetnost_top = statistiky["statistiky"]["nejcastejsi"]
     cetnost_bottom = statistiky["statistiky"]["nejmene"]

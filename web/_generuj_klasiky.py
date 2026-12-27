@@ -8,10 +8,10 @@ import os
 BASE = os.path.dirname(os.path.abspath(__file__))
 
 KONFIG = {
-    "eurojackpot": {"nazev": "Eurojackpot", "emoji": "⭐", "popis": "5 čísel z 50 + 2 Euro čísla z 12"},
     "extrarenta":  {"nazev": "Extra renta", "emoji": "💰", "popis": "7 čísel + doplňkové číslo (Allwyn)"},
     "minirenta":   {"nazev": "Mini renta", "emoji": "🪙", "popis": "7 čísel, denní losování (Allwyn)"},
 }
+# Eurojackpot má vlastní stránku (K10 + rozbor + dny út/pá) — web/eurojackpot.html
 # Mega Maxa má vlastní stránku (rodina Maxy) — web/megamaxa.html
 
 SABLONA = """<!DOCTYPE html>
