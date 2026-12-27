@@ -24,6 +24,7 @@ SDILENE_DIR = os.path.join(ROOT_DIR, "sdilene_moduly")
 if SDILENE_DIR not in sys.path:
     sys.path.insert(0, SDILENE_DIR)
 from vlna_momentum_modul import vlna_momentum_loterie, vlna_momentum_riad
+from turnaj_strategii_modul import turnaj_strategii_t1_t5
 
 # ============================================================================
 #  KONFIGURACE LOTERIÍ
@@ -439,6 +440,12 @@ def sestav_payloady(konfig):
         }
         payload_pro["konzensus_10"] = {
             nazev: konzensus_10_metod(var_ej[nazev], k=5, rozsah=50)
+            for nazev in var_ej
+        }
+        # Turnaj strategií T1–T5 (sloupce 5 čísel, max 2 pro tah) – dle dne
+        payload_pro["turnaj_strategii"] = {
+            nazev: turnaj_strategii_t1_t5(var_ej[nazev], k=5, rozsah=50,
+                                          min_historie=120, krok=15)
             for nazev in var_ej
         }
         payload_pro["rozbor_posledniho_tahu"] = rozbor_posledniho_tahu(

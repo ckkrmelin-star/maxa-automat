@@ -218,7 +218,42 @@
     }
 
     // ================================================================
-    //  4. Statistiky + Euro čísla
+    //  4. Turnaj strategií (T1–T5) — sloupce 5 čísel, max 2 pro tah
+    // ================================================================
+    function kartaTurnaj(tr) {
+      if (!tr) return "";
+      const rows = (tr.strategie || []).map(s => `
+        <tr>
+          <td><b>${s.kod}</b></td>
+          <td><b>${s.nazev}</b><br><small style="color:var(--text-dim);">${s.popis}</small></td>
+          <td>${kouleMax(s.cisla, "sm")}</td>
+          <td>${s.prumer != null ? `<b>${s.prumer.toFixed(2)}</b> <small style="color:var(--text-dim)">(${s.checkpointy}×)</small>` : "—"}</td>
+        </tr>`).join("");
+      const sloupce = (tr.sloupce || []).map(sl => `
+        <div class="sloupec-hlavni">
+          <div class="nadpis">🎫 ${sl.nazev} <small style="font-weight:400; color:var(--text-dim);">· ${sl.zdroj}</small></div>
+          <div>${window.kouleRadek(sl.cisla)}</div>
+        </div>`).join("");
+      const bt = tr.backtest || {};
+      return `
+      <div class="card sekce span-full">
+        <h2><span class="cislo">4</span> Turnaj strategií (T1–T5) — 2 sloupce <small style="color:var(--text-dim)">[${vybranyDen}]</small></h2>
+        <div class="popis">
+          5 strategií turnaje vybírá <b>sloupce 5 čísel</b> (hlavní čísla 1–50; Euro čísla
+          se losují zvlášť — viz Statistiky). Zpětný walk-forward test
+          (${bt.checkpointy || 0} checkpointů, náhoda Ø ≈ ${(bt.nahoda || 0.5).toFixed(2)} zásahu)
+          určuje vítěze. Nabídka: <b>max 2 sloupce pro tah</b>. ${tr.okno || ""}
+        </div>
+        <div class="dva-sloupce">${sloupce}</div>
+        <div style="overflow-x:auto; margin-top:0.6rem;">
+        <table><thead><tr><th style="width:48px">Kód</th><th style="width:34%">Strategie z turnaje</th><th style="width:24%">Sloupec (5 čísel)</th><th>Ø zásahů (zpětný test)</th></tr></thead>
+        <tbody>${rows}</tbody></table>
+        </div>
+      </div>`;
+    }
+
+    // ================================================================
+    //  5. Statistiky + Euro čísla
     // ================================================================
     function kartaStatistiky(d) {
       const s = d.statistiky || {};
@@ -246,7 +281,7 @@
 
       return `
       <div class="card sekce span-full">
-        <h2><span class="cislo">4</span> Statistiky z celé historie</h2>
+        <h2><span class="cislo">5</span> Statistiky z celé historie</h2>
         <div class="dva-sloupce">
           <div>
             <div class="popis">🔥 TOP 10: ${window.kouleRadek(top.map(x => x.cislo), "sm")}</div>
@@ -309,6 +344,7 @@
       const k10 = cloudData.konzensus_10 || {};
       const vl = cloudData.vlna_momentum || {};
       const roz = cloudData.rozbor_posledniho_tahu || {};
+      const trn = cloudData.turnaj_strategii || {};
       const den = vybranyDen;
 
       document.getElementById("denBar").style.display = "flex";
@@ -320,6 +356,7 @@
         ${kartaRozbor(roz, roz.euro_cisla)}
         ${kartaK10(k10[den], "Křížový konsenzus 10 metod")}
         ${kartaVlna(vl[den])}
+        ${kartaTurnaj(trn[den])}
         ${kartaStatistiky(cloudData)}`;
     }
 
