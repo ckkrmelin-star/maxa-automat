@@ -34,7 +34,7 @@
                   ceny: { tyden: 58,  mesic: 190, ctvrtleti: 490 },
                   popis: "1 000+ tahů, hlavní + Euro čísla" },
     "20mega":   { nazev: "20 Mega", stranka: "/20mega.html",
-                  ceny: { tyden: 48,  mesic: 150, ctvrtleti: 390 },
+                  ceny: { tyden: 79,  mesic: 270, ctvrtleti: 690 },
                   popis: "20 čísel z 80, denní losování" },
     extrarenta: { nazev: "Extra renta", stranka: "/extrarenta.html",
                   ceny: { tyden: 48,  mesic: 150, ctvrtleti: 390 },

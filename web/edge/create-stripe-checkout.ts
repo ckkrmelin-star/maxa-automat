@@ -53,12 +53,18 @@ const CENY: Record<string, Record<string, string>> = {
     monthly:   "price_1UqofzJxx0MRPlfjhBSv1nwF", // 150 Kč / měsíc
     quarterly: "price_1Uqog0Jxx0MRPlfjItZeqNET", // 390 Kč / 3 měsíce
   },
+  "20mega": {
+    weekly:    "price_1UrK9XJxx0MRPlfjGtkWkzbd", // 79 Kč, one-time (7 dní)
+    monthly:   "price_1UrK9YJxx0MRPlfjCemPdg6Z", // 270 Kč / měsíc
+    quarterly: "price_1UrK9ZJxx0MRPlfj24yhgu3G", // 690 Kč / 3 měsíce
+  },
 };
 
 // web používá "maxa", Stripe metadata dle zadání "maxa_2x"
 const WEB_LOTERIE: Record<string, string> = {
   maxa_2x: "maxa", megamaxa: "megamaxa", sportka: "sportka",
   eurojackpot: "eurojackpot", extrarenta: "extrarenta", minirenta: "minirenta",
+  "20mega": "20mega",
 };
 
 const PLAN_NAZVY: Record<string, string> = {

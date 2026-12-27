@@ -69,6 +69,12 @@ PRODUKTY = [
         "nazev": "Historie Loterie PRO – Mini renta",
         "ceny": {"tyden": 48, "mesic": 150, "ctvrtleti": 390},
     },
+    {
+        "web_id": "20mega",
+        "stripe_lottery_id": "20mega",
+        "nazev": "Historie Loterie PRO – 20 Mega",
+        "ceny": {"tyden": 79, "mesic": 270, "ctvrtleti": 690},
+    },
 ]
 
 DNY_CEST = {"tyden": "Týdenní zkušební (bez opakování)", "mesic": "Měsíční",
