@@ -50,6 +50,25 @@
     .metoda-nazev { font-weight: 600; min-width: 170px; }
     .metoda-popis { color: var(--text-dim); font-size: 0.76rem; flex: 1; min-width: 200px; }
     .dva-sloupce { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }
+
+    /* --- PWA / mobilní optimalizace --- */
+    @media (max-width: 640px) {
+      .den-bar {
+        position: sticky; top: 0; z-index: 20;
+        flex-wrap: nowrap; overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 0.55rem 0.7rem; margin-bottom: 0.7rem;
+      }
+      .den-bar .label { font-size: 0.75rem; white-space: nowrap; }
+      .den-btn { padding: 0.3rem 0.75rem; font-size: 0.76rem; white-space: nowrap; }
+      .den-info { display: none; }
+      .dva-sloupce { grid-template-columns: 1fr; gap: 0.7rem; }
+      .metoda-radek { flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.3rem 0; }
+      .metoda-nazev { min-width: 0; font-size: 0.78rem; }
+      .metoda-popis { min-width: 0; font-size: 0.72rem; }
+      .sloupec-hlavni { padding: 0.5rem 0.7rem; }
+      .sekce h2 .cislo { min-width: 22px; height: 22px; font-size: 0.72rem; }
+    }
   </style>
 </head>
 <body>
@@ -165,7 +184,7 @@
           <span>${window.kouleRadek(m.top.slice(0, 6), "sm")}</span>
         </div>`).join("");
       return `
-      <div class="card sekce">
+      <div class="card sekce span-full">
         <h2><span class="cislo">${rada}</span> ${titulek}</h2>
         <div class="popis">10 analytických metod hlasuje rank-váženě (top 8 → 8…1 bodů). ${ktor.okno || ""}</div>
         <div class="sloupec-hlavni">
@@ -195,16 +214,16 @@
         <td>${x.ema}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
         <td>${x.hazard}</td><td>${x.gap}</td><td><b>${x.skore}</b></td></tr>`).join("");
       return `
-      <div class="card sekce">
+      <div class="card sekce span-full">
         <h2><span class="cislo">${rada}</span> ${titulek}</h2>
         <div class="popis">Režimy čísel — EMA 150, momentum, hazard % (samostatná řada).</div>
         <div class="dva-sloupce">
           <div>
-            <div class="popis">🔥 Rozjetá vlna: ${v.rozjeta_vlna.length ? window.kouleRadek(v.rozjeta_vlna, "sm") : "—"}</div>
-            <div class="popis">🔄 Zdravý návrat: ${v.zdravy_navrat.length ? window.kouleRadek(v.zdravy_navrat, "extra sm") : "—"}</div>
-            <div class="popis">❄️ Zmrzlá: ${v.zmrzla.length ? window.kouleRadek(v.zmrzla, "sm") : "—"}</div>
-            <div class="popis">⚡ Hazard top: ${window.kouleRadek(v.hazard_top, "extra sm")}</div>
-            <div class="popis">🎯 Top vlna: ${window.kouleRadek(v.top_vlna, "sm")}</div>
+            <div class="popis">🔥 Rozjetá vlna: ${kouleMax(v.rozjeta_vlna, "sm")}</div>
+            <div class="popis">🔄 Zdravý návrat: ${kouleMax(v.zdravy_navrat, "extra sm")}</div>
+            <div class="popis">❄️ Zmrzlá: ${kouleMax(v.zmrzla, "sm")}</div>
+            <div class="popis">⚡ Hazard top: ${kouleMax(v.hazard_top, "extra sm")}</div>
+            <div class="popis">🎯 Top vlna: ${kouleMax(v.top_vlna, "sm")}</div>
           </div>
           <div style="overflow-x:auto;">
             <table><thead><tr><th>Č</th><th>Režim</th><th>EMA</th><th>Mom</th><th>Haz%</th><th>Gap</th><th>Skóre</th></tr></thead>
@@ -212,6 +231,14 @@
           </div>
         </div>
       </div>`;
+    }
+
+    // zobrazení max 8 čísel + indikátor zbytku
+    function kouleMax(arr, trida) {
+      const zobrazeno = (arr || []).slice(0, 8);
+      const zbytek = (arr || []).length - zobrazeno.length;
+      return (zobrazeno.length ? window.kouleRadek(zobrazeno, trida) : "—") +
+             (zbytek > 0 ? ` <small style="color:var(--text-dim)">+${zbytek} dalších</small>` : "");
     }
 
     // =================================================================

@@ -344,9 +344,42 @@ footer {
 footer a { color: var(--text-dim); text-decoration: none; }
 footer a:hover { color: var(--accent); }
 
-/* ---------- Responsivita ---------- */
+/* ---------- Responsivita / PWA ---------- */
 @media (max-width: 640px) {
-  body { padding: 0.7rem; }
-  header { padding: 0.9rem 1rem; }
-  .cards-grid { grid-template-columns: 1fr; }
+  body { padding: 0.5rem; font-size: 0.9rem; -webkit-text-size-adjust: 100%; }
+  header { padding: 0.7rem 0.8rem; border-radius: 10px; gap: 0.6rem; }
+  header h1 { font-size: 1.02rem; }
+  header h1 .badge { font-size: 0.72rem; }
+  .status-line { font-size: 0.72rem; }
+  .auth-bar { gap: 0.3rem; }
+  .auth-bar .btn-outline { padding: 0.38rem 0.65rem; font-size: 0.74rem; }
+  .user-pill { font-size: 0.7rem; padding: 0.22rem 0.6rem; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cards-grid { grid-template-columns: 1fr; gap: 0.7rem; margin-top: 0.7rem; }
+  .card { padding: 0.85rem 0.9rem; border-radius: 10px; }
+  .card h2 { font-size: 0.9rem; padding-bottom: 0.35rem; }
+  .card .popis { font-size: 0.73rem; }
+  .ball { min-width: 26px; height: 26px; font-size: 0.76rem; margin-right: 3px; }
+  .ball.sm { min-width: 22px; height: 22px; font-size: 0.68rem; }
+  table { font-size: 0.75rem; }
+  th, td { padding: 4px 4px; }
+  .pill { font-size: 0.74rem; padding: 2px 8px 2px 3px; }
+  .disclaimer-bar { font-size: 0.68rem; padding: 0.5rem 0.7rem; margin-bottom: 0.7rem; }
+  footer { font-size: 0.68rem; margin-top: 1.2rem; gap: 0.5rem; }
+  .paywall-box { padding: 1rem; }
+  .paywall-box .cena { font-size: 1.3rem; }
+  .pricing-grid { gap: 0.6rem; }
+  .plan-card { padding: 0.8rem 0.7rem; }
+  .loterie-card { padding: 0.9rem 0.9rem; }
+  .loterie-grid { grid-template-columns: 1fr; }
+  .draw-strip { gap: 0.5rem; }
+  .draw-box { min-width: 160px; }
+  .modal-card { padding: 1rem; }
 }
+
+/* PWA: bez výběru textu na ovládacích prvcích, plynulé scrollování */
+button, .den-btn, .btn-outline, .btn-primary {
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: manipulation;
+}
+body { -webkit-overflow-scrolling: touch; }

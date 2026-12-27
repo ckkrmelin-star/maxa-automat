@@ -180,20 +180,26 @@
           "ZMRZLE": "var(--red)",
           "UTLUM": "var(--amber)",
         };
+        const kouleMax = (arr, trida) => {
+          const zobrazeno = (arr || []).slice(0, 8);
+          const zbytek = (arr || []).length - zobrazeno.length;
+          return (zobrazeno.length ? window.kouleRadek(zobrazeno, trida) : "—") +
+                 (zbytek > 0 ? ` <small style="color:var(--text-dim)">+${zbytek} dalších</small>` : "");
+        };
         cards.push(`
-          <div class="card">
+          <div class="card span-full">
             <h2>🌊 Živá Vlna &amp; Momentum</h2>
             <div class="popis">Režimy čísel — EMA 150 (vlna), momentum (20 vs 500 tahů),
             hazard % (pravděpodobnost zlomu mezery). Práhy normalizovány na četnost
             losování této loterie.</div>
             <div class="popis">🔥 Rozjetá vlna:</div>
-            <div>${v.rozjeta_vlna.length ? window.kouleRadek(v.rozjeta_vlna) : "<span class='meta'>žádná</span>"}</div>
+            <div>${kouleMax(v.rozjeta_vlna)}</div>
             <div class="popis" style="margin-top:0.6rem;">🔄 Zdravý návrat:</div>
-            <div>${v.zdravy_navrat.length ? window.kouleRadek(v.zdravy_navrat, "extra") : "<span class='meta'>žádná</span>"}</div>
+            <div>${kouleMax(v.zdravy_navrat, "extra")}</div>
             <div class="popis" style="margin-top:0.6rem;">❄️ Zmrzlá (vyřadit z D/T):</div>
-            <div>${v.zmrzla.length ? window.kouleRadek(v.zmrzla) : "<span class='meta'>žádná</span>"}</div>
+            <div>${kouleMax(v.zmrzla)}</div>
             <div class="popis" style="margin-top:0.6rem;">⚡ Hazard top:</div>
-            <div>${window.kouleRadek(v.hazard_top, "extra")}</div>
+            <div>${kouleMax(v.hazard_top, "extra")}</div>
           </div>
           <div class="card">
             <h2>🎯 Sestavy dle vlny</h2>
