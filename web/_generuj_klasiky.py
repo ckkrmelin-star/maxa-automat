@@ -29,6 +29,15 @@ SABLONA = """<!DOCTYPE html>
     .draw-strip {{ display: flex; flex-wrap: wrap; gap: 0.8rem; }}
     .draw-box {{ background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; min-width: 200px; }}
     .draw-meta {{ display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem; }}
+    .sekce h2 {{ display: flex; align-items: baseline; gap: 0.6rem; }}
+    .sekce h2 .cislo {{
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 26px; height: 26px; border-radius: 7px;
+      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent); font-size: 0.82rem; font-weight: 700;
+    }}
+    .dva-sloupce {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }}
+    @media (max-width: 640px) {{ .dva-sloupce {{ grid-template-columns: 1fr; gap: 0.7rem; }} }}
   </style>
 </head>
 <body>

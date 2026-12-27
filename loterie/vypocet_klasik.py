@@ -96,6 +96,7 @@ def nacti_tahy(konfig):
             "datum": item.get("datum"),
             "iso": item.get("iso_datum") or item.get("datum"),
             "cisla": sorted(cisla),
+            "poradi": cisla,
             "extra": sorted(extra),
         })
     tahy.sort(key=lambda t: t["iso"] or "")
@@ -385,6 +386,91 @@ def rozbor_posledniho_tahu(tahy_cisla, k, rozsah):
     }
 
 
+def prechody_odchylky_rovnomernosti(tahy, k, rozsah, top=12):
+    """Odchylky Markovových přechodů od rovnoměrnosti (ER/MR profil).
+    Porovná pozorované počty přechodů a→b mezi sousedními tahy
+    s očekávanou hodnotou při uniformním losování
+    E = (n−1)·(k/rozsah)² a vrátí největší kladné (horké) i záporné
+    (studené) odchylky s indexem a z-skóre."""
+    n = len(tahy)
+    if n < 30:
+        return None
+    trans = defaultdict(Counter)
+    for i in range(n - 1):
+        for a in tahy[i]["cisla"]:
+            for b in tahy[i + 1]["cisla"]:
+                trans[a][b] += 1
+    e_par = (n - 1) * (k / rozsah) ** 2
+    if e_par <= 0:
+        return None
+
+    zaznamy = []
+    for a in range(1, rozsah + 1):
+        for b in range(1, rozsah + 1):
+            obs = trans[a][b]
+            zaznamy.append({
+                "a": a, "b": b, "pocet": obs, "ocekavano": round(e_par, 1),
+                "index": round(obs / e_par, 2),
+                "z": round((obs - e_par) / math.sqrt(e_par), 1),
+            })
+
+    hot = sorted(zaznamy, key=lambda x: (-x["pocet"], x["a"], x["b"]))[:top]
+    cold = sorted(zaznamy, key=lambda x: (x["pocet"], x["a"], x["b"]))[:top]
+
+    # agregace: nejvíc "atypické" prameny i cíle (suma |z| přes všechny přechody)
+    z_pramen = {c: 0.0 for c in range(1, rozsah + 1)}
+    z_cil = {c: 0.0 for c in range(1, rozsah + 1)}
+    for z in zaznamy:
+        z_pramen[z["a"]] += z["z"]
+        z_cil[z["b"]] += z["z"]
+    # pramen: suma z = (odchod − očekávané odchody); kladné = "přesypává víc"
+    top_prameny = sorted(z_pramen, key=lambda c: (-z_pramen[c], c))[:6]
+    top_cile = sorted(z_cil, key=lambda c: (-z_cil[c], c))[:6]
+
+    return {
+        "ocekavano_par": round(e_par, 1),
+        "pocet_prechodu": (n - 1) * k * k,
+        "hot": hot,
+        "cold": cold,
+        "atypicke_prameny": [{"cislo": c, "suma_z": round(z_pramen[c], 1)} for c in top_prameny],
+        "atypicke_cile": [{"cislo": c, "suma_z": round(z_cil[c], 1)} for c in top_cile],
+    }
+
+
+def pozicni_analyza(tahy, k, rozsah, top=3):
+    """Poziční analýza (ER/MR profil): nejčastější čísla na seřazených
+    pozicích 1–k i v pořadí tažení z osudu (1.–k. míček)."""
+    n = len(tahy)
+    if n < 30:
+        return None
+    poz_serazene = [Counter() for _ in range(k)]
+    poz_poradi = [Counter() for _ in range(k)]
+    ma_poradi = False
+    for t in tahy:
+        for p, c in enumerate(t["cisla"]):
+            poz_serazene[p][c] += 1
+        poradi = t.get("poradi") or []
+        if poradi:
+            ma_poradi = True
+            for p, c in enumerate(poradi):
+                if p < k:
+                    poz_poradi[p][c] += 1
+
+    def blok(counters):
+        out = []
+        for p, cnt in enumerate(counters):
+            nej = [{"cislo": c, "pocet": c_n, "podil_pct": round(100.0 * c_n / n, 1)}
+                   for c, c_n in cnt.most_common(top)]
+            out.append({"pozice": p + 1, "top": nej})
+        return out
+
+    return {
+        "serazene": blok(poz_serazene),
+        "poradi_tazeni": blok(poz_poradi) if ma_poradi else None,
+        "n": n,
+    }
+
+
 def sestav_payloady(konfig):
     """PRO i FREE payload pro jednu loterii."""
     tahy = nacti_tahy(konfig)
@@ -467,10 +553,17 @@ def sestav_payloady(konfig):
                 ],
             }
     else:
-        # Ostatní klasické loterie: jen vlna (bez K10/rozboru)
-        payload_pro["vlna_momentum"] = vlna_momentum_loterie(
-            {"vše": cisla_pro_vlnu}, k=pocet, rozsah=rozsah_cislo
-        )
+        # Extra renta / Mini renta: VLASTNÍ analytický profil (ne kopie
+        # ostatních loterií) — odchylky přechodů od rovnoměrnosti a poziční
+        # analýza. Bez historie 10 tahů, markov karet, vlny ani turnaje.
+        payload_pro["prechody_odchylky"] = prechody_odchylky_rovnomernosti(
+            tahy, k=pocet, rozsah=rozsah_cislo)
+        payload_pro["pozicni_analyza"] = pozicni_analyza(
+            tahy, k=pocet, rozsah=rozsah_cislo)
+        payload_pro.pop("historie_10", None)
+        payload_pro.pop("markov_posledni", None)
+        if "markov_tip" in (payload_pro.get("predikce") or {}):
+            payload_pro["predikce"].pop("markov_tip", None)
 
     cetnost_top = statistiky["statistiky"]["nejcastejsi"]
     cetnost_bottom = statistiky["statistiky"]["nejmene"]

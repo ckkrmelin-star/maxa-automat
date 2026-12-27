@@ -67,11 +67,74 @@
       const extraNazev = (d.pravidla || {}).extra_nazev;
       const cards = [];
 
-      cards.push(`
-        <div class="card span-full">
-          <h2>Poslední tahy (10) · ${d.obdobi ? d.obdobi.od + " – " + d.obdobi.do : ""}</h2>
-          ${tahStripka(d.historie_10, extraNazev)}
-        </div>`);
+      // ---- 1. Odchylky přechodů od rovnoměrnosti (ER/MR profil) ----
+      if (d.prechody_odchylky) {
+        const pd = d.prechody_odchylky;
+        const radekP = (x) => `<tr>
+          <td>${window.koule(x.a, "sm")} → ${window.koule(x.b, "sm")}</td>
+          <td><b>${x.pocet}×</b></td><td>${x.ocekavano}×</td>
+          <td><b style="color:${x.index >= 1 ? "var(--green)" : "var(--red)"};">${x.index}×</b></td>
+          <td>${x.z > 0 ? "+" : ""}${x.z}</td></tr>`;
+        const hlavaP = `<thead><tr><th>Přechod a→b</th><th>Pozor.</th><th>Oček.</th><th>Index</th><th>z</th></tr></thead>`;
+        const prameny = (pd.atypicke_prameny || []).map((x) =>
+          `<span class="pill">${window.koule(x.cislo, "sm")}<small>Σz ${x.suma_z}</small></span>`).join("");
+        const cile = (pd.atypicke_cile || []).map((x) =>
+          `<span class="pill">${window.koule(x.cislo, "sm")}<small>Σz ${x.suma_z}</small></span>`).join("");
+        cards.push(`
+          <div class="card sekce span-full">
+            <h2><span class="cislo">1</span> Odchylky přechodů od rovnoměrnosti</h2>
+            <div class="popis">
+              Markovovy přechody a→b mezi sousedními tahy vs očekávaná hodnota
+              uniformního losování (${pd.ocekavano_par}× na pár, celkem ${pd.pocet_prechodu.toLocaleString("cs-CZ")} přechodů).
+              Index &gt; 1 = častější než očekávání, z = odchylka v směrodatných odchylkách.
+            </div>
+            <div class="dva-sloupce">
+              <div style="overflow-x:auto;">
+                <div class="popis" style="font-weight:600;">🔥 Horké přechody (nejčastější nad očekáváním):</div>
+                <table>${hlavaP}<tbody>${(pd.hot || []).map(radekP).join("")}</tbody></table>
+              </div>
+              <div style="overflow-x:auto;">
+                <div class="popis" style="font-weight:600;">❄️ Studené přechody (nejvíc pod očekáváním):</div>
+                <table>${hlavaP}<tbody>${(pd.cold || []).map(radekP).join("")}</tbody></table>
+              </div>
+            </div>
+            <div class="popis" style="margin-top:0.7rem;">➡️ Nejatypičtější prameny (přesypávají víc, Σ z): ${prameny}</div>
+            <div class="popis" style="margin-top:0.4rem;">⬅️ Nejatypičtější cíle (přijímají víc, Σ z): ${cile}</div>
+          </div>`);
+      }
+
+      // ---- 2. Poziční analýza (ER/MR profil) ----
+      if (d.pozicni_analyza) {
+        const pa = d.pozicni_analyza;
+        const radekPoz = (z) => (z || []).map((x) => `
+          <tr><td><b>${x.pozice}.</b></td>
+          <td>${(x.top || []).map((t) => `${window.koule(t.cislo, "sm")} <small>${t.pocet}× (${t.podil_pct}%)</small>`).join(" ")}</td></tr>`).join("");
+        const hlavaPoz = `<thead><tr><th style="width:60px">Pozice</th><th>Nejčastější čísla</th></tr></thead>`;
+        cards.push(`
+          <div class="card sekce span-full">
+            <h2><span class="cislo">2</span> Poziční analýza</h2>
+            <div class="popis">Nejčastější čísla na jednotlivých pozicích (${pa.n} tahů). Seřazená pozice = vzestupné pořadí v tahu; pořadí tažení = místo v sledu z osudu.</div>
+            <div class="dva-sloupce">
+              <div style="overflow-x:auto;">
+                <div class="popis" style="font-weight:600;">🔢 Seřazená pozice (vzestupně 1 → ${((pa.serazene || []).length)}):</div>
+                <table>${hlavaPoz}<tbody>${radekPoz(pa.serazene)}</tbody></table>
+              </div>
+              <div style="overflow-x:auto;">
+                ${pa.poradi_tazeni ? `
+                <div class="popis" style="font-weight:600;">🎯 Pořadí tažení z osudu (1. – ${((pa.poradi_tazeni || []).length)}. míček):</div>
+                <table>${hlavaPoz}<tbody>${radekPoz(pa.poradi_tazeni)}</tbody></table>` : ""}
+              </div>
+            </div>
+          </div>`);
+      }
+
+      if (d.historie_10 && d.historie_10.length) {
+        cards.push(`
+          <div class="card span-full">
+            <h2>Poslední tahy (10) · ${d.obdobi ? d.obdobi.od + " – " + d.obdobi.do : ""}</h2>
+            ${tahStripka(d.historie_10, extraNazev)}
+          </div>`);
+      }
 
       cards.push(`
         <div class="card">
@@ -89,8 +152,9 @@
           <div>${window.kouleRadek((p.hot || {}).cisla)}</div>
           <div class="popis" style="margin-top:0.7rem;">${(p.cold || {}).popis || ""}</div>
           <div>${window.kouleRadek((p.cold || {}).cisla)}</div>
-          <div class="popis" style="margin-top:0.7rem;">${(p.markov_tip || {}).popis || ""}</div>
-          <div>${window.kouleRadek((p.markov_tip || {}).cisla, "extra")}</div>
+          ${p.markov_tip ? `
+          <div class="popis" style="margin-top:0.7rem;">${p.markov_tip.popis || ""}</div>
+          <div>${window.kouleRadek(p.markov_tip.cisla, "extra")}</div>` : ""}
         </div>`);
 
       cards.push(`
@@ -118,15 +182,17 @@
             `<tr><td>${window.kouleRadek(x.cisla, "sm")}</td><td><b>${x.pocet}×</b> společně</td></tr>`).join("")}</tbody></table>
         </div>`);
 
-      cards.push(`
-        <div class="card">
-          <h2>➡️ Markovovi následníci (po posledním tahu)</h2>
-          <div class="popis">Nejčastější pokračování čísel z posledního tahu v dalším tahu.</div>
-          ${(d.markov_posledni || []).map((m) => `
-            <div style="margin:0.35rem 0;">
-              ${window.koule(m.z)} → ${(m.naslednici || []).map((n) => window.koule(n.cislo, "extra") + `<small style="color:var(--text-dim);">(${n.pocet}×) </small>`).join("")}
-            </div>`).join("")}
-        </div>`);
+      if (d.markov_posledni && d.markov_posledni.length) {
+        cards.push(`
+          <div class="card">
+            <h2>➡️ Markovovi následníci (po posledním tahu)</h2>
+            <div class="popis">Nejčastější pokračování čísel z posledního tahu v dalším tahu.</div>
+            ${(d.markov_posledni || []).map((m) => `
+              <div style="margin:0.35rem 0;">
+                ${window.koule(m.z)} → ${(m.naslednici || []).map((n) => window.koule(n.cislo, "extra") + `<small style="color:var(--text-dim);">(${n.pocet}×) </small>`).join("")}
+              </div>`).join("")}
+          </div>`);
+      }
 
       if (d.extra_statistiky && d.extra_statistiky.nejcastejsi) {
         const e = d.extra_statistiky;
