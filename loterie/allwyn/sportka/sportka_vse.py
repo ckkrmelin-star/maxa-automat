@@ -7,11 +7,88 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SDILENE_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "..", "..", "sdilene_moduly"))
 if SDILENE_DIR not in sys.path:
     sys.path.insert(0, SDILENE_DIR)
-from vlna_momentum_modul import vlna_momentum_loterie
+from vlna_momentum_modul import vlna_momentum_riad
 
 ARCHIV_FILE = os.path.join(BASE_DIR, "sportka_archiv.json")
 OUT_JSON = os.path.join(BASE_DIR, "sportka_vysledky.json")
 OUT_HTML = os.path.join(BASE_DIR, "sportka_report.html")
+
+def rozbor_posledniho_tahu(tahy_cisla, tahy_datum, k=6, rozsah=49):
+    """Rozbor POSLEDNÍHO tahu jedné řady: každé vylosované číslo ->
+    pořadí frekvence, gap před tahem, nejsilnější přechod (obecný i do příštího
+    tahu stejné řady). Vrací dict pro payload."""
+    if not tahy_cisla:
+        return None
+    n = len(tahy_cisla)
+    posledni = tahy_cisla[-1]
+
+    freq = Counter(x for t in tahy_cisla for x in t)
+    serazene = sorted(range(1, rozsah + 1), key=lambda c: (-freq[c], c))
+    rank = {c: i + 1 for i, c in enumerate(serazene)}
+
+    # gap před tahem pro čísla posledního tahu
+    last_idx = {}
+    for i, t in enumerate(tahy_cisla):
+        for x in t:
+            last_idx[x] = i
+
+    # přechody: obecné (další tah řady) a "pristi stejny tah" = v řadě je to
+    # přímo následující tah -> počítáme a->b pro sousední tahy
+    trans = defaultdict(Counter)
+    for i in range(n - 1):
+        for a in tahy_cisla[i]:
+            for b in tahy_cisla[i + 1]:
+                trans[a][b] += 1
+
+    # Poissonův test: číslo a -> b, kolikrát vs očekávání
+    n_opp = Counter()
+    for t in tahy_cisla:
+        for x in t:
+            n_opp[x] += 1
+    lam = n / (rozsah / k)  # očekávaný počet přechodů na pár
+
+    import math
+    def poisson_p(obs, lam):
+        if lam <= 0 or obs <= 0:
+            return 1.0
+        term = math.exp(-lam)
+        cdf = term
+        for kk in range(1, obs):
+            term *= lam / kk
+            cdf += term
+        return max(0.0, min(1.0, 1.0 - cdf))
+
+    detail = []
+    for c in posledni:
+        gap_pred = (n - 2 - last_idx[c]) if c in last_idx and last_idx[c] < n - 1 else None
+        # gap před posledním tahem = pozice předtím
+        predchozi_idx = None
+        for i in range(n - 1):
+            if c in tahy_cisla[i]:
+                predchozi_idx = i
+        gap_pred = (n - 2 - predchozi_idx) if predchozi_idx is not None else None
+
+        top_prechod = trans[c].most_common(1)
+        prechod = None
+        if top_prechod:
+            m, cnt = top_prechod[0]
+            p = poisson_p(cnt, lam * (freq[c] / max(1, n)) * rozsah / 6.0)
+            prechod = {"na": m, "pocet": cnt, "p": round(p, 4)}
+
+        detail.append({
+            "cislo": c,
+            "poradi_freq": rank.get(c, "-"),
+            "celkem_padlo": freq[c],
+            "gap_pred_tahem": gap_pred,
+            "nejsilnejsi_prechod": prechod,
+        })
+
+    return {
+        "datum": tahy_datum[-1] if tahy_datum else None,
+        "cisla": sorted(posledni),
+        "detail": detail,
+    }
+
 
 def konzensus_10_metod(tahy, k=6, rozsah=49):
     """Křížový konsenzus 10 analytických metod pro JEDNU řadu tahů (chain).
@@ -453,16 +530,46 @@ def build_html_and_save(tahy, dod, adv):
 
     payload_pro = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "advanced": adv, "historie_10": tahy[-10:][::-1]}
 
-    # Vlna & Momentum dle losovací politiky Sportky – řady 1. tah / 2. tah / vše
-    t1 = [t["cisla"] for t in tahy if t["cas"] == "1. tah"]
-    t2 = [t["cisla"] for t in tahy if t["cas"] == "2. tah"]
-    payload_pro["vlna_momentum"] = vlna_momentum_loterie(
-        {"vše": [t["cisla"] for t in tahy], "1. tah": t1, "2. tah": t2}, k=6, rozsah=49
-    )
-    # Křížový konsenzus 10 analytických metod (celá historie + 100 losování, per řada)
+    # Vlna & Momentum dle losovací politiky Sportky – řady 1. tah / 2. tah,
+    # varianty podle dne losování (středa / pátek / neděle)
+    from datetime import datetime as _dt
+    t1 = [(t["cisla"], t["datum"]) for t in tahy if t["cas"] == "1. tah"]
+    t2 = [(t["cisla"], t["datum"]) for t in tahy if t["cas"] == "2. tah"]
+
+    def _den(datum_txt):
+        try:
+            return _dt.strptime(datum_txt, "%d.%m.%Y").weekday()
+        except (ValueError, TypeError):
+            return None
+
+    DNY = [("vše", None), ("středa", 2), ("pátek", 4), ("neděle", 6)]
+
+    def varianty(pary):
+        """pary: [(cisla, datum)] -> {"vše": [cisla], "středa": [...], ...}"""
+        out = {}
+        for nazev, weekday in DNY:
+            if weekday is None:
+                out[nazev] = [c for c, _ in pary]
+            else:
+                out[nazev] = [c for c, d in pary if _den(d) == weekday]
+        return out
+
+    var1 = varianty(t1)
+    var2 = varianty(t2)
+
+    payload_pro["vlna_momentum"] = {
+        "1. tah": {nazev: vlna_momentum_riad(var1[nazev], 6, 49) for nazev in var1},
+        "2. tah": {nazev: vlna_momentum_riad(var2[nazev], 6, 49) for nazev in var2},
+    }
+    # Křížový konsenzus 10 metod – řady × dny losování
     payload_pro["konzensus_10"] = {
-        "1. tah": konzensus_10_metod(t1),
-        "2. tah": konzensus_10_metod(t2),
+        "1. tah": {nazev: konzensus_10_metod(var1[nazev]) for nazev in var1},
+        "2. tah": {nazev: konzensus_10_metod(var2[nazev]) for nazev in var2},
+    }
+    # Rozbor posledního tahu (1. tah + 2. tah)
+    payload_pro["rozbor_posledniho_tahu"] = {
+        "1. tah": rozbor_posledniho_tahu([c for c, _ in t1], [d for _, d in t1]),
+        "2. tah": rozbor_posledniho_tahu([c for c, _ in t2], [d for _, d in t2]),
     }
     payload_free = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "historie_2": tahy[-2:][::-1], "top_nejcastejsi": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: -adv["freq"][x])[:5]]}
     with open(OUT_JSON, "w", encoding="utf-8") as f:
