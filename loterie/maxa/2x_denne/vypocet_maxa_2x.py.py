@@ -12150,7 +12150,9 @@ else:
             'celkem_tahu': total_draws,
             'historie_2': historie_10[:2],
             'top_nejcastejsi': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[:5]],
-            'nejmene_tazene': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-5:][::-1]]
+            'nejmene_tazene': [{'cislo': c, 'pocet': counts_dict.get(c, 0)} for c in global_hot[-5:][::-1]],
+            'nejdelsi_gapy': [{'cislo': r['cislo'], 'mezera': r['aktualni_gap']}
+                              for r in sorted(tabulka_nejdelsi_gap, key=lambda x: -x['aktualni_gap'])[:5]]
         }
         try:
             sb.table('public_stats').insert({'lottery_id': 'maxa', 'data': payload_free}).execute()

@@ -1872,12 +1872,33 @@
             <div>
               <div class="card-top">
                 <span class="card-kicker">FREE statistika · Celý řetězec</span>
-                <h2 class="card-title">Nejčastější čísla (celý řetězec)</h2>
+                <h2 class="card-title">🔥 Nejčastěji tažená (celá historie)</h2>
               </div>
               <div class="card-body">
                 ${renderRow("TOP 5 nejčastějších:", renderBallGroup(top5, "green"))}
                 ${renderRow("5 nejméně tažených:", renderBallGroup(bot5, "muted"))}
                 ${renderRow("Rekordman řetězce:", `<span class="stat-val">${rekordman ? `č. ${rekordman.cislo} (${rekordman.pocet}×)` : "—"}</span>`)}
+              </div>
+            </div>
+            <div class="card-footer">
+              <span>Veřejný přehled bez předplatného</span>
+              <span>Zdarma</span>
+            </div>
+          </article>
+
+          <article class="card" data-card-id="free-gapy">
+            <div>
+              <div class="card-top">
+                <span class="card-kicker">FREE statistika · Tlak mezer</span>
+                <h2 class="card-title">⏳ Nejdelší gap (nejdéle nepadlá čísla)</h2>
+              </div>
+              <div class="card-body">
+                ${(publicFreeData?.nejdelsi_gapy || []).length
+                  ? (publicFreeData.nejdelsi_gapy).map(g => renderRow(
+                      `Číslo ${g.cislo}:`,
+                      `<span class="stat-val"><b>${g.mezera}</b> tahů bez výskytu</span>`
+                    )).join("")
+                  : renderRow("—", "data se načítají")}
               </div>
             </div>
             <div class="card-footer">

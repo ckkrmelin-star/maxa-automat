@@ -572,7 +572,7 @@ def build_html_and_save(tahy, dod, adv):
         "1. tah": rozbor_posledniho_tahu([c for c, _ in t1], [d for _, d in t1]),
         "2. tah": rozbor_posledniho_tahu([c for c, _ in t2], [d for _, d in t2]),
     }
-    payload_free = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "historie_2": tahy[-2:][::-1], "top_nejcastejsi": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: -adv["freq"][x])[:5]]}
+    payload_free = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "historie_2": tahy[-2:][::-1], "top_nejcastejsi": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: -adv["freq"][x])[:5]], "nejmene_tazene": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: adv["freq"][x])[:5]], "nejdelsi_gapy": [{"cislo": g["cislo"], "mezera": g["gap"]} for g in adv["gapy"][:5]]}
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         json.dump({"pro": payload_pro, "free": payload_free}, f, ensure_ascii=False, indent=2)
 

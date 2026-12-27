@@ -259,6 +259,8 @@ def sestav_payloady(konfig):
         "historie_2": [tvar_historie(t) for t in reversed(tahy[-2:])],
         "top_nejcastejsi": [{"cislo": x["cislo"], "pocet": x["pocet"]} for x in cetnost_top[:5]],
         "nejmene_tazene": [{"cislo": x["cislo"], "pocet": x["pocet"]} for x in cetnost_bottom[:5]],
+        "nejdelsi_gapy": [{"cislo": g["cislo"], "mezera": g["mezera"]}
+                          for g in statistiky["gapy"]["aktualni_top"][:5]],
     }
     return payload_pro, payload_free
 

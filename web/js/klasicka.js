@@ -38,18 +38,23 @@
       const grid = document.getElementById("cardsGrid");
       const top = freeData.top_nejcastejsi || [];
       const bot = freeData.nejmene_tazene || [];
+      const gapy = freeData.nejdelsi_gapy || [];
       grid.innerHTML = `
         <div class="card span-full">
-          <h2>Poslední tahy</h2>
+          <h2>📅 Poslední tahy</h2>
           ${tahStripka(freeData.historie_2)}
         </div>
         <div class="card">
-          <h2>Nejčastější čísla (TOP 5)</h2>
+          <h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
           ${top.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
         </div>
         <div class="card">
-          <h2>Nejméně tažená (5)</h2>
+          <h2>❄️ Nejméně tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
           ${bot.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
+        </div>
+        <div class="card">
+          <h2>⏳ Nejdelší gap <small style="color:var(--text-dim)">(nejdéle nepadlá)</small></h2>
+          ${gapy.length ? gapy.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.mezera} t.</b></span>`).join("") : "—"}
         </div>
         <div class="card span-full">${paywall("Predikce, gapy, dvojice, Markovovy přechody a výsledky statistických testů.")}</div>`;
     }

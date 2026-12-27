@@ -334,6 +334,8 @@ def main():
 
     top = analyza["statistiky"]["nejcastejsi"]
     bot = analyza["statistiky"]["nejmene"]
+    gapy_mm = [{"cislo": g["cislo"], "mezera": g["mezera"]}
+               for g in analyza["gapy"]["aktualni_top"][:5]]
     payload_free = {
         "loteria": NAZEV,
         "cas_vypoctu": cas_ted,
@@ -341,6 +343,7 @@ def main():
         "historie_2": [tvar(t) for t in reversed(tahy[-2:])],
         "top_nejcastejsi": [{"cislo": x["cislo"], "pocet": x["pocet"]} for x in top[:5]],
         "nejmene_tazene": [{"cislo": x["cislo"], "pocet": x["pocet"]} for x in bot[:5]],
+        "nejdelsi_gapy": gapy_mm,
     }
 
     print(f"chi² = {analyza['statistiky']['chi2']['statistika']} (p = {analyza['statistiky']['chi2']['p']})")
