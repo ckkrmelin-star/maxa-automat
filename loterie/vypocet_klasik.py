@@ -426,7 +426,7 @@ def sestav_payloady(konfig):
             out = {}
             for nazev, weekday in DNY_EJ:
                 if weekday is None:
-                    out[nazev] = tahy_list
+                    out[nazev] = [t["cisla"] for t in tahy_list]
                 else:
                     out[nazev] = [t["cisla"] for t in tahy_list if _den(t["datum"]) == weekday]
             return out
