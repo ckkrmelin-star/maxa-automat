@@ -65,11 +65,14 @@ nebo ručně (tlačítko *Run workflow*):
 | 18:40 denně | Maxa večer (18:10), Mini renta, Extra renta |
 | 20:30 denně | Sportka (st/pá/ne ~20:00), Mega Maxa (čt/ne) |
 | 21:40 út+pá | Eurojackpot (21:00) |
+| při pushi | změna datových souborů **nebo výpočetního kódu** → přepočet |
 
 Každý běh:
 1. stáhne nové tahy **všech loterií** – Allwyn přes API (requests),
    rodinu Maxy přes Selenium+Chrome (rovněž v runneru),
-2. spustí výpočty pro **všechny loterie**,
+2. spustí výpočty pro **všechny loterie** (respektují losovací politiku:
+   řady 1./2. tah Sportky, odpoledne/večer Maxy, varianty dnů
+   středa/pátek/neděle pro Sportku),
 3. uploadne PRO data do tabulky `predikce` a FREE data do `public_stats`
    (vždy se `lottery_id`),
 4. commitne aktualizovaná data zpět do repa → Cloudflare Workers
