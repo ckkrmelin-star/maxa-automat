@@ -21,6 +21,7 @@ SDILENE_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "..", "..", "sdilene_
 if SDILENE_DIR not in sys.path:
     sys.path.insert(0, SDILENE_DIR)
 from vlna_momentum_modul import vlna_momentum_riad
+from turnaj_strategii_modul import turnaj_strategii_t1_t5
 
 ARCHIV = os.path.join(BASE_DIR, "20mega_archiv.json")
 LOTTERY_ID = "20mega"
@@ -234,6 +235,10 @@ def main():
     # K10
     k10 = konzensus_10_metod_20mega(tahy)
 
+    # Turnaj strategií T1–T5 (sloupce 10 čísel, max 2 pro tah; losuje se 20 z 80)
+    turnaj = turnaj_strategii_t1_t5(cisla_pro_vlnu, k=10, rozsah=80,
+                                    vylosovano=20, min_historie=120, krok=15)
+
     # Rozbor
     rozbor = rozbor_posledniho(tahy)
 
@@ -260,6 +265,7 @@ def main():
         "celkem_tahu": len(tahy),
         "historie_10": [tvar(t) for t in reversed(tahy[-10:])],
         "konzensus_10": {"vše": k10},
+        "turnaj_strategii": {"vše": turnaj},
         "rozbor_posledniho_tahu": rozbor,
         "vlna_momentum": {"vše": vlna},
         "soucty": {
@@ -301,6 +307,7 @@ def main():
     print(f"chi² = {round(chi2, 2)} (p = {chi2_p})")
     print(f"Součet: průměr {avg_soucet}, min {min_soucet}, max {max_soucet}")
     print(f"K10 sloupec10: {k10['sloupec10']}")
+    print(f"Turnaj: konsenzus={turnaj['sloupce'][0]['cisla']} | vitez {turnaj['sloupce'][1]['zdroj']}")
     print(f"Vlna top: {vlna['top_vlna'][:8]}")
 
     upload_do_supabase(payload_pro, payload_free)

@@ -18,20 +18,28 @@ Použití:
     turnaj = turnaj_strategii_t1_t5(tahy, k=6, rozsah=49)            # Sportka
     turnaj = turnaj_strategii_t1_t5(tahy, k=5, rozsah=50,            # Eurojackpot
                                     min_historie=120, krok=15)
+    turnaj = turnaj_strategii_t1_t5(tahy, k=10, rozsah=80,           # 20 Mega
+                                    vylosovano=20, min_historie=120, krok=15)
 
 `tahy` = seznam tahů; každý tah je seznam k čísel (uspořádání libovolné).
 """
 from collections import Counter, defaultdict
 
 
-def turnaj_strategii_t1_t5(tahy, k=6, rozsah=49, min_historie=200, krok=20):
+def turnaj_strategii_t1_t5(tahy, k=6, rozsah=49, min_historie=200, krok=20,
+                            vylosovano=None):
     """Turnaj strategií T1–T5 pro JEDNU řadu tahů (chain).
-    Vrací dict pro payload: strategie, 2 sloupce, backtest. Při n < 50 vrací None."""
+    Vrací dict pro payload: strategie, 2 sloupce, backtest. Při n < 50 vrací None.
+
+    k          = kolik čísel vybírá strategie (velikost sloupce/sázky)
+    vylosovano = kolik čísel loterie losuje (default = k; 20 Mega: 20 losuje,
+                 10 se sází -> náhodný průměr zásahů = k*vylosovano/rozsah)"""
     n = len(tahy)
     if n < 50:
         return None
 
-    NAHODA = round(k * k / rozsah, 2)   # teoretický průměr zásahů náhodného sloupce
+    vylosovano = vylosovano or k
+    NAHODA = round(k * vylosovano / rozsah, 2)   # teoretický průměr zásahů náhodného sloupce
     pul = k // 2
     NAZVY = {
         "T1": ("Strukturovaná", "Nejsilnější vazby na čísla posledního tahu (spoluvýskyt + přechody)."),
