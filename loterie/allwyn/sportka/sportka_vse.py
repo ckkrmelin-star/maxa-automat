@@ -1,7 +1,8 @@
 import json, math, os, sys, webbrowser
-# VERZE: 2 — přepínače dnů losování (st/pá/ne) + rozbor posledního tahu
+# VERZE: 3 — Turnaj strategií T1–T5 (predikce osmiček + rozklad do skupin)
 from collections import Counter, defaultdict
 from datetime import datetime
+from itertools import combinations
 from pathlib import Path
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -193,6 +194,92 @@ def konzensus_10_metod(tahy, k=6, rozsah=49):
         "top10": top10,
         "sloupec6": [x["cislo"] for x in top10[:6]],
         "okno": f"posledních {len(w100)} losování + celá historie ({n} tahů)",
+    }
+
+
+def turnaj_strategii_t1_t5(tahy, k=6, rozsah=49):
+    """Turnaj strategií T1–T5 pro JEDNU řadu tahů (chain).
+    Každá strategie vybírá osmičku čísel; osmička se automaticky
+    rozkládá do sázkových skupin (1× Trojice + 2× Dvojice + 1× Sólo)
+    podle nejsilnějších vazeb spoluvýskytu. Vrací dict pro payload."""
+    n = len(tahy)
+    if n < 50:
+        return None
+
+    posledni = tahy[-1]
+    freq_all = Counter(x for t in tahy for x in t)
+
+    last_idx = {}
+    for i, t in enumerate(tahy):
+        for x in t:
+            last_idx[x] = i
+    gaps = {c: (n - 1 - last_idx[c]) if c in last_idx else n
+            for c in range(1, rozsah + 1)}
+
+    trans = defaultdict(Counter)   # markov: a -> b (návaznost tahů v řadě)
+    cooc = defaultdict(Counter)    # spoluvýskyt (nevázané vazby)
+    for i, t in enumerate(tahy):
+        for a in t:
+            for b in t:
+                if a != b:
+                    cooc[a][b] += 1
+        if i > 0:
+            for a in tahy[i - 1]:
+                for b in t:
+                    trans[a][b] += 1
+
+    vazba_celkem = {c: sum(cooc[c].values()) for c in range(1, rozsah + 1)}
+
+    hot8 = sorted(range(1, rozsah + 1), key=lambda c: (-freq_all[c], c))[:8]
+    cold8 = sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c))[:8]
+    hybrid8 = list(dict.fromkeys(hot8[:4] + cold8[:4]))
+    for c in hot8 + cold8:
+        if len(hybrid8) < 8 and c not in hybrid8:
+            hybrid8.append(c)
+    strukt8 = sorted(range(1, rozsah + 1), key=lambda c: (-vazba_celkem[c], c))[:8]
+
+    por_hot = {c: i for i, c in enumerate(sorted(range(1, rozsah + 1), key=lambda c: (-freq_all[c], c)))}
+    por_cold = {c: i for i, c in enumerate(sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c)))}
+    por_trans = {c: i for i, c in enumerate(sorted(range(1, rozsah + 1), key=lambda c: (-sum(trans[a][c] for a in posledni), c)))}
+    ks8 = sorted(range(1, rozsah + 1),
+                 key=lambda c: (por_hot[c] + por_cold[c] + por_trans[c], c))[:8]
+
+    def rozdel_do_skupin(osm):
+        """Osmička -> skupiny (3, 2, 2, 1) dle nejsilnějších vazeb spoluvýskytu."""
+        zbyva = list(osm)
+
+        def vazby(sk):
+            return sum(cooc[a][b] for i, a in enumerate(sk) for b in sk[i + 1:])
+
+        nej_troj = max(combinations(zbyva, 3), key=lambda s: (vazby(s), s))
+        skupiny = [("Trojice", list(nej_troj))]
+        zbyva = [c for c in zbyva if c not in nej_troj]
+        for _ in range(2):
+            if len(zbyva) < 2:
+                break
+            nej_dvoj = max(combinations(zbyva, 2), key=lambda s: (vazby(s), s))
+            skupiny.append(("Dvojice", list(nej_dvoj)))
+            zbyva = [c for c in zbyva if c not in nej_dvoj]
+        if zbyva:
+            skupiny.append(("Sólo", [zbyva[0]]))
+        return skupiny
+
+    strategie = [
+        ("T1", "Strukturovaná", "Nejsilnější vazby spoluvýskytu celé historie řady.", strukt8),
+        ("T2", "Čistě HOT", "8 nejčastěji tažených čísel celé historie.", hot8),
+        ("T3", "Čistě COLD", "8 nejdéle nepadlých čísel (nejdelší aktuální mezery).", cold8),
+        ("T4", "Hybrid HOT + COLD", "4 nejčastější + 4 nejdéle nepadlá čísla.", hybrid8),
+        ("T5", "Kitchen Sink", "Součet pořadí: frekvence + mezera + přechod po posledním tahu.", ks8),
+    ]
+
+    return {
+        "strategie": [
+            {"kod": tk, "nazev": tn, "popis": tp, "cisla": sorted(osm),
+             "skupiny": [{"typ": st, "cisla": sorted(sc)}
+                         for st, sc in rozdel_do_skupin(sorted(osm))]}
+            for tk, tn, tp, osm in strategie
+        ],
+        "okno": f"{n} tahů řady",
     }
 
 
@@ -571,6 +658,11 @@ def build_html_and_save(tahy, dod, adv):
     payload_pro["rozbor_posledniho_tahu"] = {
         "1. tah": rozbor_posledniho_tahu([c for c, _ in t1], [d for _, d in t1]),
         "2. tah": rozbor_posledniho_tahu([c for c, _ in t2], [d for _, d in t2]),
+    }
+    # Turnaj strategií T1–T5 (predikce osmiček + rozklad do skupin) – řady × dny
+    payload_pro["turnaj_strategii"] = {
+        "1. tah": {nazev: turnaj_strategii_t1_t5(var1[nazev]) for nazev in var1},
+        "2. tah": {nazev: turnaj_strategii_t1_t5(var2[nazev]) for nazev in var2},
     }
     payload_free = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "historie_2": tahy[-2:][::-1], "top_nejcastejsi": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: -adv["freq"][x])[:5]], "nejmene_tazene": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: adv["freq"][x])[:5]], "nejdelsi_gapy": [{"cislo": g["cislo"], "mezera": g["gap"]} for g in adv["gapy"][:5]]}
     with open(OUT_JSON, "w", encoding="utf-8") as f:
