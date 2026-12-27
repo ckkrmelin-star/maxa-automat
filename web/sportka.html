@@ -51,6 +51,15 @@
     .metoda-popis { color: var(--text-dim); font-size: 0.76rem; flex: 1; min-width: 200px; }
     .dva-sloupce { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }
 
+    /* --- zarovnaná mřížka míčků (vlna) --- */
+    .balls-grid {
+      display: flex; flex-wrap: wrap; gap: 0.28rem; align-content: flex-start;
+    }
+    .balls-grid .ball {
+      width: 27px; min-width: 27px; margin-right: 0; justify-content: center;
+    }
+    .balls-grid .ball.sm { width: 23px; min-width: 23px; }
+
     /* --- PWA / mobilní optimalizace --- */
     @media (max-width: 640px) {
       .den-bar {
@@ -220,10 +229,10 @@
         <div class="dva-sloupce">
           <div>
             <div class="popis">🔥 Rozjetá vlna: ${kouleMax(v.rozjeta_vlna, "sm")}</div>
-            <div class="popis">🔄 Zdravý návrat: ${kouleMax(v.zdravy_navrat, "extra sm")}</div>
-            <div class="popis">❄️ Zmrzlá: ${kouleMax(v.zmrzla, "sm")}</div>
-            <div class="popis">⚡ Hazard top: ${kouleMax(v.hazard_top, "extra sm")}</div>
-            <div class="popis">🎯 Top vlna: ${kouleMax(v.top_vlna, "sm")}</div>
+            <div class="popis" style="margin-top:0.5rem;">🔄 Zdravý návrat: ${kouleMax(v.zdravy_navrat, "extra sm")}</div>
+            <div class="popis" style="margin-top:0.5rem;">❄️ Zmrzlá: ${kouleMax(v.zmrzla, "sm")}</div>
+            <div class="popis" style="margin-top:0.5rem;">⚡ Hazard top: ${kouleMax(v.hazard_top, "extra sm")}</div>
+            <div class="popis" style="margin-top:0.5rem;">🎯 Top vlna: ${kouleMax(v.top_vlna, "sm")}</div>
           </div>
           <div style="overflow-x:auto;">
             <table><thead><tr><th>Č</th><th>Režim</th><th>EMA</th><th>Mom</th><th>Haz%</th><th>Gap</th><th>Skóre</th></tr></thead>
@@ -233,12 +242,14 @@
       </div>`;
     }
 
-    // zobrazení max 8 čísel + indikátor zbytku
+    // zobrazení max 8 čísel v zarovnané mřížce + indikátor zbytku
     function kouleMax(arr, trida) {
       const zobrazeno = (arr || []).slice(0, 8);
       const zbytek = (arr || []).length - zobrazeno.length;
-      return (zobrazeno.length ? window.kouleRadek(zobrazeno, trida) : "—") +
-             (zbytek > 0 ? ` <small style="color:var(--text-dim)">+${zbytek} dalších</small>` : "");
+      const mrizka = zobrazeno.length
+        ? `<div class="balls-grid">${window.kouleRadek(zobrazeno, trida)}</div>`
+        : "—";
+      return mrizka + (zbytek > 0 ? `<small style="color:var(--text-dim)">+${zbytek} dalších</small>` : "");
     }
 
     // =================================================================
@@ -274,16 +285,14 @@
     function kartaZebricek(adv) {
       const rows = (adv.zebricek_30 || []).map((m, i) => `
         <tr><td>${i + 1}.</td><td><b>${m.kod}</b></td><td>${m.nazev}</td>
-        <td><b>${(m.prumer || 0).toFixed(4)}</b> (${(m.rozdil || 0) >= 0 ? "+" : ""}${(m.rozdil || 0).toFixed(4)})</td>
-        <td>${m.ge3}× / ${m.ge4}×</td>
         <td>${window.kouleRadek(m.sloupec_t1, "sm")}</td>
         <td>${window.kouleRadek(m.sloupec_t2, "sm")}</td></tr>`).join("");
       return `
       <div class="card sekce span-full">
         <h2><span class="cislo">7</span> Žebříček 30 teorií (M01–M30)</h2>
-        <div class="popis">Walk-forward backtest — průměrná úspěšnost tipu (6 čísel) proti náhodě (0,7347).</div>
+        <div class="popis">Walk-forward backtest — konkrétní sloupce pro 1. i 2. tah (průměr tref 6 čísel proti náhodě 0,7347).</div>
         <div style="overflow-x:auto;">
-        <table><thead><tr><th>#</th><th>Kód</th><th>Teorie</th><th>Průměr tref</th><th>3+ / 4+</th>
+        <table><thead><tr><th>#</th><th>Kód</th><th>Teorie</th>
         <th>Sloupec 1. tah</th><th>Sloupec 2. tah</th></tr></thead><tbody>${rows}</tbody></table>
         </div>
       </div>`;
