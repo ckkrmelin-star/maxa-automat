@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>20 Mega – Analytický Přehled</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="stylesheet" href="/css/spolecne.css" />
+  <style>
+    .sekce h2 { display: flex; align-items: baseline; gap: 0.6rem; }
+    .sekce h2 .cislo {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 26px; height: 26px; border-radius: 7px;
+      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent); font-size: 0.82rem; font-weight: 700;
+    }
+    .sloupec-hlavni {
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 10px; padding: 0.7rem 1rem; margin-bottom: 0.8rem;
+    }
+    .sloupec-hlavni .nadpis { font-size: 0.78rem; color: var(--text-dim); font-weight: 600; margin-bottom: 0.3rem; }
+    .metoda-radek {
+      display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap;
+      padding: 0.4rem 0; border-bottom: 1px solid rgba(51, 65, 85, 0.5); font-size: 0.82rem;
+    }
+    .metoda-radek:last-child { border-bottom: none; }
+    .metoda-nazev { font-weight: 600; min-width: 170px; }
+    .metoda-popis { color: var(--text-dim); font-size: 0.76rem; flex: 1; min-width: 200px; }
+    .dva-sloupce { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }
+    .balls-grid { display: flex; flex-wrap: wrap; gap: 0.28rem; align-content: flex-start; }
+    .balls-grid .ball { width: 27px; min-width: 27px; margin-right: 0; justify-content: center; font-size: 0.72rem; }
+    .balls-grid .ball.sm { width: 23px; min-width: 23px; font-size: 0.64rem; }
+
+    @media (max-width: 640px) {
+      .dva-sloupce { grid-template-columns: 1fr; gap: 0.7rem; }
+      .metoda-radek { flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.3rem 0; }
+      .metoda-nazev { min-width: 0; font-size: 0.78rem; }
+      .sloupec-hlavni { padding: 0.5rem 0.7rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-left">
+        <h1>🔢 <a href="/">20 Mega</a> <span class="badge" id="totalDrawsBadge">Načítám…</span></h1>
+        <div class="status-line" id="sourceStatus">Synchronizuji…</div>
+      </div>
+      <div class="auth-bar">
+        <span class="user-pill" id="authStatusBadge">FREE verze</span>
+        <button id="btnAuthModal" class="btn-outline" type="button">Přihlásit se</button>
+        <button id="btnManageSub" class="btn-outline" type="button" style="display:none;">Spravovat předplatné</button>
+        <button id="btnLogout" class="btn-outline" type="button" style="display:none;">Odhlásit</button>
+        <a href="/" class="btn-outline" style="text-decoration:none;">🏠 Loterie</a>
+        <a href="/metodika.html" class="btn-outline" style="text-decoration:none;">📖 Metodika</a>
+        <button id="btnRefresh" class="btn-outline" type="button">↻ Obnovit</button>
+      </div>
+    </header>
+
+    <div class="disclaimer-bar" role="note">
+      <strong>Upozornění:</strong> LOTERIE NEMÁ PAMĚŤ. Statistiky vycházejí pouze ze zpětné
+      analýzy historických dat (20 čísel z 80, denní losování). Nejde o předpověď budoucích tahů.
+    </div>
+
+    <main class="cards-grid" id="cardsGrid"></main>
+
+    <footer>
+      <span>20 Mega · 20 čísel z 80 · Allwyn · denní losování</span>
+      <span><a href="/">← Všechny loterie</a></span>
+    </footer>
+  </div>
+
+  <script>
+    window.LOTERIE = "20mega";
+    window.poPrihlaseni = () => nactiData();
+    window.poOdhlaseni = () => nactiData();
+  </script>
+  <script src="/js/sdilene.js"></script>
+  <script>
+    let cloudData = null;
+    let freeData = null;
+
+    function kouleMax(arr, trida) {
+      const z = (arr || []).slice(0, 10);
+      const zb = (arr || []).length - z.length;
+      const m = z.length ? `<div class="balls-grid">${window.kouleRadek(z, trida)}</div>` : "—";
+      return m + (zb > 0 ? `<small style="color:var(--text-dim)">+${zb}</small>` : "");
+    }
+
+    function kartaRozbor(r) {
+      if (!r) return "";
+      const rows = (r.detail || []).slice(0, 10).map(x => `
+        <tr><td>${window.koule(x.cislo, "sm")}</td>
+        <td>#${x.poradi_freq} <small>(${x.celkem_padlo}×)</small></td>
+        <td><b>${x.gap_pred_tahem != null ? x.gap_pred_tahem : "—"}</b></td>
+        <td>${x.nejsilnejsi_prechod ? `${x.nejsilnejsi_prechod.na} (${x.nejsilnejsi_prechod.pocet}×)` : "—"}</td></tr>`).join("");
+      return `
+      <div class="card sekce span-full">
+        <h2><span class="cislo">1</span> Rozbor posledního tahu</h2>
+        <div class="popis">Datum: <b>${r.datum || "?"}</b> · Součet: <b>${r.soucet || "?"}</b> (průměr ~810)</div>
+        <div style="margin:0.4rem 0 0.7rem 0;">${kouleMax(r.cisla, "sm")}</div>
+        <div style="overflow-x:auto;">
+        <table><thead><tr><th>Číslo</th><th>Freq.</th><th>Gap</th><th>Přechod</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+      </div>`;
+    }
+
+    function kartaK10(ktor) {
+      if (!ktor) return "";
+      const rows = (ktor.top10 || []).map((x, i) => `
+        <tr${i === 0 ? " style='color:var(--accent);'" : ""}>
+          <td>${i + 1}.</td><td>${window.koule(x.cislo)}</td><td><b>${x.body}</b></td>
+          <td style="font-size:0.75rem; color:var(--text-dim);">${[...new Set(x.podpora)].join(", ")}</td></tr>`).join("");
+      const metody = (ktor.metody || []).map(m => `
+        <div class="metoda-radek">
+          <span class="metoda-nazev">${m.nazev}</span>
+          <span class="metoda-popis">${m.popis}</span>
+          <span>${kouleMax(m.top.slice(0, 8), "sm")}</span>
+        </div>`).join("");
+      return `
+      <div class="card sekce span-full">
+        <h2><span class="cislo">2</span> Křížový konsenzus 10 metod</h2>
+        <div class="popis">${ktor.okno || ""}</div>
+        <div class="sloupec-hlavni">
+          <div class="nadpis">🎯 Hlavní sloupec (10):</div>
+          <div>${kouleMax(ktor.sloupec10 || [], "sm")}</div>
+        </div>
+        <div class="dva-sloupce">
+          <div style="overflow-x:auto;">
+            <table><thead><tr><th>#</th><th>Číslo</th><th>Body</th><th>Podpora</th></tr></thead>
+            <tbody>${rows}</tbody></table>
+          </div>
+          <div>${metody}</div>
+        </div>
+      </div>`;
+    }
+
+    function kartaVlna(v) {
+      if (!v) return "";
+      const REZIMY = { "ROZJETA VLNA": "var(--green)", "ZDRAVY NAVRAT": "var(--blue)",
+                       "ZMRZLE": "var(--red)", "UTLUM": "var(--amber)" };
+      const rows = (v.tabulka || []).slice(0, 12).map(x => `
+        <tr><td>${window.koule(x.cislo, "sm")}</td>
+        <td style="color:${REZIMY[x.rezim] || "var(--text-dim)"}; font-size:0.75rem; font-weight:600;">${x.rezim}</td>
+        <td>${x.ema}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
+        <td>${x.hazard}</td><td>${x.gap}</td><td><b>${x.skore}</b></td></tr>`).join("");
+      return `
+      <div class="card sekce span-full">
+        <h2><span class="cislo">3</span> Živá Vlna &amp; Momentum</h2>
+        <div class="dva-sloupce">
+          <div>
+            <div class="popis">🔥 Rozjetá: ${kouleMax(v.rozjeta_vlna, "sm")}</div>
+            <div class="popis" style="margin-top:0.5rem;">🔄 Zdravý návrat: ${kouleMax(v.zdravy_navrat, "extra sm")}</div>
+            <div class="popis" style="margin-top:0.5rem;">❄️ Zmrzlá: ${kouleMax(v.zmrzla, "sm")}</div>
+            <div class="popis" style="margin-top:0.5rem;">⚡ Hazard: ${kouleMax(v.hazard_top, "extra sm")}</div>
+          </div>
+          <div style="overflow-x:auto;">
+            <table><thead><tr><th>Č</th><th>Režim</th><th>EMA</th><th>Mom</th><th>Haz%</th><th>Gap</th><th>Skóre</th></tr></thead>
+            <tbody>${rows}</tbody></table>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function kartaStatistiky(d) {
+      const s = d.statistiky || {};
+      const soucty = d.soucty || {};
+      const chi = s.chi2 || {};
+      const gapy = (d.gapy || {}).aktualni_top || [];
+
+      const gapyRows = gapy.slice(0, 8).map(x => `
+        <tr><td>${window.koule(x.cislo, "sm")}</td><td><b>${x.mezera}</b> t.</td></tr>`).join("");
+
+      return `
+      <div class="card sekce span-full">
+        <h2><span class="cislo">4</span> Statistiky (celá historie)</h2>
+        <div class="dva-sloupce">
+          <div>
+            <div class="popis">🔥 TOP 10: ${kouleMax((s.nejcastejsi || []).map(x => x.cislo), "sm")}</div>
+            <div class="popis" style="margin-top:0.5rem;">❄️ Nejméně: ${kouleMax((s.nejmene || []).map(x => x.cislo), "sm")}</div>
+            <div class="popis" style="margin-top:0.8rem;">📊 Součty: průměr <b>${soucty.prumer || "—"}</b>, min <b>${soucty.min || "—"}</b>, max <b>${soucty.max || "—"}</b></div>
+            <div class="popis" style="margin-top:0.3rem;">🧪 Chi²: ${chi.statistika} (p = ${chi.p}) — ${chi.zaver || ""}</div>
+          </div>
+          <div>
+            <div class="popis">⏳ Nejdelší gapy:</div>
+            <table><tbody>${gapyRows}</tbody></table>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    function paywallHTML(text) {
+      return window.vykresliPaywall("🔒 Kompletní analytika 20 Mega je pro předplatitele",
+        text || "Rozbor posledního tahu, křížový konsenzus 10 metod, vlnu & momentum i statistiky součtů odemkne předplatné.");
+    }
+
+    function renderFREE() {
+      const h = (freeData.historie_2 || []);
+      const top = freeData.top_nejcastejsi || [];
+      const bot = freeData.nejmene_tazene || [];
+      const gapy = freeData.nejdelsi_gapy || [];
+      const grid = document.getElementById("cardsGrid");
+      grid.innerHTML = `
+        <div class="card span-full">
+          <h2>📅 Poslední tahy</h2>
+          ${h.map(t => `<div class="stat-row" style="margin:0.4rem 0;"><b>${t.datum}:</b> ${kouleMax(t.cisla, "sm")}</div>`).join("")}
+        </div>
+        <div class="card"><h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
+          ${top.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}</div>
+        <div class="card"><h2>❄️ Nejméně tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
+          ${bot.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}</div>
+        <div class="card"><h2>⏳ Nejdelší gap</h2>
+          ${gapy.length ? gapy.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.mezera} t.</b></span>`).join("") : "—"}</div>
+        <div class="card span-full">${paywallHTML()}</div>`;
+    }
+
+    function renderPRO() {
+      const grid = document.getElementById("cardsGrid");
+      const k10 = cloudData.konzensus_10 || {};
+      const vl = cloudData.vlna_momentum || {};
+      const roz = cloudData.rozbor_posledniho_tahu || {};
+      grid.innerHTML = `
+        ${kartaRozbor(roz)}
+        ${kartaK10(k10["vše"])}
+        ${kartaVlna(vl["vše"])}
+        ${kartaStatistiky(cloudData)}`;
+    }
+
+    async function nactiData() {
+      const badge = document.getElementById("totalDrawsBadge");
+      const status = document.getElementById("sourceStatus");
+      const btnRefresh = document.getElementById("btnRefresh");
+      if (btnRefresh) { btnRefresh.disabled = true; btnRefresh.textContent = "↻ Načítám…"; }
+      try {
+        await window.checkUserSubscription();
+        if (!window.isSubscribed) {
+          freeData = await window.fetchPublicFreeStats("20mega");
+          if (freeData) {
+            badge.textContent = `${(freeData.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
+            status.textContent = `Aktualizováno ${freeData.cas_vypoctu || ""} · FREE verze`;
+            renderFREE();
+          } else {
+            badge.textContent = "FREE verze";
+            status.textContent = "Základní přehled.";
+            renderFREE();
+          }
+          return;
+        }
+        cloudData = await window.fetchCloudPrediction();
+        if (cloudData && cloudData.data && cloudData.data.konzensus_10) cloudData = cloudData.data;
+        if (cloudData && cloudData.konzensus_10) {
+          badge.textContent = `${(cloudData.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
+          status.textContent = `Aktualizováno ${cloudData.cas_vypoctu || ""} · PRO (20 Mega)`;
+          renderPRO();
+        } else {
+          badge.textContent = "PRO (20 Mega)";
+          status.textContent = "PRO data ještě nebyla vypočtena.";
+          renderFREE();
+        }
+      } catch (err) {
+        badge.textContent = "Chyba";
+        status.textContent = "Chyba při načítání dat.";
+      } finally {
+        if (btnRefresh) { btnRefresh.disabled = false; btnRefresh.textContent = "↻ Obnovit"; }
+      }
+    }
+
+    document.getElementById("btnRefresh").addEventListener("click", nactiData);
+    window.addEventListener("DOMContentLoaded", nactiData);
+  </script>
+</body>
+</html>

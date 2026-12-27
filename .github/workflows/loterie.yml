@@ -14,6 +14,9 @@ on:
       - 'loterie/maxa/2x_denne/vypocet_maxa_2x.py.py'
       - 'loterie/allwyn/sportka/sportka_vse.py'
       - 'loterie/maxa/megamaxa/vypocet_megamaxa.py'
+      - 'loterie/allwyn/20mega/20mega_archiv.json'
+      - 'loterie/allwyn/20mega/vypocet_20mega.py'
+      - 'loterie/allwyn/20mega/scraper_20mega.py'
       - 'loterie/vypocet_klasik.py'
       - 'sdilene_moduly/vlna_momentum_modul.py'
       - 'sdilene_moduly/pokrocile_analyzy_modul.py'
@@ -56,6 +59,7 @@ jobs:
           python loterie/allwyn/eurojackpot/scraper_eurojackpot.py
           python loterie/allwyn/extrarenta/scraper_extrarenta.py
           python loterie/allwyn/minirenta/scraper_minirenta.py
+          python loterie/allwyn/20mega/scraper_20mega.py
 
       # Rodina Maxy vyžaduje Selenium+Chrome (API hlídá session) —
       # Chrome je na ubuntu runnerech předinstalovaný.
@@ -82,6 +86,10 @@ jobs:
       - name: Výpočet klasických loterií (EJ/ER/MR) + upload
         continue-on-error: true
         run: python loterie/vypocet_klasik.py
+
+      - name: Výpočet 20 Mega + upload
+        continue-on-error: true
+        run: python loterie/allwyn/20mega/vypocet_20mega.py
 
       - name: Uložení aktualizovaných dat na GitHub
         run: |
