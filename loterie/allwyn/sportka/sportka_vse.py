@@ -1,8 +1,7 @@
 import json, math, os, sys, webbrowser
-# VERZE: 3 — Turnaj strategií T1–T5 (predikce osmiček + rozklad do skupin)
+# VERZE: 4 — Turnaj strategií T1–T5: sloupce 6 čísel + walk-forward test + max 2 sloupce/tah
 from collections import Counter, defaultdict
 from datetime import datetime
-from itertools import combinations
 from pathlib import Path
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -197,91 +196,121 @@ def konzensus_10_metod(tahy, k=6, rozsah=49):
     }
 
 
-def turnaj_strategii_t1_t5(tahy, k=6, rozsah=49):
+def turnaj_strategii_t1_t5(tahy, k=6, rozsah=49, min_historie=200, krok=20):
     """Turnaj strategií T1–T5 pro JEDNU řadu tahů (chain).
-    Každá strategie vybírá osmičku čísel; osmička se automaticky
-    rozkládá do sázkových skupin (1× Trojice + 2× Dvojice + 1× Sólo)
-    podle nejsilnějších vazeb spoluvýskytu. Vrací dict pro payload."""
+    Každá strategie vybírá SLUPEC 6 ČÍSEL (sázka Sportky, bez rozkladu
+    do skupin). Zpětný walk-forward test určí vítěze turnaje.
+    Výstup: max 2 sloupce pro tah — konsenzus (hlasování strategií)
+    + vítěz turnaje (nejlepší průměr zásahů)."""
     n = len(tahy)
     if n < 50:
         return None
 
-    posledni = tahy[-1]
-    freq_all = Counter(x for t in tahy for x in t)
+    NAHODA = round(k * k / rozsah, 2)   # teoretický průměr zásahů náhodného sloupce
+    NAZVY = {
+        "T1": ("Strukturovaná", "Nejsilnější vazby na čísla posledního tahu (spoluvýskyt + přechody)."),
+        "T2": ("Čistě HOT", "6 nejčastěji tažených čísel celé historie."),
+        "T3": ("Čistě COLD", "6 nejdéle nepadlých čísel (nejdelší mezery)."),
+        "T4": ("Hybrid HOT + COLD", "3 nejčastější + 3 nejdéle nepadlá čísla."),
+        "T5": ("Kitchen Sink", "Součet pořadí: frekvence + mezera + přechod po posledním tahu."),
+    }
 
+    # --- inkrementální statistiky (walk-forward: predikce tahu i jen z tahů 0..i-1) ---
+    freq = Counter()
     last_idx = {}
-    for i, t in enumerate(tahy):
-        for x in t:
-            last_idx[x] = i
-    gaps = {c: (n - 1 - last_idx[c]) if c in last_idx else n
-            for c in range(1, rozsah + 1)}
-
-    trans = defaultdict(Counter)   # markov: a -> b (návaznost tahů v řadě)
     cooc = defaultdict(Counter)    # spoluvýskyt (nevázané vazby)
-    for i, t in enumerate(tahy):
-        for a in t:
-            for b in t:
+    trans = defaultdict(Counter)   # markov: a (předchozí tah) -> b (aktuální tah)
+    posledni = None
+
+    def strategie_volby(videno, posl):
+        """Aktuální volby 5 strategií (sestavy uspořádané dle vlastního ranku)."""
+        gaps = {c: ((videno - 1 - last_idx[c]) if c in last_idx else videno)
+                for c in range(1, rozsah + 1)}
+        zdroj = posl or []
+        vazba = {c: sum(cooc[a][c] + trans[a][c] for a in zdroj)
+                 for c in range(1, rozsah + 1)}
+        ser_hot = sorted(range(1, rozsah + 1), key=lambda c: (-freq[c], c))
+        ser_cold = sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c))
+        ser_trans = sorted(range(1, rozsah + 1),
+                           key=lambda c: (-sum(trans[a][c] for a in zdroj), c))
+        hot6 = ser_hot[:k]
+        cold6 = ser_cold[:k]
+        hyb = list(dict.fromkeys(hot6[:3] + cold6[:3]))
+        for c in hot6 + cold6:
+            if len(hyb) < k and c not in hyb:
+                hyb.append(c)
+        strukt6 = sorted(range(1, rozsah + 1), key=lambda c: (-vazba[c], c))[:k]
+        por_hot = {c: r for r, c in enumerate(ser_hot)}
+        por_cold = {c: r for r, c in enumerate(ser_cold)}
+        por_trans = {c: r for r, c in enumerate(ser_trans)}
+        ks6 = sorted(range(1, rozsah + 1),
+                     key=lambda c: (por_hot[c] + por_cold[c] + por_trans[c], c))[:k]
+        return {"T1": strukt6, "T2": hot6, "T3": cold6, "T4": hyb, "T5": ks6}
+
+    # --- zpětný test: v každém checkpointu strategie tipují tah i, poté se tah přičte ---
+    zaserahy = {kod: [] for kod in NAZVY}
+    for i, draw in enumerate(tahy):
+        if i >= min_historie and (i - min_historie) % krok == 0 and posledni is not None:
+            volby = strategie_volby(i, posledni)
+            aktualni = set(draw)
+            for kod, sel in volby.items():
+                zaserahy[kod].append(len(aktualni & set(sel)))
+        for a in draw:
+            freq[a] += 1
+            for b in draw:
                 if a != b:
                     cooc[a][b] += 1
-        if i > 0:
-            for a in tahy[i - 1]:
-                for b in t:
-                    trans[a][b] += 1
+            if posledni is not None:
+                for b in posledni:
+                    trans[b][a] += 1
+            last_idx[a] = i
+        posledni = draw
 
-    # Pozn.: total spoluvýskyt = 5x frekvence (degeneruje s T2), proto T1
-    # počítá vazby na čísla POSLEDNÍHO tahu (spoluvýskyt + markovské přechody).
-    vazba_zdroj = {c: sum(cooc[a][c] for a in posledni) + sum(trans[a][c] for a in posledni)
-                   for c in range(1, rozsah + 1)}
+    # --- aktuální volby (predikce NEJBLIŽŠÍHO tahu řady) ---
+    volby_final = strategie_volby(n, posledni)
+    prumer = {kod: (round(sum(v) / len(v), 3) if v else None) for kod, v in zaserahy.items()}
 
-    hot8 = sorted(range(1, rozsah + 1), key=lambda c: (-freq_all[c], c))[:8]
-    cold8 = sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c))[:8]
-    hybrid8 = list(dict.fromkeys(hot8[:4] + cold8[:4]))
-    for c in hot8 + cold8:
-        if len(hybrid8) < 8 and c not in hybrid8:
-            hybrid8.append(c)
-    strukt8 = sorted(range(1, rozsah + 1), key=lambda c: (-vazba_zdroj[c], c))[:8]
+    # --- SLUPEC 1: konsenzus (rank-hlasování, váha dle zpětného testu) ---
+    vahy = {kod: (prumer[kod] if prumer[kod] is not None else NAHODA) for kod in NAZVY}
+    body = Counter()
+    for kod, sel in volby_final.items():
+        for r, c in enumerate(sel):
+            body[c] += vahy[kod] * (k - r)
+    konsenzus = sorted(body, key=lambda c: (-body[c], c))[:k]
 
-    por_hot = {c: i for i, c in enumerate(sorted(range(1, rozsah + 1), key=lambda c: (-freq_all[c], c)))}
-    por_cold = {c: i for i, c in enumerate(sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c)))}
-    por_trans = {c: i for i, c in enumerate(sorted(range(1, rozsah + 1), key=lambda c: (-sum(trans[a][c] for a in posledni), c)))}
-    ks8 = sorted(range(1, rozsah + 1),
-                 key=lambda c: (por_hot[c] + por_cold[c] + por_trans[c], c))[:8]
-
-    def rozdel_do_skupin(osm):
-        """Osmička -> skupiny (3, 2, 2, 1) dle nejsilnějších vazeb spoluvýskytu."""
-        zbyva = list(osm)
-
-        def vazby(sk):
-            return sum(cooc[a][b] for i, a in enumerate(sk) for b in sk[i + 1:])
-
-        nej_troj = max(combinations(zbyva, 3), key=lambda s: (vazby(s), s))
-        skupiny = [("Trojice", list(nej_troj))]
-        zbyva = [c for c in zbyva if c not in nej_troj]
-        for _ in range(2):
-            if len(zbyva) < 2:
+    # --- SLUPEC 2: vítěz turnaje (odlišný od konsenzu) ---
+    vite_kod = max(NAZVY, key=lambda kod: (prumer[kod] if prumer[kod] is not None else -1.0))
+    zmena = False
+    if sorted(volby_final[vite_kod]) == sorted(konsenzus):
+        for kod in sorted(NAZVY, key=lambda kod: -(prumer[kod] if prumer[kod] is not None else -1.0)):
+            if sorted(volby_final[kod]) != sorted(konsenzus):
+                vite_kod, zmena = kod, True
                 break
-            nej_dvoj = max(combinations(zbyva, 2), key=lambda s: (vazby(s), s))
-            skupiny.append(("Dvojice", list(nej_dvoj)))
-            zbyva = [c for c in zbyva if c not in nej_dvoj]
-        if zbyva:
-            skupiny.append(("Sólo", [zbyva[0]]))
-        return skupiny
 
-    strategie = [
-        ("T1", "Strukturovaná", "Nejsilnější vazby na čísla posledního tahu (spoluvýskyt + přechody).", strukt8),
-        ("T2", "Čistě HOT", "8 nejčastěji tažených čísel celé historie.", hot8),
-        ("T3", "Čistě COLD", "8 nejdéle nepadlých čísel (nejdelší aktuální mezery).", cold8),
-        ("T4", "Hybrid HOT + COLD", "4 nejčastější + 4 nejdéle nepadlá čísla.", hybrid8),
-        ("T5", "Kitchen Sink", "Součet pořadí: frekvence + mezera + přechod po posledním tahu.", ks8),
-    ]
+    zdroj2 = f"{vite_kod} {NAZVY[vite_kod][0]}"
+    if prumer[vite_kod] is not None:
+        zdroj2 += f" (Ø {prumer[vite_kod]:.2f} zásahu)"
+    if zmena:
+        zdroj2 += " — odlišný výběr od konsenzu"
 
     return {
         "strategie": [
-            {"kod": tk, "nazev": tn, "popis": tp, "cisla": sorted(osm),
-             "skupiny": [{"typ": st, "cisla": sorted(sc)}
-                         for st, sc in rozdel_do_skupin(sorted(osm))]}
-            for tk, tn, tp, osm in strategie
+            {"kod": kod, "nazev": NAZVY[kod][0], "popis": NAZVY[kod][1],
+             "cisla": sorted(volby_final[kod]),
+             "prumer": prumer[kod], "checkpointy": len(zaserahy[kod])}
+            for kod in NAZVY
         ],
+        "sloupce": [
+            {"nazev": "Sloupec 1 — Konsenzus turnaje",
+             "zdroj": "hlasování 5 strategií (rank × Ø zásahů)",
+             "cisla": sorted(konsenzus)},
+            {"nazev": "Sloupec 2 — Vítěz turnaje" if not zmena
+                      else "Sloupec 2 — Alternativa vítěze",
+             "zdroj": zdroj2,
+             "cisla": sorted(volby_final[vite_kod])},
+        ],
+        "backtest": {"checkpointy": len(zaserahy["T1"]), "min_historie": min_historie,
+                     "krok": krok, "nahoda": NAHODA},
         "okno": f"{n} tahů řady",
     }
 

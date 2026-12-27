@@ -51,19 +51,6 @@
     .metoda-popis { color: var(--text-dim); font-size: 0.76rem; flex: 1; min-width: 200px; }
     .dva-sloupce { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }
 
-    /* --- skupiny rozpisu (Turnaj strategií T1–T5) --- */
-    .skup-badge {
-      display: inline-flex; align-items: center; gap: 0.32rem; flex-wrap: nowrap;
-      padding: 0.18rem 0.45rem; margin: 0.12rem 0.3rem 0.12rem 0;
-      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 9px;
-      background: rgba(51, 65, 85, 0.35);
-    }
-    .skup-badge small {
-      color: var(--text-dim); font-size: 0.62rem; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
-    }
-    .skup-badge .ball { margin-right: 0; }
-
     /* --- zarovnaná mřížka míčků (vlna) --- */
     .balls-grid {
       display: flex; flex-wrap: wrap; gap: 0.28rem; align-content: flex-start;
@@ -266,34 +253,34 @@
     }
 
     // =================================================================
-    //  5. Turnaj strategií (T1–T5) — predikce osmiček + rozklad skupin
+    //  5. Turnaj strategií (T1–T5) — sloupce 6 čísel, max 2 pro tah
     // =================================================================
     function kartaTurnaj(tr, titulek, rada) {
       if (!tr) return "";
-      const BARVA_SKUP = { "Trojice": "rgba(56,189,248,0.55)", "Dvojice": "rgba(74,222,128,0.45)", "Sólo": "rgba(251,191,36,0.5)" };
-      const rows = (tr.strategie || []).map(s => {
-        const skupiny = (s.skupiny || []).map(g => `
-          <span class="skup-badge" style="border-color:${BARVA_SKUP[g.typ] || "var(--border)"};">
-            <small>${g.typ}</small>${window.kouleRadek(g.cisla, "sm")}
-          </span>`).join("");
-        return `
+      const rows = (tr.strategie || []).map(s => `
         <tr>
           <td><b>${s.kod}</b></td>
           <td><b>${s.nazev}</b><br><small style="color:var(--text-dim);">${s.popis}</small></td>
           <td>${kouleMax(s.cisla, "sm")}</td>
-          <td>${skupiny}</td>
-        </tr>`;
-      }).join("");
+          <td>${s.prumer != null ? `<b>${s.prumer.toFixed(2)}</b> <small style="color:var(--text-dim)">(${s.checkpointy}×)</small>` : "—"}</td>
+        </tr>`).join("");
+      const sloupce = (tr.sloupce || []).map((sl, i) => `
+        <div class="sloupec-hlavni">
+          <div class="nadpis">🎫 ${sl.nazev} <small style="font-weight:400; color:var(--text-dim);">· ${sl.zdroj}</small></div>
+          <div>${window.kouleRadek(sl.cisla)}</div>
+        </div>`).join("");
+      const bt = tr.backtest || {};
       return `
       <div class="card sekce span-full">
         <h2><span class="cislo">${rada}</span> ${titulek}</h2>
         <div class="popis">
-          5 strategií turnaje vybírá osmičky čísel. Každá osmička se automaticky rozkládá
-          do sázkových skupin <b>1× trojice + 2× dvojice + 1× sólo</b> (3+2+2+1) podle
-          nejsilnějších vazeb spoluvýskytu. ${tr.okno || ""}
+          5 strategií turnaje vybírá <b>sloupce 6 čísel</b>. Zpětný walk-forward test
+          (${bt.checkpointy || 0} checkpointů, náhoda Ø ≈ ${(bt.nahoda || 0.73).toFixed(2)} zásahu)
+          určuje vítěze. Nabídka: <b>max 2 sloupce pro tah</b>. ${tr.okno || ""}
         </div>
-        <div style="overflow-x:auto;">
-        <table><thead><tr><th style="width:48px">Kód</th><th style="width:30%">Strategie z turnaje</th><th style="width:22%">Vybraná osmička</th><th>Rozklad do skupin</th></tr></thead>
+        <div class="dva-sloupce">${sloupce}</div>
+        <div style="overflow-x:auto; margin-top:0.6rem;">
+        <table><thead><tr><th style="width:48px">Kód</th><th style="width:34%">Strategie z turnaje</th><th style="width:24%">Sloupec (6 čísel)</th><th>Ø zásahů (zpětný test)</th></tr></thead>
         <tbody>${rows}</tbody></table>
         </div>
       </div>`;
@@ -408,8 +395,8 @@
         ${kartaK10(k10["2. tah"] ? k10["2. tah"][den] : null, `Křížový konsenzus 10 metod — 2. TAH <small style="color:var(--text-dim)">[${den}]</small>`, 3)}
         ${kartaVlna(vl["1. tah"] ? vl["1. tah"][den] : null, `Živá Vlna &amp; Momentum — 1. tah`, 4)}
         ${kartaVlna(vl["2. tah"] ? vl["2. tah"][den] : null, `Živá Vlna &amp; Momentum — 2. tah`, 4)}
-        ${kartaTurnaj(trn["1. tah"] ? trn["1. tah"][den] : null, `Turnaj strategií (T1–T5) — predikce a rozpis skupin — 1. TAH <small style="color:var(--text-dim)">[${den}]</small>`, 5)}
-        ${kartaTurnaj(trn["2. tah"] ? trn["2. tah"][den] : null, `Turnaj strategií (T1–T5) — predikce a rozpis skupin — 2. TAH <small style="color:var(--text-dim)">[${den}]</small>`, 5)}
+        ${kartaTurnaj(trn["1. tah"] ? trn["1. tah"][den] : null, `Turnaj strategií (T1–T5) — 2 sloupce — 1. TAH <small style="color:var(--text-dim)">[${den}]</small>`, 5)}
+        ${kartaTurnaj(trn["2. tah"] ? trn["2. tah"][den] : null, `Turnaj strategií (T1–T5) — 2 sloupce — 2. TAH <small style="color:var(--text-dim)">[${den}]</small>`, 5)}
         ${kartaML(adv)}
         ${kartaFFT(adv)}
         ${kartaZebricek(adv)}`;
