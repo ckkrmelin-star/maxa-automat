@@ -91,19 +91,42 @@
 
     function kartaRozbor(r) {
       if (!r) return "";
-      const rows = (r.detail || []).slice(0, 10).map(x => `
+      const radek = x => `
         <tr><td>${window.koule(x.cislo, "sm")}</td>
         <td>#${x.poradi_freq} <small>(${x.celkem_padlo}×)</small></td>
         <td><b>${x.gap_pred_tahem != null ? x.gap_pred_tahem : "—"}</b></td>
-        <td>${x.nejsilnejsi_prechod ? `${x.nejsilnejsi_prechod.na} (${x.nejsilnejsi_prechod.pocet}×)` : "—"}</td></tr>`).join("");
+        <td>${x.nejsilnejsi_prechod
+            ? `${window.koule(x.nejsilnejsi_prechod.na, "extra sm")} <small>(${x.nejsilnejsi_prechod.pocet}×)</small>`
+            : "—"}</td></tr>`;
+      const d = r.detail || [];
+      const desitka1 = d.slice(0, 10).map(radek).join("");
+      const desitka2 = d.slice(10, 20).map(radek).join("");
+      const nasl = (r.markov_nastupnici || []).map(x => `
+        <span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b>${x.index != null ? ` <small>(${x.index}×)</small>` : ""}${x.v_poslednim ? " <small title=\"bylo v posledním tahu\">↻</small>" : ""}</span>`).join("");
       return `
       <div class="card sekce span-full">
         <h2><span class="cislo">1</span> Rozbor posledního tahu</h2>
         <div class="popis">Datum: <b>${r.datum || "?"}</b> · Součet: <b>${r.soucet || "?"}</b> (průměr ~810)</div>
         <div style="margin:0.4rem 0 0.7rem 0;">${kouleMax(r.cisla, "sm")}</div>
-        <div style="overflow-x:auto;">
-        <table><thead><tr><th>Číslo</th><th>Freq.</th><th>Gap</th><th>Přechod</th></tr></thead>
-        <tbody>${rows}</tbody></table></div>
+        <div class="dva-sloupce">
+          <div style="overflow-x:auto;">
+            <div class="popis" style="font-weight:600;">1. desítka:</div>
+            <table><thead><tr><th>Číslo</th><th>Freq.</th><th>Gap</th><th>Nejsilnější přechod</th></tr></thead>
+            <tbody>${desitka1}</tbody></table>
+          </div>
+          <div style="overflow-x:auto;">
+            <div class="popis" style="font-weight:600;">2. desítka:</div>
+            <table><thead><tr><th>Číslo</th><th>Freq.</th><th>Gap</th><th>Nejsilnější přechod</th></tr></thead>
+            <tbody>${desitka2 || "<tr><td colspan='4' style='color:var(--text-dim);'>—</td></tr>"}</tbody></table>
+          </div>
+        </div>
+        ${nasl ? `
+        <div class="popis" style="margin-top:0.8rem;">
+          ➡️ <b>Markovovi následníci pro příští tah</b> — čísla, která historicky
+          nejčastěji následovala tažená čísla (očekáváno ≈ ${r.markov_ocekavano || "—"}×,
+          ↻ = opakuje se z posledního tahu):
+        </div>
+        <div>${nasl}</div>` : ""}
       </div>`;
     }
 

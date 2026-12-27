@@ -200,11 +200,29 @@ def rozbor_posledniho(tahy):
             "nejsilnejsi_prechod": prechod,
         })
 
+    # Markovovi následníci: čísla, která historicky nejčastěji následovala
+    # čísla posledního tahu (agregace přechodů ze všech 20 tažených čísel)
+    soucet_trans = Counter()
+    for a in posl["cisla"]:
+        for b, cnt in trans[a].items():
+            soucet_trans[b] += cnt
+    ocekavano = round((n - 1) * K * (K / ROZSAH) ** 2, 0)
+    posl_set = set(posl["cisla"])
+    nasl_top = sorted(range(1, ROZSAH + 1), key=lambda c: (-soucet_trans[c], c))[:10]
+    markov_nastupnici = [
+        {"cislo": c, "pocet": soucet_trans[c],
+         "index": round(soucet_trans[c] / ocekavano, 2) if ocekavano else None,
+         "v_poslednim": c in posl_set}
+        for c in nasl_top
+    ]
+
     return {
         "datum": posl["datum"],
         "cisla": posl["cisla"],
         "soucet": posl["soucet"],
         "detail": detail,
+        "markov_nastupnici": markov_nastupnici,
+        "markov_ocekavano": ocekavano,
     }
 
 
