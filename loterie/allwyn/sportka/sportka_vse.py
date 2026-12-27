@@ -228,7 +228,10 @@ def turnaj_strategii_t1_t5(tahy, k=6, rozsah=49):
                 for b in t:
                     trans[a][b] += 1
 
-    vazba_celkem = {c: sum(cooc[c].values()) for c in range(1, rozsah + 1)}
+    # Pozn.: total spoluvýskyt = 5x frekvence (degeneruje s T2), proto T1
+    # počítá vazby na čísla POSLEDNÍHO tahu (spoluvýskyt + markovské přechody).
+    vazba_zdroj = {c: sum(cooc[a][c] for a in posledni) + sum(trans[a][c] for a in posledni)
+                   for c in range(1, rozsah + 1)}
 
     hot8 = sorted(range(1, rozsah + 1), key=lambda c: (-freq_all[c], c))[:8]
     cold8 = sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c))[:8]
@@ -236,7 +239,7 @@ def turnaj_strategii_t1_t5(tahy, k=6, rozsah=49):
     for c in hot8 + cold8:
         if len(hybrid8) < 8 and c not in hybrid8:
             hybrid8.append(c)
-    strukt8 = sorted(range(1, rozsah + 1), key=lambda c: (-vazba_celkem[c], c))[:8]
+    strukt8 = sorted(range(1, rozsah + 1), key=lambda c: (-vazba_zdroj[c], c))[:8]
 
     por_hot = {c: i for i, c in enumerate(sorted(range(1, rozsah + 1), key=lambda c: (-freq_all[c], c)))}
     por_cold = {c: i for i, c in enumerate(sorted(range(1, rozsah + 1), key=lambda c: (-gaps[c], c)))}
@@ -265,7 +268,7 @@ def turnaj_strategii_t1_t5(tahy, k=6, rozsah=49):
         return skupiny
 
     strategie = [
-        ("T1", "Strukturovaná", "Nejsilnější vazby spoluvýskytu celé historie řady.", strukt8),
+        ("T1", "Strukturovaná", "Nejsilnější vazby na čísla posledního tahu (spoluvýskyt + přechody).", strukt8),
         ("T2", "Čistě HOT", "8 nejčastěji tažených čísel celé historie.", hot8),
         ("T3", "Čistě COLD", "8 nejdéle nepadlých čísel (nejdelší aktuální mezery).", cold8),
         ("T4", "Hybrid HOT + COLD", "4 nejčastější + 4 nejdéle nepadlá čísla.", hybrid8),
