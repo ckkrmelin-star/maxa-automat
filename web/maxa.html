@@ -1937,7 +1937,7 @@
               <div class="card-body">
                 ${(publicFreeData?.nejdelsi_gapy || []).length
                   ? (publicFreeData.nejdelsi_gapy).map(g => renderRow(
-                      `Číslo ${g.cislo}:`,
+                      miniBall(g.cislo, "muted"),
                       `<span class="stat-val"><b>${g.mezera}</b> tahů bez výskytu</span>`
                     )).join("")
                   : renderRow("—", "data se načítají")}
