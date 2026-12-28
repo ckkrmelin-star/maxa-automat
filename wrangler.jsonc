@@ -4,7 +4,6 @@
   "workers_dev": true,
   "assets": {
     "directory": "web",
-    "html_handling": "none",
     "not_found_handling": "404-page"
   },
   "routes": [
