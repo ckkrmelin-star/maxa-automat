@@ -586,19 +586,45 @@ def sestav_payloady(konfig):
                 ],
             }
     else:
-        # Extra renta / Mini renta: VLASTNÍ analytický profil (ne kopie
-        # ostatních loterií) — kontrola vlastních čísel, odchylky přechodů
-        # od rovnoměrnosti a poziční analýza. Bez historie 10 tahů, markov
-        # karet, vlny ani turnaje.
+        # Extra renta / Mini renta: kontrola + rozbor tahu + markov +
+        # vlna/momentum + sniper + vítěz turnaje + odchylky přechodů +
+        # poziční analýza. Odebírá se JEN karta "Posledních 10 tahů".
         payload_pro["kontrola"] = kontrola_dat(tahy, rozsah_cislo)
+
+        # Rozbor posledního tahu (per číslo: frekvence, gap, přechod)
+        rozbor = rozbor_posledniho_tahu(cisla_pro_vlnu, k=pocet, rozsah=rozsah_cislo)
+        if rozbor:
+            rozbor["datum"] = tahy[-1]["datum"]
+            rozbor["extra"] = tahy[-1]["extra"]
+        payload_pro["rozbor_posledniho_tahu"] = rozbor
+
+        # Vlna & Momentum (markov + momentum + hazard + sestavy)
+        payload_pro["vlna_momentum"] = vlna_momentum_loterie(
+            {"vše": cisla_pro_vlnu}, k=pocet, rozsah=rozsah_cislo
+        )
+
+        # Sniper: k čísel s nejvyšším skóre vlny (EMA+mom+markov+hazard)
+        tab_vlny = (payload_pro["vlna_momentum"].get("vše") or {}).get("tabulka") or []
+        payload_pro["sniper"] = {
+            "cisla": [x["cislo"] for x in tab_vlny[:pocet]],
+            "detail": tab_vlny[:pocet],
+            "popis": (f"{pocet} čísel s nejvyšším skóre vlny "
+                      "(EMA + momentum + Markov + hazard − penalizace)"),
+        }
+
+        # Turnaj strategií T1–T5: vítěz + max 2 sloupce pro tah
+        payload_pro["turnaj_strategii"] = {
+            "vše": turnaj_strategii_t1_t5(
+                cisla_pro_vlnu, k=pocet, rozsah=rozsah_cislo,
+                min_historie=120, krok=15)
+        }
+
+        # Vlastní profil: odchylky přechodů + poziční analýza
         payload_pro["prechody_odchylky"] = prechody_odchylky_rovnomernosti(
             tahy, k=pocet, rozsah=rozsah_cislo)
         payload_pro["pozicni_analyza"] = pozicni_analyza(
             tahy, k=pocet, rozsah=rozsah_cislo)
         payload_pro.pop("historie_10", None)
-        payload_pro.pop("markov_posledni", None)
-        if "markov_tip" in (payload_pro.get("predikce") or {}):
-            payload_pro["predikce"].pop("markov_tip", None)
 
     cetnost_top = statistiky["statistiky"]["nejcastejsi"]
     cetnost_bottom = statistiky["statistiky"]["nejmene"]

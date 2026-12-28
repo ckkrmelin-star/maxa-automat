@@ -22,7 +22,7 @@
 
     const paywall = (text) => window.vykresliPaywall(
       `🔒 Kompletní analytika ${INFO.nazev || ""} je pro předplatitele`,
-      text || "Predikce, gapy, dvojice, Markovovy přechody a výsledky statistických testů odemkne samostatné předplatné této loterie."
+      text || "Rozbor tahu, Markovovi následníci, vlna & momentum, Sniper, turnaj strategií (2 sloupce), odchylky přechodů i poziční analýzu odemkne samostatné předplatné této loterie."
     );
 
     function tahStripka(tahy, extraNazev) {
@@ -134,7 +134,7 @@
           <h2>⏳ Nejdelší gap <small style="color:var(--text-dim)">(nejdéle nepadlá)</small></h2>
           ${gapy.length ? gapy.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.mezera} t.</b></span>`).join("") : "—"}
         </div>
-        <div class="card span-full">${paywall("Predikce, gapy, dvojice, Markovovy přechody a výsledky statistických testů.")}</div>`;
+        <div class="card span-full">${paywall("Rozbor tahu, Markovovi následníci, vlna & momentum, Sniper, turnaj strategií (2 sloupce), odchylky přechodů i poziční analýza.")}</div>`;
     }
 
     function renderPRO(d) {
@@ -144,6 +144,38 @@
       const g = d.gapy || {};
       const extraNazev = (d.pravidla || {}).extra_nazev;
       const cards = [];
+
+      // ---- Rozbor posledního tahu (ER/MR) ----
+      if (d.rozbor_posledniho_tahu) {
+        const rz = d.rozbor_posledniho_tahu;
+        const rowsR = (rz.detail || []).map((x) => `
+          <tr><td>${window.koule(x.cislo)}</td>
+          <td>#${x.poradi_freq} <small>(${x.celkem_padlo}×)</small></td>
+          <td><b>${x.gap_pred_tahem != null ? x.gap_pred_tahem : "—"}</b></td>
+          <td>${x.nejsilnejsi_prechod ? `${window.koule(x.nejsilnejsi_prechod.na, "extra sm")} <small>(${x.nejsilnejsi_prechod.pocet}×)</small>` : "—"}</td></tr>`).join("");
+        cards.push(`
+          <div class="card span-full">
+            <h2>🔍 Rozbor posledního tahu</h2>
+            <div class="popis">Datum: <b>${rz.datum || "?"}</b></div>
+            <div style="margin:0.4rem 0 0.7rem;">${window.kouleRadek(rz.cisla || [])}${(rz.extra || []).length ? ` ${(d.pravidla || {}).extra_nazev ? `<small style="color:var(--text-dim);">${(d.pravidla || {}).extra_nazev}: </small>` : ""}${window.kouleRadek(rz.extra, "extra")}` : ""}</div>
+            <div style="overflow-x:auto;">
+            <table><thead><tr><th>Číslo</th><th>Pořadí frekv.</th><th>Gap před tahem</th><th>Nejsilnější přechod</th></tr></thead>
+            <tbody>${rowsR}</tbody></table></div>
+          </div>`);
+      }
+
+      // ---- Markovovi následníci (po posledním tahu) ----
+      if (d.markov_posledni && d.markov_posledni.length) {
+        cards.push(`
+          <div class="card">
+            <h2>➡️ Markovovi následníci (po posledním tahu)</h2>
+            <div class="popis">Nejčastější pokračování čísel z posledního tahu v dalším tahu.</div>
+            ${(d.markov_posledni || []).map((m) => `
+              <div style="margin:0.35rem 0;">
+                ${window.koule(m.z)} → ${(m.naslednici || []).map((n) => window.koule(n.cislo, "extra") + `<small style="color:var(--text-dim);">(${n.pocet}×) </small>`).join("")}
+              </div>`).join("")}
+          </div>`);
+      }
 
       // ---- 1. Odchylky přechodů od rovnoměrnosti (ER/MR profil) ----
       if (d.prechody_odchylky) {
@@ -160,7 +192,7 @@
           `<span class="pill">${window.koule(x.cislo, "sm")}<small>Σz ${x.suma_z}</small></span>`).join("");
         cards.push(`
           <div class="card sekce span-full">
-            <h2><span class="cislo">1</span> Odchylky přechodů od rovnoměrnosti</h2>
+            <h2>⚡ Odchylky přechodů od rovnoměrnosti</h2>
             <div class="popis">
               Markovovy přechody a→b mezi sousedními tahy vs očekávaná hodnota
               uniformního losování (${pd.ocekavano_par}× na pár, celkem ${pd.pocet_prechodu.toLocaleString("cs-CZ")} přechodů).
@@ -190,7 +222,7 @@
         const hlavaPoz = `<thead><tr><th style="width:60px">Pozice</th><th>Nejčastější čísla</th></tr></thead>`;
         cards.push(`
           <div class="card sekce span-full">
-            <h2><span class="cislo">2</span> Poziční analýza</h2>
+            <h2>📊 Poziční analýza</h2>
             <div class="popis">Nejčastější čísla na jednotlivých pozicích (${pa.n} tahů). Seřazená pozice = vzestupné pořadí v tahu; pořadí tažení = místo v sledu z osudu.</div>
             <div class="dva-sloupce">
               <div style="overflow-x:auto;">
@@ -259,18 +291,6 @@
           <table><tbody>${(d.dvojice || []).map((x) =>
             `<tr><td>${window.kouleRadek(x.cisla, "sm")}</td><td><b>${x.pocet}×</b> společně</td></tr>`).join("")}</tbody></table>
         </div>`);
-
-      if (d.markov_posledni && d.markov_posledni.length) {
-        cards.push(`
-          <div class="card">
-            <h2>➡️ Markovovi následníci (po posledním tahu)</h2>
-            <div class="popis">Nejčastější pokračování čísel z posledního tahu v dalším tahu.</div>
-            ${(d.markov_posledni || []).map((m) => `
-              <div style="margin:0.35rem 0;">
-                ${window.koule(m.z)} → ${(m.naslednici || []).map((n) => window.koule(n.cislo, "extra") + `<small style="color:var(--text-dim);">(${n.pocet}×) </small>`).join("")}
-              </div>`).join("")}
-          </div>`);
-      }
 
       if (d.extra_statistiky && d.extra_statistiky.nejcastejsi) {
         const e = d.extra_statistiky;
@@ -373,6 +393,60 @@
               <td>${x.hazard}</td><td>${x.gap}</td><td>${x.avg_gap}</td>
               <td><b>${x.skore}</b></td></tr>`).join("")}</tbody></table>
             </div>
+          </div>`);
+      }
+
+      // ---- Sniper (ER/MR): k čísel s nejvyšším skóre vlny ----
+      if (d.sniper && d.sniper.cisla && d.sniper.cisla.length) {
+        const sn = d.sniper;
+        const REZIM_BARVY_SN = {
+          "ROZJETA VLNA": "var(--green)", "ZDRAVY NAVRAT": "var(--blue)",
+          "ZMRZLE": "var(--red)", "UTLUM": "var(--amber)",
+        };
+        const radkySn = (sn.detail || []).map((x) => `
+          <tr><td>${window.koule(x.cislo)}</td>
+          <td style="color:${REZIM_BARVY_SN[x.rezim] || "var(--text-dim)"}; font-weight:600; font-size:0.75rem;">${x.rezim}</td>
+          <td>${x.ema}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
+          <td>${x.hazard}</td><td>${x.gap}</td><td><b>${x.skore}</b></td></tr>`).join("");
+        cards.push(`
+          <div class="card span-full">
+            <h2>🎯 Sniper ${sn.cisla.length} — přesná sestava</h2>
+            <div class="popis">${sn.popis || ""}</div>
+            <div style="margin:0.5rem 0 0.7rem;">${window.kouleRadek(sn.cisla)}</div>
+            <div style="overflow-x:auto;">
+            <table><thead><tr><th>Číslo</th><th>Režim</th><th>EMA %</th><th>Momentum</th><th>Hazard %</th><th>Gap</th><th>Skóre</th></tr></thead>
+            <tbody>${radkySn}</tbody></table></div>
+          </div>`);
+      }
+
+      // ---- Turnaj strategií T1–T5 (ER/MR): vítěz + max 2 sloupce ----
+      if (d.turnaj_strategii && d.turnaj_strategii["vše"]) {
+        const tr = d.turnaj_strategii["vše"];
+        const radkyT = (tr.strategie || []).map((s) => `
+          <tr>
+            <td><b>${s.kod}</b></td>
+            <td><b>${s.nazev}</b><br><small style="color:var(--text-dim);">${s.popis}</small></td>
+            <td>${window.kouleRadek(s.cisla, "sm")}</td>
+            <td>${s.prumer != null ? `<b>${s.prumer.toFixed(2)}</b> <small style="color:var(--text-dim)">(${s.checkpointy}×)</small>` : "—"}</td>
+          </tr>`).join("");
+        const sloupceT = (tr.sloupce || []).map((sl) => `
+          <div class="sloupec-hlavni" style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:0.7rem 1rem; margin-bottom:0.8rem;">
+            <div style="font-size:0.78rem; color:var(--text-dim); font-weight:600; margin-bottom:0.3rem;">🎫 ${sl.nazev} <small style="font-weight:400;">· ${sl.zdroj}</small></div>
+            <div>${window.kouleRadek(sl.cisla)}</div>
+          </div>`).join("");
+        const bt = tr.backtest || {};
+        cards.push(`
+          <div class="card span-full">
+            <h2>🏆 Turnaj strategií (T1–T5) — 2 sloupce</h2>
+            <div class="popis">
+              5 strategií turnaje vybírá sloupce ${((tr.strategie || [{}])[0].cisla || []).length} čísel.
+              Zpětný walk-forward test (${bt.checkpointy || 0} checkpointů, náhoda Ø ≈ ${(bt.nahoda || 0).toFixed(2)} zásahu)
+              určuje vítěze. Nabídka: <b>max 2 sloupce pro tah</b>. ${tr.okno || ""}
+            </div>
+            ${sloupceT}
+            <div style="overflow-x:auto; margin-top:0.6rem;">
+            <table><thead><tr><th style="width:48px">Kód</th><th style="width:34%">Strategie z turnaje</th><th>Sloupec</th><th>Ø zásahů (zpětný test)</th></tr></thead>
+            <tbody>${radkyT}</tbody></table></div>
           </div>`);
       }
 
