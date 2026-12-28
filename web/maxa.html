@@ -2771,7 +2771,10 @@
             vec: computeLocalRegimeModel(tahyVec, "Pouze VEČERNÍ řetězec (18:10)")
           };
 
-          badgeEl.textContent = `${allDraws.length.toLocaleString("cs-CZ")} tahů`;
+          // stejný počet jako FREE verze (celkem_tahu ze serveru); allDraws.length
+          // je o 55 nižší kvůli klientskému dedupu svátečních dvojtahů
+          const celkemTahu = (latestCloudPayload && latestCloudPayload.celkem_tahu) || allDraws.length;
+          badgeEl.textContent = `${celkemTahu.toLocaleString("cs-CZ")} tahů`;
           statusEl.textContent = `Aktualizováno ${(latestCloudPayload && latestCloudPayload.cas_vypoctu) || new Date().toLocaleTimeString("cs-CZ")} · Plný přístup PRO`;
           renderLatestDrawsHeader(allDraws);
           renderCards();
