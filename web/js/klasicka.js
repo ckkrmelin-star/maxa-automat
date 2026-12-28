@@ -111,6 +111,51 @@
       aktualizuj();
     }
 
+    function wireRezimy(v) {
+      const telo = document.getElementById("rezimyTelo");
+      const bar = document.getElementById("rezimySort");
+      if (!telo || !bar || !v) return;
+      const REZIM_BARVY = {
+        "ROZJETA VLNA": "var(--green)", "ZDRAVY NAVRAT": "var(--blue)",
+        "ZMRZLE": "var(--red)", "UTLUM": "var(--amber)",
+      };
+      const REZIM_PORADI = { "ROZJETA VLNA": 0, "ZDRAVY NAVRAT": 1, "UTLUM": 2, "ZMRZLE": 3 };
+      const radky = v.tabulka || [];
+      let aktivni = "rezim";
+
+      const radekHTML = (x) => `
+        <tr><td>${window.koule(x.cislo)}</td>
+        <td style="color:${REZIM_BARVY[x.rezim] || "var(--text-dim)"}; font-weight:600; font-size:0.78rem;">${x.rezim}</td>
+        <td>${x.ema}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
+        <td>${x.hazard}</td><td>${x.gap}</td><td>${x.avg_gap}</td>
+        <td><b>${x.skore}</b></td></tr>`;
+
+      function serazenaData(klic) {
+        const kopie = [...radky];
+        if (klic === "rezim") {
+          kopie.sort((a, b) => (((REZIM_PORADI[a.rezim] ?? 9) - (REZIM_PORADI[b.rezim] ?? 9)) || (b.skore - a.skore)));
+        } else if (klic === "cislo") {
+          kopie.sort((a, b) => a.cislo - b.cislo);
+        } else {
+          kopie.sort((a, b) => (((b[klic] || 0) - (a[klic] || 0)) || (a.cislo - b.cislo)));
+        }
+        return kopie;
+      }
+
+      function prekresli() {
+        telo.innerHTML = serazenaData(aktivni).map(radekHTML).join("");
+      }
+
+      bar.querySelectorAll(".sort-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          aktivni = btn.dataset.sort;
+          bar.querySelectorAll(".sort-btn").forEach((b) => b.classList.toggle("active", b === btn));
+          prekresli();
+        });
+      });
+      prekresli();
+    }
+
     function renderFREE(freeData) {
       const grid = document.getElementById("cardsGrid");
       const top = freeData.top_nejcastejsi || [];
@@ -343,6 +388,8 @@
       // ---- Vlna & Momentum (sdílený modul, dle losovací politiky) ----
       if (d.vlna_momentum && d.vlna_momentum["vše"]) {
         const v = d.vlna_momentum["vše"];
+        // ER/MR profil: bez rozpisů na skupiny (sází se přímo 7 čísel)
+        const profilRenta = !!(d.kontrola || d.sniper);
         const REZIM_BARVY = {
           "ROZJETA VLNA": "var(--green)",
           "ZDRAVY NAVRAT": "var(--blue)",
@@ -365,11 +412,16 @@
             <div>${kouleMax(v.rozjeta_vlna)}</div>
             <div class="popis" style="margin-top:0.6rem;">🔄 Zdravý návrat:</div>
             <div>${kouleMax(v.zdravy_navrat, "extra")}</div>
-            <div class="popis" style="margin-top:0.6rem;">❄️ Zmrzlá (vyřadit z D/T):</div>
+            <div class="popis" style="margin-top:0.6rem;">${profilRenta ? "❄️ Zmrzlá:" : "❄️ Zmrzlá (vyřadit z D/T):"}</div>
             <div>${kouleMax(v.zmrzla)}</div>
             <div class="popis" style="margin-top:0.6rem;">⚡ Hazard top:</div>
             <div>${kouleMax(v.hazard_top, "extra")}</div>
-          </div>
+          </div>`);
+
+        if (!profilRenta) {
+          // Sestavy (trojice/dvojice/sóla) dávají smysl jen u Kombi Plus (Maxa rodina);
+          // ER/MR se sází přímo 7 čísel — bez rozkladu na skupiny.
+          cards.push(`
           <div class="card">
             <h2>🎯 Sestavy dle vlny</h2>
             <div class="popis">Výběr top čísel podle skóre vlny (EMA + momentum + Markov + hazard − penalizace).</div>
@@ -380,7 +432,32 @@
               <div style="margin:0.35rem 0;">Dvojice 1: ${window.kouleRadek(v.sestavy.dvoj_1, "sm")}</div>
               <div style="margin:0.35rem 0;">Dvojice 2: ${window.kouleRadek(v.sestavy.dvoj_2, "sm")}</div>
               <div style="margin:0.35rem 0;">Sóla: ${window.kouleRadek(v.sestavy.sola, "sm")}</div>` : ""}
-          </div>
+          </div>`);
+        }
+
+        if (profilRenta) {
+          // ER/MR: všechna čísla + přepínatelné řazení
+          cards.push(`
+          <div class="card span-full">
+            <h2>🌊 Režimy čísel — všechna čísla (${(v.tabulka || []).length})</h2>
+            <div class="popis">Řazení přepneš tlačítky (číselné sloupce sestupně, Číslo vzestupně).</div>
+            <div class="sort-bar" id="rezimySort">
+              <button type="button" class="sort-btn active" data-sort="rezim">Režim (rozjetá vlna)</button>
+              <button type="button" class="sort-btn" data-sort="skore">Skóre</button>
+              <button type="button" class="sort-btn" data-sort="ema">EMA %</button>
+              <button type="button" class="sort-btn" data-sort="mom">Momentum</button>
+              <button type="button" class="sort-btn" data-sort="hazard">Hazard %</button>
+              <button type="button" class="sort-btn" data-sort="gap">Gap</button>
+              <button type="button" class="sort-btn" data-sort="cislo">Číslo</button>
+            </div>
+            <div style="overflow-x:auto;">
+            <table><thead><tr><th>Číslo</th><th>Režim</th><th>EMA %</th><th>Momentum</th>
+            <th>Hazard %</th><th>Gap</th><th>Prům. gap</th><th>Skóre</th></tr></thead>
+            <tbody id="rezimyTelo"></tbody></table>
+            </div>
+          </div>`);
+        } else {
+          cards.push(`
           <div class="card span-full">
             <h2>🌊 Režimy čísel (top 15 dle skóre vlny)</h2>
             <div style="overflow-x:auto;">
@@ -394,6 +471,7 @@
               <td><b>${x.skore}</b></td></tr>`).join("")}</tbody></table>
             </div>
           </div>`);
+        }
       }
 
       // ---- Sniper (ER/MR): k čísel s nejvyšším skóre vlny ----
@@ -460,6 +538,9 @@
       cards.unshift(renderKontrola(d.kontrola));
       grid.innerHTML = cards.join("");
       wireKontrola(d.kontrola);
+      if (d.vlna_momentum && d.vlna_momentum["vše"]) {
+        wireRezimy(d.vlna_momentum["vše"]);
+      }
     }
 
     try {

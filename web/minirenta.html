@@ -22,6 +22,17 @@
     }
     .dva-sloupce { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }
     .kgrid { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+    .sort-bar { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0.6rem; }
+    .sort-btn {
+      padding: 0.22rem 0.65rem; font-size: 0.76rem; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text-dim); cursor: pointer; font-family: inherit;
+    }
+    .sort-btn:hover { border-color: var(--accent); color: var(--text); }
+    .sort-btn.active {
+      background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.5);
+      color: var(--accent); font-weight: 700;
+    }
     .kball {
       display: inline-flex; align-items: center; justify-content: center;
       width: 32px; height: 32px; border-radius: 50%;
