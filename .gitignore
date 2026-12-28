@@ -6,6 +6,9 @@ __pycache__/
 # Logy scraperů (běhové artefakty)
 *_log.txt
 scraper_log.txt
+# VÝJIMKA: log Maxa scraperu se commituje — jediný viditelný zdroj diagnózy,
+# když Selenium scraper v GitHub Actions tiše selže (continue-on-error).
+!loterie/maxa/2x_denne/maxa_scraper_log.txt
 
 # Generované reporty (přegenerují se při každém běhu výpočtu)
 loterie/**/*_report.html

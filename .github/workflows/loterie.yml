@@ -101,3 +101,29 @@ jobs:
           # pull --rebase ochrání push před souběžnými commity (race condition)
           git pull --rebase --autostash origin main || true
           git push
+
+      # Maxa Selenium scraper v CI občas tiše selhávat (continue-on-error výše
+      # krok nezbarví). Tahle kontrola na konci workflow data prohlédne a při
+      # zastaralosti workflow FAILNE (červený kříž = okamžitě viditelné).
+      - name: Kontrola čerstvosti dat (Maxa)
+        run: |
+          python - <<'PY'
+          import json, datetime, sys
+          from pathlib import Path
+
+          p = Path("loterie/maxa/2x_denne/maxa_recent.json")
+          d = json.loads(p.read_text(encoding="utf-8-sig"))
+          raw = str(d.get("downloaded", ""))
+          print(f"maxa_recent.json: downloaded={raw}, count={d.get('count')}")
+          try:
+              stazeno = datetime.datetime.fromisoformat(raw)
+          except ValueError:
+              print(f"::warning::Nečitelný timestamp 'downloaded': {raw!r}")
+              sys.exit(0)
+          stari_h = (datetime.datetime.now() - stazeno).total_seconds() / 3600
+          print(f"Stáří posledního scrapu: {stari_h:.1f} h")
+          if stari_h > 26:
+              print(f"::error::Maxa data jsou stará {stari_h:.0f} h (poslední scrape {raw}). Selenium scraper v CI selhává — data do Supabase netečou!")
+              sys.exit(1)
+          print("OK — data čerstvá")
+          PY

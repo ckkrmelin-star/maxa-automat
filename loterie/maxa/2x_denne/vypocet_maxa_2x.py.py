@@ -12125,7 +12125,14 @@ else:
                 'hot_8': hot_8,
                 'cold_8': cold_8,
                 'nejdelsi_mezery': [{'cislo': r['cislo'], 'mezera': r['aktualni_gap'], 'rekord': r['max_gap']} for r in sorted(tabulka_nejdelsi_gap, key=lambda x: -x['aktualni_gap'])[:15]],
-                'historie_10': historie_10
+                'historie_10': historie_10,
+                # PLNÁ CHRONOLOGIE (valid_draws přesně tak, jak je počítala analýza) —
+                # web ji slévá v mergeAllSources(); Supabase se tím stává primárním
+                # zdrojem PRO dat (GitHub raw zůstává jen záložním fallbackem).
+                'historie_5': [
+                    {'datum': valid_dates[i], 'cas': valid_times[i], 'cisla': valid_draws[i]}
+                    for i in range(len(valid_draws))
+                ]
             }
         }
         # Vlna & Momentum (sdílený modul, dle losovací politiky Maxy 2x denně:

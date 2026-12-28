@@ -2729,16 +2729,31 @@
           return;
         }
 
-        const results = await Promise.allSettled([
-          fetchFreshJson(DATA_ENDPOINTS.full),
-          fetchFreshJson(DATA_ENDPOINTS.recent),
-          fetchCloudPrediction(DATA_ENDPOINTS.supaUrl, DATA_ENDPOINTS.supaKey)
-        ]);
+        // 1) Cloud payload (Supabase) — PRIMÁRNÍ zdroj PRO dat.
+        //    Od verze s historie_5 nese plnou chronologii všech tahů; dokud je
+        //    k dispozici, GitHub raw (full/recent) se nenačítá vůbec.
+        let cloudPayload = null;
+        try {
+          cloudPayload = await fetchCloudPrediction(DATA_ENDPOINTS.supaUrl, DATA_ENDPOINTS.supaKey);
+        } catch (_) { /* offline → fallback na GitHub raw níže */ }
+        if (cloudPayload) latestCloudPayload = cloudPayload;
 
-        const fullJson = (results[0].status === "fulfilled") ? results[0].value : null;
-        const recentJson = (results[1].status === "fulfilled") ? results[1].value : null;
-        if (results[2].status === "fulfilled" && results[2].value) {
-          latestCloudPayload = results[2].value;
+        const cloudMaHistorii = !!(
+          cloudPayload && cloudPayload.statistiky &&
+          Array.isArray(cloudPayload.statistiky.historie_5) &&
+          cloudPayload.statistiky.historie_5.length > 500
+        );
+
+        // 2) Fallback: plná historie z GitHubu (pouze když cloud historii nenesl)
+        let fullJson = null;
+        let recentJson = null;
+        if (!cloudMaHistorii) {
+          const results = await Promise.allSettled([
+            fetchFreshJson(DATA_ENDPOINTS.full),
+            fetchFreshJson(DATA_ENDPOINTS.recent)
+          ]);
+          fullJson = (results[0].status === "fulfilled") ? results[0].value : null;
+          recentJson = (results[1].status === "fulfilled") ? results[1].value : null;
         }
 
         const mergedChrono = mergeAllSources(fullJson, recentJson, latestCloudPayload);
@@ -2757,7 +2772,7 @@
           };
 
           badgeEl.textContent = `${allDraws.length.toLocaleString("cs-CZ")} tahů`;
-          statusEl.textContent = `Aktualizováno ${new Date().toLocaleTimeString("cs-CZ")} · Plný přístup PRO`;
+          statusEl.textContent = `Aktualizováno ${(latestCloudPayload && latestCloudPayload.cas_vypoctu) || new Date().toLocaleTimeString("cs-CZ")} · Plný přístup PRO`;
           renderLatestDrawsHeader(allDraws);
           renderCards();
         }
