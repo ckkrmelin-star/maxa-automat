@@ -21,6 +21,18 @@
       color: var(--accent); font-size: 0.82rem; font-weight: 700;
     }
     .dva-sloupce { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }
+    .kgrid { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+    .kball {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); font-weight: 700; font-size: 0.78rem;
+      cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .kball:hover { border-color: var(--accent); }
+    .kball.drawn { box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.5); }
+    .kball.vybrano { background: var(--accent); border-color: var(--accent); color: #06121f; }
+    .kball.vybrano.drawn { box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.9); }
     @media (max-width: 640px) { .dva-sloupce { grid-template-columns: 1fr; gap: 0.7rem; } }
   </style>
 </head>

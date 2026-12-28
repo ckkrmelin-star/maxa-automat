@@ -34,12 +34,90 @@
         </div>`).join("") + `</div>`;
     }
 
+    // ================================================================
+    //  Kontrola vlastních čísel z posledního tahu (interaktivní)
+    // ================================================================
+    function renderKontrola(k) {
+      if (!k) return "";
+      const posl = (k.posledni_tah || {});
+      const poslCisla = posl.cisla || [];
+      const kouleBtn = (x) => {
+        const drawn = poslCisla.includes(x.cislo) ? " drawn" : "";
+        return `<button type="button" class="kball${drawn}" data-c="${x.cislo}" title="${x.posledni_vyskyt ? "naposledy " + x.posledni_vyskyt + " (gap " + x.gap + ")" : "ještě nepadlo"}">${x.cislo}</button>`;
+      };
+      return `
+        <div class="card span-full" id="kontrolaKarta">
+          <h2>🎟️ Kontrola vlastních čísel <small style="color:var(--text-dim)">— z posledního tahu</small></h2>
+          <div class="popis">Poslední tah (<b>${posl.datum || "?"}</b>): ${window.kouleRadek(poslCisla, "sm")}${(posl.extra || []).length ? ` ${window.kouleRadek(posl.extra, "extra sm")}` : ""}</div>
+          <div class="popis" style="margin-top:0.5rem;">Klikni na svá čísla (max 7) — <span style="color:var(--green);">zelený rámeček</span> = padlo v posledním tahu:</div>
+          <div class="kgrid" id="kGrid">${(k.cisla_info || []).map(kouleBtn).join("")}</div>
+          <div class="popis" style="margin-top:0.6rem;">Vybráno: <b id="kPocet">0</b>/7 · <button type="button" class="btn-outline" id="kClear" style="padding:0.2rem 0.6rem;">Vyčistit</button></div>
+          <div id="kVysledek"></div>
+        </div>`;
+    }
+
+    function wireKontrola(k) {
+      const karta = document.getElementById("kontrolaKarta");
+      if (!karta || !k) return;
+      const MAX = 7;
+      const LS = `kontrola_${window.LOTERIE}`;
+      let vybrane = new Set();
+      try { vybrane = new Set(JSON.parse(localStorage.getItem(LS) || "[]").filter(Number)); } catch (e) { /* ignoruj */ }
+      const infoMap = {};
+      (k.cisla_info || []).forEach((x) => { infoMap[x.cislo] = x; });
+      const poslCisla = ((k.posledni_tah || {}).cisla) || [];
+
+      const balls = karta.querySelectorAll(".kball");
+      const pocet = document.getElementById("kPocet");
+      const vysledek = document.getElementById("kVysledek");
+
+      function uloz() { try { localStorage.setItem(LS, JSON.stringify([...vybrane])); } catch (e) { /* ignoruj */ } }
+
+      function prekresliVysledek() {
+        const sel = [...vybrane].sort((a, b) => a - b);
+        if (!sel.length) { vysledek.innerHTML = ""; return; }
+        const trefy = sel.filter((c) => poslCisla.includes(c));
+        const radky = sel.map((c) => {
+          const x = infoMap[c] || {};
+          const padl = poslCisla.includes(c);
+          return `<tr>
+            <td>${window.koule(c, "sm")}</td>
+            <td>${padl ? '<b style="color:var(--green);">✓ padlo</b>' : '<span style="color:var(--text-dim);">✗</span>'}</td>
+            <td>gap <b>${x.gap != null ? x.gap : "?"}</b> t.</td>
+            <td>${x.posledni_vyskyt || "—"}</td>
+            <td>${x.pocet != null ? x.pocet + "×" : ""}</td></tr>`;
+        }).join("");
+        vysledek.innerHTML = `
+          <div class="popis" style="margin-top:0.5rem;">Trefa: <b style="color:${trefy.length ? "var(--green)" : "var(--text-dim)"};">${trefy.length} z ${sel.length}</b></div>
+          <div style="overflow-x:auto;"><table><tbody>${radky}</tbody></table></div>`;
+      }
+
+      function aktualizuj() {
+        balls.forEach((b) => b.classList.toggle("vybrano", vybrane.has(+b.dataset.c)));
+        if (pocet) pocet.textContent = String(vybrane.size);
+        prekresliVysledek();
+      }
+
+      balls.forEach((b) => b.addEventListener("click", () => {
+        const c = +b.dataset.c;
+        if (vybrane.has(c)) vybrane.delete(c);
+        else if (vybrane.size < MAX) vybrane.add(c);
+        else return;
+        uloz();
+        aktualizuj();
+      }));
+      const clear = document.getElementById("kClear");
+      if (clear) clear.addEventListener("click", () => { vybrane.clear(); uloz(); aktualizuj(); });
+      aktualizuj();
+    }
+
     function renderFREE(freeData) {
       const grid = document.getElementById("cardsGrid");
       const top = freeData.top_nejcastejsi || [];
       const bot = freeData.nejmene_tazene || [];
       const gapy = freeData.nejdelsi_gapy || [];
       grid.innerHTML = `
+        ${renderKontrola(freeData.kontrola)}
         <div class="card span-full">
           <h2>📅 Poslední tahy</h2>
           ${tahStripka(freeData.historie_2)}
@@ -305,7 +383,9 @@
           <p class="popis">${(s.chi2 || {}).zaver || ""}</p>
         </div>`);
 
+      cards.unshift(renderKontrola(d.kontrola));
       grid.innerHTML = cards.join("");
+      wireKontrola(d.kontrola);
     }
 
     try {
@@ -317,6 +397,7 @@
           badge.textContent = `${(freeData.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
           status.textContent = `Aktualizováno ${freeData.cas_vypoctu || ""} · FREE verze`;
           renderFREE(freeData);
+          wireKontrola(freeData.kontrola);
         } else {
           badge.textContent = "FREE verze";
           status.textContent = "Základní přehled (pro plný přístup se přihlaste).";

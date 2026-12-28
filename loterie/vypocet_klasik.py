@@ -471,6 +471,39 @@ def pozicni_analyza(tahy, k, rozsah, top=3):
     }
 
 
+def kontrola_dat(tahy, rozsah):
+    """Data pro kartu 'Kontrola vlastních čísel z posledního tahu' (ER/MR).
+    Poslední tah + pro každé číslo: poslední výskyt, gap, četnost, zda padlo."""
+    n = len(tahy)
+    if not tahy:
+        return None
+    posledni_vyskyt = {}
+    for i, t in enumerate(tahy):
+        for c in t["cisla"]:
+            posledni_vyskyt[c] = i
+    cetnost = Counter(x for t in tahy for x in t["cisla"])
+    posl = tahy[-1]
+    posl_set = set(posl["cisla"])
+
+    info = []
+    for c in range(1, rozsah + 1):
+        i = posledni_vyskyt.get(c)
+        info.append({
+            "cislo": c,
+            "posledni_vyskyt": tahy[i]["datum"] if i is not None else None,
+            "gap": (n - 1 - i) if i is not None else n,
+            "pocet": cetnost.get(c, 0),
+            "v_poslednim": c in posl_set,
+        })
+
+    return {
+        "posledni_tah": {"datum": posl["datum"], "cisla": posl["cisla"],
+                          "extra": posl["extra"]},
+        "cisla_info": info,
+        "n": n,
+    }
+
+
 def sestav_payloady(konfig):
     """PRO i FREE payload pro jednu loterii."""
     tahy = nacti_tahy(konfig)
@@ -554,8 +587,10 @@ def sestav_payloady(konfig):
             }
     else:
         # Extra renta / Mini renta: VLASTNÍ analytický profil (ne kopie
-        # ostatních loterií) — odchylky přechodů od rovnoměrnosti a poziční
-        # analýza. Bez historie 10 tahů, markov karet, vlny ani turnaje.
+        # ostatních loterií) — kontrola vlastních čísel, odchylky přechodů
+        # od rovnoměrnosti a poziční analýza. Bez historie 10 tahů, markov
+        # karet, vlny ani turnaje.
+        payload_pro["kontrola"] = kontrola_dat(tahy, rozsah_cislo)
         payload_pro["prechody_odchylky"] = prechody_odchylky_rovnomernosti(
             tahy, k=pocet, rozsah=rozsah_cislo)
         payload_pro["pozicni_analyza"] = pozicni_analyza(
@@ -577,6 +612,9 @@ def sestav_payloady(konfig):
         "nejdelsi_gapy": [{"cislo": g["cislo"], "mezera": g["mezera"]}
                           for g in statistiky["gapy"]["aktualni_top"][:5]],
     }
+    # Kontrola vlastních čísel — veřejná data (poslední tah je veřejný)
+    if "kontrola" in payload_pro:
+        payload_free["kontrola"] = payload_pro["kontrola"]
     return payload_pro, payload_free
 
 
