@@ -3,5 +3,9 @@
   "compatibility_date": "2026-12-10",
   "assets": {
     "directory": "web"
-  }
+  },
+  "routes": [
+    { "pattern": "historie-loterie.cz", "custom_domain": true },
+    { "pattern": "www.historie-loterie.cz", "custom_domain": true }
+  ]
 }
