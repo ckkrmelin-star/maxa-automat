@@ -92,7 +92,7 @@ SABLONA = """<!DOCTYPE html>
     <main class="cards-grid" id="cardsGrid"></main>
 
     <footer>
-      <span>{nazev} · data aktualizována z GitHub Actions → Supabase</span>
+      <span>{nazev} · denní losování</span>
       <span><a href="/">← Všechny loterie</a></span>
     </footer>
   </div>
