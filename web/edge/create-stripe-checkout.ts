@@ -19,44 +19,44 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", {
 const SITE_URL = Deno.env.get("SITE_URL") ?? "https://maxa-automat.predikce.workers.dev";
 
 // ---------------------------------------------------------------------------
-//  MAPA CEN (Stripe TEST) — loterie × plán → Price ID
-//  Aktualizováno 28.12.2026 (nové ceník: týden one-off / měsíc / kvartál)
+//  MAPA CEN (Stripe LIVE) — loterie × plán → Price ID
+//  Vytvořeno 28.12.2026 přechodem na live provoz (rk_live klíč)
 // ---------------------------------------------------------------------------
 const CENY: Record<string, Record<string, string>> = {
-  maxa: {
-    weekly:    "price_1UrZlJJxx0MRPlfjRaHb3leD", // 89 Kč, one-time (7 dní)
-    monthly:   "price_1UrZlKJxx0MRPlfjyGoVA8jB", // 319 Kč / měsíc
-    quarterly: "price_1UrZlLJxx0MRPlfjeEy9DKZ8", // 789 Kč / 3 měsíce
+  "maxa": {
+    weekly:    "price_1Urg0UF6A6JjZdQU2LIZCV9f", // 89 Kč, one-time (7 dní)
+    monthly:   "price_1Urg0VF6A6JjZdQUhlXmNoDO", // 319 Kč / měsíc
+    quarterly: "price_1Urg0WF6A6JjZdQUej0rri1Q", // 789 Kč / 3 měsíce
   },
-  megamaxa: {
-    weekly:    "price_1UrZlQJxx0MRPlfjpoFgDRPJ", // 69 Kč, one-time
-    monthly:   "price_1UrZlRJxx0MRPlfjXBNUFb7x", // 249 Kč / měsíc
-    quarterly: "price_1UrZlSJxx0MRPlfjnzQBm7AK", // 629 Kč / 3 měsíce
+  "megamaxa": {
+    weekly:    "price_1Urg0YF6A6JjZdQUV883J7an", // 69 Kč, one-time (7 dní)
+    monthly:   "price_1Urg0ZF6A6JjZdQUXRcQZT0Q", // 249 Kč / měsíc
+    quarterly: "price_1Urg0aF6A6JjZdQUg4XnMPoT", // 629 Kč / 3 měsíce
   },
-  sportka: {
-    weekly:    "price_1UrZlXJxx0MRPlfjMBJbAWn2", // 79 Kč, one-time
-    monthly:   "price_1UrZlYJxx0MRPlfjFesYRPaB", // 289 Kč / měsíc
-    quarterly: "price_1UrZlZJxx0MRPlfjBRTctuVA", // 729 Kč / 3 měsíce
+  "sportka": {
+    weekly:    "price_1Urg0cF6A6JjZdQU107Akal5", // 79 Kč, one-time (7 dní)
+    monthly:   "price_1Urg0dF6A6JjZdQUTkCjCqgT", // 289 Kč / měsíc
+    quarterly: "price_1Urg0eF6A6JjZdQUFmmXJpzs", // 729 Kč / 3 měsíce
   },
-  eurojackpot: {
-    weekly:    "price_1UrZlfJxx0MRPlfj8qNxtX1G", // 59 Kč, one-time
-    monthly:   "price_1UrZlgJxx0MRPlfjUa114VOx", // 219 Kč / měsíc
-    quarterly: "price_1UrZlhJxx0MRPlfjO8sfc5pz", // 569 Kč / 3 měsíce
-  },
-  extrarenta: {
-    weekly:    "price_1UrZluJxx0MRPlfjqqBWjxl5", // 69 Kč, one-time
-    monthly:   "price_1UrZlvJxx0MRPlfj3NRhXOei", // 249 Kč / měsíc
-    quarterly: "price_1UrZlwJxx0MRPlfjjHHwGUn3", // 629 Kč / 3 měsíce
-  },
-  minirenta: {
-    weekly:    "price_1UrZm1Jxx0MRPlfjUeWMd8im", // 59 Kč, one-time
-    monthly:   "price_1UrZm2Jxx0MRPlfjhqy6Fa30", // 219 Kč / měsíc
-    quarterly: "price_1UrZm3Jxx0MRPlfjAWIHXj09", // 569 Kč / 3 měsíce
+  "eurojackpot": {
+    weekly:    "price_1Urg0fF6A6JjZdQUNisKxREn", // 59 Kč, one-time (7 dní)
+    monthly:   "price_1Urg0gF6A6JjZdQUeKoZtaRd", // 219 Kč / měsíc
+    quarterly: "price_1Urg0hF6A6JjZdQUU0xhapKt", // 569 Kč / 3 měsíce
   },
   "20mega": {
-    weekly:    "price_1UrZlmJxx0MRPlfjWOIZegt7", // 79 Kč, one-time (7 dní)
-    monthly:   "price_1UrZlnJxx0MRPlfjh1ZusfPx", // 289 Kč / měsíc
-    quarterly: "price_1UrZloJxx0MRPlfjyxSLRj4C", // 729 Kč / 3 měsíce
+    weekly:    "price_1Urg0jF6A6JjZdQUiHOB2Bye", // 79 Kč, one-time (7 dní)
+    monthly:   "price_1Urg0kF6A6JjZdQU6ij697Ln", // 289 Kč / měsíc
+    quarterly: "price_1Urg0lF6A6JjZdQUh2frr5Ew", // 729 Kč / 3 měsíce
+  },
+  "extrarenta": {
+    weekly:    "price_1Urg0nF6A6JjZdQUktomq75E", // 69 Kč, one-time (7 dní)
+    monthly:   "price_1Urg0oF6A6JjZdQUyD6n2UC9", // 249 Kč / měsíc
+    quarterly: "price_1Urg0pF6A6JjZdQUFXobbmBh", // 629 Kč / 3 měsíce
+  },
+  "minirenta": {
+    weekly:    "price_1Urg0qF6A6JjZdQUoEwTJMcu", // 59 Kč, one-time (7 dní)
+    monthly:   "price_1Urg0rF6A6JjZdQUu10DarZI", // 219 Kč / měsíc
+    quarterly: "price_1Urg0sF6A6JjZdQUizxbp9ow", // 569 Kč / 3 měsíce
   },
 };
 
