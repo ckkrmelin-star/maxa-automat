@@ -1,7 +1,7 @@
 =======================================================
   MAXA LOTERIE - Stahuje kompletni archiv do data.json
 =======================================================
-  Log tohoto behu se uklada do: C:\LOTERIE_CLOUD\loterie\maxa\2x_denne\maxa_scraper_log.txt
+  Log tohoto behu se uklada do: /home/runner/work/maxa-automat/maxa-automat/loterie/maxa/2x_denne/maxa_scraper_log.txt
   Importy OK
   Chrome OK
   Nacitam maxa.cz ...
@@ -9,39 +9,7 @@
   RYCHLÝ REŽIM: posledních 10 dní (uloží se jen maxa_recent.json)
   Stahuji archiv (limit 25000 slosovani, max 1 let) ...
   Blok 1: 2026-12-18 - 2026-12-28
-    11 dni, 1 stranek
-    Strana 0: +22 (celkem 22)
+    Chyba: 403
 
-Celkem: 22 slosovani, 48 unikatnich cisel
-
-Ukladam posledni tahy (rychlý režim) -> C:\LOTERIE_CLOUD\loterie\maxa\2x_denne\maxa_recent.json ...
-Ulozen: C:\LOTERIE_CLOUD\loterie\maxa\2x_denne\maxa_recent.json (0.0 MB)
-
-=======================================================
-  SOUHRN UKLADANI SOUBORU
-=======================================================
-  maxa_recent.json                 OK
-  Kompletni log tohoto behu: C:\LOTERIE_CLOUD\loterie\maxa\2x_denne\maxa_scraper_log.txt
-=======================================================
-
-Posledni losovani: 2026-12-28 vecer
-Cisla: 10 15 28 30 38 48
-
-Poslednich 5 losovani:
-  2026-12-26 vecer:  4  8 10 19 23 31  (soucet=95, suda=3)
-  2026-12-27 odpoledne:  3  5 30 34 40 47  (soucet=159, suda=3)
-  2026-12-27 vecer: 16 19 32 33 40 43  (soucet=183, suda=3)
-  2026-12-28 odpoledne:  7 14 24 29 35 40  (soucet=149, suda=3)
-  2026-12-28 vecer: 10 15 28 30 38 48  (soucet=169, suda=5)
-
-Top 5 historicky: 11(5x), 19(5x), 35(5x), 40(5x), 48(5x)
-Bot 5 historicky: 6(1x), 15(1x), 21(1x), 27(1x), 37(1x)
-
-
-Soubory ulozeny v: C:\LOTERIE_CLOUD\loterie\maxa\2x_denne
-  (rychly rezim: z ostatnich souboru se nic nemenilo)
-
-DALSI KROK - nahraj tahy na GitHub (workflow je spocte a posle do Supabase):
-  git add loterie/maxa/2x_denne/maxa_recent.json
-  git commit -m "Nove tahy z PC"
-  git push
+Celkem: 0 slosovani, 0 unikatnich cisel
+MALO DAT
