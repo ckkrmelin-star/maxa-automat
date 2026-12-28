@@ -22,25 +22,25 @@
   // Vždy 3 varianty: týden / měsíc / čtvrtletí.
   const LOTERIE_INFO = {
     maxa:       { nazev: "Maxa 2× denně", stranka: "/maxa.html",
-                  ceny: { tyden: 78,  mesic: 270, ctvrtleti: 690 },
+                  ceny: { tyden: 89,  mesic: 319, ctvrtleti: 789 },
                   popis: "19 500+ tahů, odpoledne i večer, 27 analytických karet" },
     megamaxa:   { nazev: "Mega Maxa", stranka: "/megamaxa.html",
-                  ceny: { tyden: 68,  mesic: 230, ctvrtleti: 590 },
+                  ceny: { tyden: 69,  mesic: 249, ctvrtleti: 629 },
                   popis: "Rodina Maxy: 6 čísel z 49 + Mega číslo" },
     sportka:    { nazev: "Sportka", stranka: "/sportka.html",
-                  ceny: { tyden: 68,  mesic: 230, ctvrtleti: 590 },
+                  ceny: { tyden: 79,  mesic: 289, ctvrtleti: 729 },
                   popis: "2 tahy týdně, 7 700+ tahů historie" },
     eurojackpot:{ nazev: "Eurojackpot", stranka: "/eurojackpot.html",
-                  ceny: { tyden: 58,  mesic: 190, ctvrtleti: 490 },
+                  ceny: { tyden: 59,  mesic: 219, ctvrtleti: 569 },
                   popis: "1 000+ tahů, hlavní + Euro čísla" },
     "20mega":   { nazev: "20 Mega", stranka: "/20mega.html",
-                  ceny: { tyden: 79,  mesic: 270, ctvrtleti: 690 },
+                  ceny: { tyden: 79,  mesic: 289, ctvrtleti: 729 },
                   popis: "20 čísel z 80, denní losování" },
     extrarenta: { nazev: "Extra renta", stranka: "/extrarenta.html",
-                  ceny: { tyden: 48,  mesic: 150, ctvrtleti: 390 },
+                  ceny: { tyden: 69,  mesic: 249, ctvrtleti: 629 },
                   popis: "7 čísel + doplňkové, výhry opakovaně" },
     minirenta:  { nazev: "Mini renta", stranka: "/minirenta.html",
-                  ceny: { tyden: 48,  mesic: 150, ctvrtleti: 390 },
+                  ceny: { tyden: 59,  mesic: 219, ctvrtleti: 569 },
                   popis: "7 čísel, denní losování" },
   };
 
@@ -388,7 +388,7 @@
   // ---------- Sdílený paywall (3 plány: týden / měsíc / čtvrletí) ----------
   // Vrací HTML s cenovými kartami dle rozvržení původní Maxy.
   window.vykresliPaywall = function (titulek, text) {
-    const ceny = INFO.ceny || { tyden: 78, mesic: 270, ctvrtleti: 690 };
+    const ceny = INFO.ceny || { tyden: 89, mesic: 319, ctvrtleti: 789 };
     return `
       <div class="paywall-box">
         <h2>${titulek || "🔒 Kompletní predikce a pokročilé modely jsou pro předplatitele"}</h2>

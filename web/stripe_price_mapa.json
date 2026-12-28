@@ -1,37 +1,37 @@
 {
   "maxa": {
-    "tyden": "price_1UqofgJxx0MRPlfjlyurMGt6",
-    "mesic": "price_1UqofhJxx0MRPlfjVV9ZLpIF",
-    "ctvrtleti": "price_1UqofiJxx0MRPlfjP8IAqlgb"
+    "tyden": "price_1UrZlJJxx0MRPlfjRaHb3leD",
+    "mesic": "price_1UrZlKJxx0MRPlfjyGoVA8jB",
+    "ctvrtleti": "price_1UrZlLJxx0MRPlfjeEy9DKZ8"
   },
   "megamaxa": {
-    "tyden": "price_1UqofjJxx0MRPlfjJt6aHnXy",
-    "mesic": "price_1UqofkJxx0MRPlfj02FRXurh",
-    "ctvrtleti": "price_1UqoflJxx0MRPlfjCcySGLPb"
+    "tyden": "price_1UrZlQJxx0MRPlfjpoFgDRPJ",
+    "mesic": "price_1UrZlRJxx0MRPlfjXBNUFb7x",
+    "ctvrtleti": "price_1UrZlSJxx0MRPlfjnzQBm7AK"
   },
   "sportka": {
-    "tyden": "price_1UqofmJxx0MRPlfjGm8ok7ug",
-    "mesic": "price_1UqofnJxx0MRPlfjyuJF35W3",
-    "ctvrtleti": "price_1UqofnJxx0MRPlfjAWlBv82m"
+    "tyden": "price_1UrZlXJxx0MRPlfjMBJbAWn2",
+    "mesic": "price_1UrZlYJxx0MRPlfjFesYRPaB",
+    "ctvrtleti": "price_1UrZlZJxx0MRPlfjBRTctuVA"
   },
   "eurojackpot": {
-    "tyden": "price_1UqofpJxx0MRPlfjbUcUR8iB",
-    "mesic": "price_1UqofqJxx0MRPlfjQh8mkqrs",
-    "ctvrtleti": "price_1UqofrJxx0MRPlfjHY88wlRe"
-  },
-  "extrarenta": {
-    "tyden": "price_1UqoftJxx0MRPlfjJjaM2ScY",
-    "mesic": "price_1UqofuJxx0MRPlfje2BhKQxW",
-    "ctvrtleti": "price_1UqofvJxx0MRPlfj978eiPEv"
-  },
-  "minirenta": {
-    "tyden": "price_1UqofyJxx0MRPlfj5s5ay3Pb",
-    "mesic": "price_1UqofzJxx0MRPlfjhBSv1nwF",
-    "ctvrtleti": "price_1Uqog0Jxx0MRPlfjItZeqNET"
+    "tyden": "price_1UrZlfJxx0MRPlfj8qNxtX1G",
+    "mesic": "price_1UrZlgJxx0MRPlfjUa114VOx",
+    "ctvrtleti": "price_1UrZlhJxx0MRPlfjO8sfc5pz"
   },
   "20mega": {
-    "tyden": "price_1UrK9XJxx0MRPlfjGtkWkzbd",
-    "mesic": "price_1UrK9YJxx0MRPlfjCemPdg6Z",
-    "ctvrtleti": "price_1UrK9ZJxx0MRPlfj24yhgu3G"
+    "tyden": "price_1UrZlmJxx0MRPlfjWOIZegt7",
+    "mesic": "price_1UrZlnJxx0MRPlfjh1ZusfPx",
+    "ctvrtleti": "price_1UrZloJxx0MRPlfjyxSLRj4C"
+  },
+  "extrarenta": {
+    "tyden": "price_1UrZluJxx0MRPlfjqqBWjxl5",
+    "mesic": "price_1UrZlvJxx0MRPlfj3NRhXOei",
+    "ctvrtleti": "price_1UrZlwJxx0MRPlfjjHHwGUn3"
+  },
+  "minirenta": {
+    "tyden": "price_1UrZm1Jxx0MRPlfjUeWMd8im",
+    "mesic": "price_1UrZm2Jxx0MRPlfjhqy6Fa30",
+    "ctvrtleti": "price_1UrZm3Jxx0MRPlfjAWIHXj09"
   }
 }
