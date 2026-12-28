@@ -3,7 +3,8 @@
   "compatibility_date": "2026-12-10",
   "workers_dev": true,
   "assets": {
-    "directory": "web"
+    "directory": "web",
+    "not_found_handling": "404-page"
   },
   "routes": [
     { "pattern": "historie-loterie.cz", "custom_domain": true },
