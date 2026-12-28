@@ -1,4 +1,14 @@
+# robots.txt pro https://historie-loterie.cz
+
 User-agent: *
+Allow: /
+
+# Explicitni vitanie robota vyhledavace Seznam.cz
+User-agent: SeznamBot
+Allow: /
+
+# Vitanie Google robota
+User-agent: Googlebot
 Allow: /
 
 Sitemap: https://historie-loterie.cz/sitemap.xml
