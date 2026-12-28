@@ -59,7 +59,7 @@ Důležité detaily implementace:
 |---|---|
 | `STRIPE_SECRET_KEY` | `sk_test_...` (po přechodu na live: `sk_live_...`) |
 | `STRIPE_WEBHOOK_SECRET` | `whsec_...` ze Stripe → Developers → Webhooks |
-| `SITE_URL` | `https://maxa-automat.predikce.workers.dev` |
+| `SITE_URL` | `https://historie-loterie.cz` |
 
 ### Registrace webhooku v Stripe
 Developers → Webhooks → **Add endpoint**:
@@ -67,8 +67,9 @@ Developers → Webhooks → **Add endpoint**:
 - Eventy: `checkout.session.completed`, `customer.subscription.updated`,
   `customer.subscription.deleted`, `invoice.payment_failed`
 
-> ⚠️ `success_url` nastav na finální doménu (nyní workers.dev) – jinak se
-> uživatel po platbě vrátí na starou adresu.
+> ✅ Doména `historie-loterie.cz` je připojena k Workeru přes custom domains
+> v `wrangler.jsonc` (apex + www). Záložní adresa
+> `https://maxa-automat.predikce.workers.dev` zůstává aktivní.
 
 ## 3. Stripe webhook (zápis předplatného)
 
