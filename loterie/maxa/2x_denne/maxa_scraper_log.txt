@@ -8,8 +8,8 @@
   Cookies nenalezeny
   RYCHLÝ REŽIM: posledních 10 dní (uloží se jen maxa_recent.json)
   Stahuji archiv (limit 25000 slosovani, max 1 let) ...
-  Blok 1: 2026-12-18 - 2026-12-28
-    Chyba: 401
+  Blok 1: 2026-12-19 - 2026-12-29
+    Chyba: 403
 
 Celkem: 0 slosovani, 0 unikatnich cisel
 MALO DAT
