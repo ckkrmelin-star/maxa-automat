@@ -531,7 +531,7 @@
   }
 
   function pwaVlozTlacitko() {
-    const header = document.querySelector(".header-actions");
+    const header = document.querySelector(".auth-bar") || document.querySelector(".header-actions");
     if (!header || pwaTlacitko()) return;
     const btn = document.createElement("button");
     btn.type = "button";
