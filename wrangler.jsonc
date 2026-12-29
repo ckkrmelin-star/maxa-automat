@@ -1,5 +1,6 @@
 {
   "name": "maxa-automat",
+  "main": "worker.js",
   "compatibility_date": "2026-12-10",
   "workers_dev": true,
   "assets": {
