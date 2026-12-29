@@ -5,6 +5,8 @@
   "workers_dev": true,
   "assets": {
     "directory": "web",
+    "binding": "ASSETS",
+    "run_worker_first": true,
     "not_found_handling": "404-page"
   },
   "routes": [
