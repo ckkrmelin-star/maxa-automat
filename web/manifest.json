@@ -1,7 +1,7 @@
 {
-  "name": "Maxa Analytický Přehled",
-  "short_name": "Maxa Predikce",
-  "description": "Statistický přehled a matematické modely historických tahů loterie Maxa.",
+  "name": "Historie Loterie",
+  "short_name": "Loterie",
+  "description": "Statistiky, gapy a predikce 7 českých loterií: Maxa, Mega Maxa, Sportka, Eurojackpot, 20 Mega, Extra renta a Mini renta.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
