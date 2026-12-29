@@ -188,6 +188,7 @@
       const p = d.predikce || {};
       const g = d.gapy || {};
       const extraNazev = (d.pravidla || {}).extra_nazev;
+      const MM = window.LOTERIE === "megamaxa"; // Mega Maxa: čistší profil bez kosmetiky
       const cards = [];
 
       // ---- Rozbor posledního tahu (ER/MR) ----
@@ -283,7 +284,42 @@
           </div>`);
       }
 
-      if (d.historie_10 && d.historie_10.length) {
+      // ---- Ortogonální rozpis (Mega Maxa): 3 pilíře bez duplicit ----
+      if (MM && d.vlna_momentum && d.vlna_momentum["vše"] && (d.vlna_momentum["vše"].tabulka || []).length) {
+        const rows = d.vlna_momentum["vše"].tabulka;
+        // kolikrát je číslo následníkem čísel Z posledního tahu (Markov zdroje)
+        const mkv = {};
+        (d.markov_posledni || []).forEach((m) => (m.naslednici || []).forEach((n) => {
+          mkv[n.cislo] = (mkv[n.cislo] || 0) + n.pocet;
+        }));
+        const used = new Set();
+        const t1 = rows.slice().sort((a, b) => b.ema - a.ema || b.skore - a.skore).slice(0, 3);
+        t1.forEach((x) => used.add(x.cislo));
+        const t2 = rows.filter((x) => !used.has(x.cislo))
+          .sort((a, b) => ((mkv[b.cislo] || 0) - (mkv[a.cislo] || 0)) || (b.skore - a.skore))
+          .slice(0, 3);
+        t2.forEach((x) => used.add(x.cislo));
+        const cold = rows.filter((x) => !used.has(x.cislo))
+          .sort((a, b) => b.gap - a.gap || b.hazard - a.hazard)
+          .slice(0, 3);
+        const zdroj = d.rozbor_posledniho_tahu || {};
+        cards.push(`
+          <div class="card span-full">
+            <h2>🧭 Ortogonální rozpis (9 unikátních čísel)</h2>
+            <div class="popis">Tři nezávislé pilíře bez duplicit: EMA vlna, Markovovi
+            následníci po posledním tahu a COLD mezery — ortogonální tiket Mega Maxy.</div>
+            <div class="popis" style="margin:0.4rem 0 0.6rem;">Zdrojový tah
+              (${zdroj.datum || "?"}): ${window.kouleRadek(zdroj.cisla || [])}
+              ${(zdroj.extra || []).length ? `<small style="color:var(--text-dim);">Mega: </small>${window.kouleRadek(zdroj.extra, "extra")}` : ""}
+            </div>
+            <div class="stat-row"><span class="stat-label">T1 (EMA vlna):</span><span>${window.kouleRadek(t1.map((x) => x.cislo), "green")}</span></div>
+            <div class="stat-row"><span class="stat-label">T2 (Markov):</span><span>${window.kouleRadek(t2.map((x) => x.cislo), "blue")}</span></div>
+            <div class="stat-row"><span class="stat-label">D1 (COLD mezery):</span><span>${window.kouleRadek(cold.slice(0, 2).map((x) => x.cislo), "gold")}</span></div>
+            <div class="stat-row"><span class="stat-label">S1 (COLD pojistka):</span><span>${window.kouleRadek(cold.slice(2, 3).map((x) => x.cislo), "purple")}</span></div>
+          </div>`);
+      }
+
+      if (!MM && d.historie_10 && d.historie_10.length) {
         cards.push(`
           <div class="card span-full">
             <h2>Poslední tahy (10) · ${d.obdobi ? d.obdobi.od + " – " + d.obdobi.do : ""}</h2>
@@ -418,7 +454,7 @@
             <div>${kouleMax(v.hazard_top, "extra")}</div>
           </div>`);
 
-        if (!profilRenta) {
+        if (!profilRenta && !MM) {
           // Sestavy (trojice/dvojice/sóla) dávají smysl jen u Kombi Plus (Maxa rodina);
           // ER/MR se sází přímo 7 čísel — bez rozkladu na skupiny.
           cards.push(`
@@ -528,7 +564,7 @@
           </div>`);
       }
 
-      cards.push(`
+      if (!MM) cards.push(`
         <div class="card span-full">
           <h2>🧪 Chi² test rovnoměrnosti</h2>
           <p>Statistika: <b>${(s.chi2 || {}).statistika}</b> · p-hodnota: <b>${(s.chi2 || {}).p}</b></p>

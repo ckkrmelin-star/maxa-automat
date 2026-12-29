@@ -277,6 +277,69 @@ def hlavni_analyza(tahy):
     }
 
 
+def rozbor_posledniho_tahu(tahy):
+    """Rozbor POSLEDNÍHO tahu (port z vypocet_klasik.py): každé číslo →
+    pořadí frekvence, gap před tahem, nejsilnější přechod (s p-hodnotou)."""
+    if not tahy:
+        return None
+    tahy_cisla = [t["cisla"] for t in tahy]
+    n = len(tahy_cisla)
+    posledni = tahy_cisla[-1]
+    rozsah, k = N_CISEL, K_TAhu
+
+    freq = Counter(x for t in tahy_cisla for x in t)
+    serazene = sorted(range(1, rozsah + 1), key=lambda c: (-freq[c], c))
+    rank = {c: i + 1 for i, c in enumerate(serazene)}
+
+    trans = defaultdict(Counter)
+    for i in range(n - 1):
+        for a in tahy_cisla[i]:
+            for b in tahy_cisla[i + 1]:
+                trans[a][b] += 1
+
+    def poisson_p(obs, lam):
+        if lam <= 0 or obs <= 0:
+            return 1.0
+        term = math.exp(-lam)
+        cdf = term
+        for kk in range(1, obs):
+            term *= lam / kk
+            cdf += term
+        return max(0.0, min(1.0, 1.0 - cdf))
+
+    lam = n * k / rozsah / (rozsah / k)
+
+    detail = []
+    for c in sorted(posledni):
+        predchozi_idx = None
+        for i in range(n - 1):
+            if c in tahy_cisla[i]:
+                predchozi_idx = i
+        gap_pred = (n - 2 - predchozi_idx) if predchozi_idx is not None else None
+
+        top_prechod = trans[c].most_common(1)
+        prechod = None
+        if top_prechod:
+            m, cnt = top_prechod[0]
+            prechod = {"na": m, "pocet": cnt, "p": round(poisson_p(cnt, lam), 4)}
+
+        detail.append({
+            "cislo": c,
+            "poradi_freq": rank.get(c, "-"),
+            "celkem_padlo": freq[c],
+            "gap_pred_tahem": gap_pred,
+            "nejsilnejsi_prechod": prechod,
+        })
+
+    return {
+        "datum": tahy[-1]["datum"],
+        "cisla": sorted(posledni),
+        "mega": tahy[-1]["mega"],
+        "extra": [tahy[-1]["mega"]] if tahy[-1]["mega"] is not None else [],
+        "detail": detail,
+    }
+
+
 def mega_analyza(tahy):
     """Statistiky Mega čísla (1–10)."""
     n = len(tahy)
@@ -326,6 +389,7 @@ def main():
     }
     payload_pro.update(analyza)
     payload_pro["extra_statistiky"] = mega
+    payload_pro["rozbor_posledniho_tahu"] = rozbor_posledniho_tahu(tahy)
 
     # Vlna & Momentum (sdílený modul, rodina Maxy)
     payload_pro["vlna_momentum"] = vlna_momentum_loterie(
