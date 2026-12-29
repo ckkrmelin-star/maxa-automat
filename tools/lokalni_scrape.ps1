@@ -28,4 +28,8 @@ if ($LASTEXITCODE -ne 0) {
     Write-Output "zadne nove tahy - neni co pushovat"
 }
 
+# 3) uklid: vrat scraper log na verzi z repa (commituje ho CI se svym behem;
+# lokalni verze by porad konfliktovala pri pull --rebase)
+& $git restore loterie/maxa/2x_denne/maxa_scraper_log.txt 2>$null
+
 Stop-Transcript | Out-Null
