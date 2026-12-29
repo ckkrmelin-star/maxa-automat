@@ -177,6 +177,12 @@
       },
     };
 
+    // datum ve formátu "29.12.2026" — payloady mají mix (Maxa ISO, ostatní CZ)
+    function datumCz(d) {
+      const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(String(d || ""));
+      return m ? `${+m[3]}.${+m[2]}.${m[1]}` : (d || "");
+    }
+
     function kartaHTML(id, freeData) {
       const cfg = window.LOTERIE_INFO[id] || {};
       const info = NAZVY[id] || {};
@@ -188,7 +194,7 @@
         const hist = freeData.historie_2 || [];
         if (id === "sportka" && hist.length) {
           // Sportka: kompletní poslední slosování – oba tahy (1. tah + 2. tah)
-          const datum = hist[0].datum || "";
+          const datum = datumCz(hist[0].datum);
           teloHTML = `
             <div class="posledni"><strong>${datum}</strong> · poslední slosování</div>
           ` + hist.slice().reverse().map((h) => `
@@ -200,7 +206,7 @@
         } else if (hist.length) {
           // Ostatní loterie: poslední 2 tahy, každý s datem (styl jako Sportka)
           teloHTML = hist.map((h) => `
-            <div class="posledni"><strong>${h.datum || ""}</strong> · ${h.cas || "tah"}</div>
+            <div class="posledni"><strong>${datumCz(h.datum)}</strong> · ${h.cas || "tah"}</div>
             <div class="balls-row">${window.kouleRadek(h.cisla)}${(h.extra && h.extra.length) ? " " + window.kouleRadek(h.extra, "extra") : ""}</div>
           `).join("");
         } else {
