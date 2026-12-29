@@ -351,6 +351,7 @@
   function inicializujAuth() {
     handleMagicLinkCallback();
     injectAuthModal();
+    pwaVlozTlacitko();
 
     const el = (id) => document.getElementById(id);
     if (el("btnAuthModal")) el("btnAuthModal").addEventListener("click", () => {
@@ -459,4 +460,88 @@
       nums: nums.slice(0, 8).sort((a, b) => a - b),
     };
   };
+
+  // ---------- PWA instalace (Android/Chrome prompt, iOS návod) ----------
+  let pwaPrompt = null;
+
+  function pwaNainstalovana() {
+    return window.matchMedia("(display-mode: standalone)").matches ||
+           window.navigator.standalone === true;
+  }
+
+  function pwaJeIOS() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent);
+  }
+
+  function pwaTlacitko() { return document.getElementById("btnInstallApp"); }
+
+  function pwaAktualizuj() {
+    const btn = pwaTlacitko();
+    if (!btn) return;
+    // zobrazit jen když: nejde nainstalovaná PWA A (prohlížeč umí prompt NEBO je iOS)
+    const zobrazit = !pwaNainstalovana() && (pwaPrompt || pwaJeIOS());
+    btn.style.display = zobrazit ? "inline-flex" : "none";
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    pwaPrompt = e;
+    pwaAktualizuj();
+  });
+
+  window.addEventListener("appinstalled", () => {
+    pwaPrompt = null;
+    pwaAktualizuj();
+  });
+
+  function pwaVlozInstrukceModal() {
+    if (document.getElementById("pwaModal")) return;
+    const modal = document.createElement("div");
+    modal.className = "modal-backdrop";
+    modal.id = "pwaModal";
+    modal.innerHTML = `
+      <div class="modal-card">
+        <h3>📱 Instalace aplikace</h3>
+        <p style="margin-bottom:0.6rem;">Aplikaci si přidáš na plochu přímo z prohlížeče:</p>
+        <ol style="margin:0 0 0.8rem 1.1rem; line-height:1.8;">
+          <li>Klepníš na <b>tlačítko Sdílet</b> (čtvereček se šipkou nahoru)</li>
+          <li>Vybereš <b>„Přidat na plochu“</b></li>
+          <li>Potvrdíš — a aplikace je na ploše 🎉</li>
+        </ol>
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn-outline" id="btnClosePwa">Zavřít</button>
+        </div>
+      </div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener("click", (ev) => {
+      if (ev.target === modal) modal.classList.remove("open");
+    });
+    modal.querySelector("#btnClosePwa").addEventListener("click", () =>
+      modal.classList.remove("open"));
+  }
+
+  function pwaInstaluj() {
+    if (pwaPrompt) {
+      pwaPrompt.prompt();
+      pwaPrompt.userChoice.finally(() => { pwaPrompt = null; pwaAktualizuj(); });
+    } else {
+      const modal = document.getElementById("pwaModal");
+      if (modal) modal.classList.add("open");
+    }
+  }
+
+  function pwaVlozTlacitko() {
+    const header = document.querySelector(".header-actions");
+    if (!header || pwaTlacitko()) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "btnInstallApp";
+    btn.className = "btn-outline";
+    btn.style.display = "none";
+    btn.textContent = "📱 Aplikace";
+    btn.addEventListener("click", pwaInstaluj);
+    header.appendChild(btn);
+    pwaVlozInstrukceModal();
+    pwaAktualizuj();
+  }
 })();
