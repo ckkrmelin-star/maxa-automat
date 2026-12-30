@@ -3,27 +3,38 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Metodika, VOP a GDPR | Historie Loterie</title>
-  <meta name="description" content="Metodika výpočtů, statistické testy férnosti (chi², BH korekce), obchodní podmínky a zásady ochrany osobních údajů služby Historie Loterie." />
+  <title>Metodika výpočtů 7 loterií, FREE a PRO karty, VOP a GDPR | Historie Loterie</title>
+  <meta name="description" content="Metodika statistik a modelů všech 7 loterií (Maxa 2× denně, Mega Maxa, Sportka, Eurojackpot, 20 Mega, Extra renta, Mini renta), přesný přehled FREE a PRO karet, ceny předplatného, VOP a GDPR." />
   <link rel="canonical" href="https://historie-loterie.cz/metodika" />
-  <meta property="og:title" content="Metodika, VOP a GDPR | Historie Loterie" />
-  <meta property="og:description" content="Metodika výpočtů, statistické testy férnosti (chi², BH korekce), obchodní podmínky a zásady ochrany osobních údajů služby Historie Loterie." />
+  <meta property="og:title" content="Metodika výpočtů 7 loterií, FREE a PRO karty, VOP a GDPR | Historie Loterie" />
+  <meta property="og:description" content="Jak se počítají statistiky a modely všech 7 loterií na Historie Loterie, co přesně ukazují FREE a PRO karty jednotlivých loterií, obchodní podmínky a ochrana osobních údajů." />
   <meta property="og:url" content="https://historie-loterie.cz/metodika" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Historie Loterie" />
   <meta property="og:locale" content="cs_CZ" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Metodika, VOP a GDPR | Historie Loterie" />
-  <meta name="twitter:description" content="Metodika výpočtů, statistické testy férnosti (chi², BH korekce), obchodní podmínky a zásady ochrany osobních údajů služby Historie Loterie." />
+  <meta name="twitter:title" content="Metodika výpočtů 7 loterií, FREE a PRO karty, VOP a GDPR | Historie Loterie" />
+  <meta name="twitter:description" content="Srozumitelný popis statistik, modelů a jejich vah a prahů u všech 7 loterií (FREE i PRO), dále obchodní podmínky VOP a zásady GDPR." />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "name": "Metodika, VOP a GDPR | Historie Loterie",
-    "description": "Metodika výpočtů, statistické testy férnosti (chi², BH korekce), obchodní podmínky a zásady ochrany osobních údajů služby Historie Loterie.",
+    "name": "Metodika výpočtů 7 loterií, FREE a PRO karty, VOP a GDPR | Historie Loterie",
+    "description": "Metodika statistik a modelů všech 7 loterií (Maxa 2× denně, Mega Maxa, Sportka, Eurojackpot, 20 Mega, Extra renta, Mini renta), přesný přehled FREE a PRO karet, ceny předplatného, VOP a GDPR.",
     "url": "https://historie-loterie.cz/metodika",
     "inLanguage": "cs",
-    "isPartOf": { "@type": "WebSite", "name": "Historie Loterie", "url": "https://historie-loterie.cz/" }
+    "isPartOf": { "@type": "WebSite", "name": "Historie Loterie", "url": "https://historie-loterie.cz/" },
+    "about": [
+      { "@type": "Thing", "name": "Maxa 2× denně" },
+      { "@type": "Thing", "name": "Mega Maxa" },
+      { "@type": "Thing", "name": "Sportka" },
+      { "@type": "Thing", "name": "Eurojackpot" },
+      { "@type": "Thing", "name": "20 Mega" },
+      { "@type": "Thing", "name": "Extra renta" },
+      { "@type": "Thing", "name": "Mini renta" },
+      { "@type": "Thing", "name": "Všeobecné obchodní podmínky" },
+      { "@type": "Thing", "name": "Ochrana osobních údajů" }
+    ]
   }
   </script>
   <link rel="manifest" href="/manifest.json" />
@@ -40,6 +51,7 @@
       --amber: #f59e0b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
     body {
       background: var(--bg);
       color: var(--text);
@@ -48,7 +60,7 @@
       padding: 1.25rem;
     }
     .wrap {
-      max-width: 920px;
+      max-width: 1080px;
       margin: 0 auto;
     }
     .top-bar {
@@ -97,8 +109,10 @@
     .section-card h3 {
       font-size: 0.95rem;
       color: var(--text);
-      margin: 0.95rem 0 0.3rem 0;
+      margin: 1.2rem 0 0.4rem 0;
+      scroll-margin-top: 1rem;
     }
+    .section-card h3:first-of-type { margin-top: 0.85rem; }
     .section-card p, .section-card li {
       font-size: 0.88rem;
       color: var(--text-dim);
@@ -107,6 +121,9 @@
     .section-card ul {
       padding-left: 1.25rem;
     }
+    .section-card strong { color: var(--text); }
+    .section-card a { color: var(--accent); text-decoration: none; }
+    .section-card a:hover { text-decoration: underline; }
     .notice {
       background: rgba(245, 158, 11, 0.1);
       border-left: 4px solid var(--amber);
@@ -117,6 +134,71 @@
       margin-bottom: 1.15rem;
     }
     .notice strong { color: var(--amber); }
+    .nav-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.8rem 1rem;
+      margin-bottom: 1.15rem;
+      font-size: 0.82rem;
+    }
+    .nav-bar .nav-label {
+      color: var(--text-dim);
+      font-weight: 700;
+      margin: 0 0.2rem 0 0.35rem;
+    }
+    .nav-bar .nav-label:first-child { margin-left: 0; }
+    .nav-bar a {
+      color: var(--accent);
+      text-decoration: none;
+      background: rgba(56, 189, 248, 0.09);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 7px;
+      padding: 0.22rem 0.6rem;
+      font-weight: 600;
+    }
+    .nav-bar a:hover { background: rgba(56, 189, 248, 0.2); }
+    .table-wrap {
+      overflow-x: auto;
+      margin: 0.6rem 0 0.85rem 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 0.55rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.8rem;
+      background: rgba(56, 189, 248, 0.07);
+    }
+    td { font-size: 0.82rem; color: var(--text-dim); }
+    td strong { color: var(--text); }
+    tbody tr:last-child td { border-bottom: none; }
+    .vaha-box {
+      background: rgba(56, 189, 248, 0.07);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 8px;
+      padding: 0.55rem 0.8rem;
+      margin: 0.45rem 0 0.65rem 0;
+      font-size: 0.85rem;
+      color: var(--text);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
     footer {
       text-align: center;
       font-size: 0.8rem;
@@ -133,32 +215,1103 @@
     <div class="top-bar">
       <div>
         <h1>Metodika výpočtů, VOP a ochrana údajů</h1>
-        <div style="font-size:0.82rem; color:var(--text-dim);">Maxa Analytický Přehled – vysvětlení statistických ukazatelů a obchodní podmínky</div>
+        <div style="font-size:0.82rem; color:var(--text-dim);">Historie Loterie – metodika statistik a modelů všech 7 loterií, přehled FREE a PRO karet, obchodní podmínky a GDPR</div>
       </div>
       <a href="/" class="btn-back">← Zpět do přehledu</a>
     </div>
+
+    <nav class="nav-bar" aria-label="Navigace na stránce a loterie">
+      <span class="nav-label">Stránka:</span>
+      <a href="#metodika">1. Metodika</a>
+      <a href="#vop">2. VOP</a>
+      <a href="#gdpr">3. GDPR</a>
+      <span class="nav-label">Loterie:</span>
+      <a href="/maxa">Maxa 2× denně</a>
+      <a href="/megamaxa">Mega Maxa</a>
+      <a href="/sportka">Sportka</a>
+      <a href="/eurojackpot">Eurojackpot</a>
+      <a href="/20mega">20 Mega</a>
+      <a href="/extrarenta">Extra renta</a>
+      <a href="/minirenta">Mini renta</a>
+    </nav>
 
     <div class="notice">
       <strong>Základní princip:</strong> Loterie nemá paměť a každé losování je nezávislý náhodný jev. Veškeré ukazatele na tomto webu popisují výhradně historická data a slouží pro informační, studijní a analytické účely.
     </div>
 
     <div class="section-card" id="metodika">
-      <h2>1. Vysvětlení jednotlivých statistik a modelů</h2>
+      <h2>1. Metodika statistik, modelů a karet všech 7 loterií</h2>
+      <p>Tato stránka popisuje přesně to, co se na webu skutečně vykresluje: jaké výpočty jednotlivé modely používají, s jakými okny, váhami a prahy pracují a které karty se ukazují zdarma (FREE) a které po odemknutí předplatným konkrétní loterie (PRO). Popsané ukazatele a karty odpovídají reálnému kódu stránek a výpočetních skriptů.</p>
+      <p><strong>Samostatné předplatné každé loterie:</strong> PRO verze jedné loterie neodemyká PRO ostatních. Týdenní tarif je vždy <strong>jednorázová platba</strong> na 7 dní (bez automatického obnovení). Měsíční a čtvrtletní tarify jsou <strong>opakované předplatné</strong> s automatickým obnovením, které lze kdykoli zrušit (přístup běží do konce uhrazeného období). Ceny jsou v českých korunách včetně všech poplatků.</p>
 
-      <h3>EMA 150 (%) a Momentum (500)</h3>
-      <p>Exponenciálně vážený klouzavý průměr (EMA 150) sleduje relativní četnost výskytu jednotlivých čísel v posledních zhruba 150 tazích s vyšší vahou pro nejnovější slosování. Momentum porovnává krátkodobé okno (20 tahů) vůči dlouhodobějšímu průměru (500 tahů).</p>
+      <h3>1.1 Přehled 7 loterií: formáty, dny losování, ceny a rozsah FREE / PRO</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Loterie</th>
+              <th>Formát a extra čísla</th>
+              <th>Dny losování</th>
+              <th>Ceny týden / měsíc / čtvrtletí</th>
+              <th>FREE verze (zdarma)</th>
+              <th>PRO verze (předplatné této loterie)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong><a href="/maxa">Maxa 2× denně</a></strong></td>
+              <td>6 z 49, bez extra čísla</td>
+              <td>Denně odpolední a večerní slosování (řetězce Odpoledne / Večer)</td>
+              <td><strong>89 / 319 / 789 Kč</strong></td>
+              <td><strong>4 statistické karty + paywall:</strong> 2 živé karty z posledního výpočtu a 2 ilustrativní statické ukázky (viz bod 1.9). Bez karty Kontroly čísel.</td>
+              <td><strong>23 PRO karet:</strong> vlastní modelová sestava Maxy počítaná převážně lokálně v prohlížeči pro zvolený řetězec. Má vlastní turnaj osmiček a audit modelů; nemá sdílený turnaj T1–T5 se 2 sloupci, nemá klasický K10 ani zobrazenou kartu χ².</td>
+            </tr>
+            <tr>
+              <td><strong><a href="/megamaxa">Mega Maxa</a></strong></td>
+              <td>6 z 49 + Mega číslo 1–10</td>
+              <td>Čtvrtek a neděle</td>
+              <td><strong>69 / 249 / 629 Kč</strong></td>
+              <td><strong>4 statistické karty + paywall:</strong> Poslední tahy (2 poslední tahy s Mega číslem), TOP 5 nejčastějších, 5 nejméně tažených, 5 nejdelších mezer, pak paywall. Bez Kontroly čísel.</td>
+              <td><strong>15 PRO karet</strong> z kombinované řady obou dnů: rozbor, Markov, ortogonální rozpis, ML a FFT, KK10, konsenzus, HOT/COLD, frekvence, mezery, dvojice, Mega číslo, EMA trendy, sedminy, Vlna a Režimy 49 čísel. Bez turnaje T1–T5 a bez zobrazené karty χ².</td>
+            </tr>
+            <tr>
+              <td><strong><a href="/sportka">Sportka</a></strong></td>
+              <td>6 z 49 (doplňkové číslo se ukazuje u posledních tahů; modely počítají se 6 hlavními)</td>
+              <td>Středa, pátek a neděle – vždy 1. tah a 2. tah</td>
+              <td><strong>79 / 289 / 729 Kč</strong></td>
+              <td><strong>4 statistické karty + paywall:</strong> Poslední slosování (2 tahy) — 2 nejnovější záznamy s datem, označením tahu a doplňkovým číslem, je-li k dispozici; dále TOP 5, 5 nejméně tažených, 5 nejdelších mezer, pak paywall.</td>
+              <td><strong>10 hlavních PRO sekcí</strong> (sekce Rozbor obsahuje uvnitř 2 dílčí karty): Rozbor posledního slosování (1. a 2. tah), K10 pro 1. a pro 2. tah, Vlna pro 1. a pro 2. tah, Turnaj T1–T5 pro 1. a pro 2. tah, ML Top 10, FFT (256 tahů), Žebříček 30 teorií. Bez χ².</td>
+            </tr>
+            <tr>
+              <td><strong><a href="/eurojackpot">Eurojackpot</a></strong></td>
+              <td>5 z 50 + 2 Euro čísla z 12</td>
+              <td>Úterý a pátek</td>
+              <td><strong>59 / 219 / 569 Kč</strong></td>
+              <td><strong>4 statistické karty + paywall:</strong> Poslední tahy (2 tahy s Euro čísly), TOP 5, 5 nejméně tažených, 5 nejdelších mezer, pak paywall.</td>
+              <td><strong>6 PRO karet:</strong> Rozbor posledního tahu (s Euro čísly), K10 (sloupec 5 čísel), Vlna (s Top vlnou), Turnaj T1–T5 (2 sloupce po 5 číslech), Statistiky z celé historie (včetně χ²) a samostatná karta Euro čísla. Bez ML, FFT a Sniperu.</td>
+            </tr>
+            <tr>
+              <td><strong><a href="/20mega">20 Mega</a></strong></td>
+              <td>Losuje se 20 z 80 čísel; sázkový sloupec má 10 čísel</td>
+              <td>Denně</td>
+              <td><strong>79 / 289 / 729 Kč</strong></td>
+              <td><strong>4 statistické karty + paywall:</strong> Poslední tahy (2 poslední tahy — vykreslí se prvních 10 čísel a indikátor „+10“ za zbylých 10), TOP 5, 5 nejméně tažených, 5 nejdelších mezer, pak paywall.</td>
+              <td><strong>5 PRO karet:</strong> Rozbor posledního tahu (oba desítkovní sloupce a Markovova agregace), vlastní K10 20 Mega (sloupec 10 čísel), Vlna (bez Top vlny, s tabulkou 12 řádků), Turnaj T1–T5 (2 sloupce po 10 číslech) a Statistiky (s χ² a součty). Bez přepínače dne, bez ML a FFT.</td>
+            </tr>
+            <tr>
+              <td><strong><a href="/extrarenta">Extra renta</a></strong></td>
+              <td>7 z 33 + 1 doplňkové číslo z 33 (u části starších tahů v archivu chybí)</td>
+              <td>Pondělí, čtvrtek a sobota (sobotní losování pravidelně od října 2026; starší historie převážně po a čt)</td>
+              <td><strong>69 / 249 / 629 Kč</strong></td>
+              <td><strong>5 statistických/interaktivních karet + paywall:</strong> na prvním místě interaktivní <strong>Kontrola vlastních čísel</strong> (zdarma), dále Poslední tahy (2), TOP 5, 5 nejméně tažených, 5 nejdelších mezer a paywall.</td>
+              <td><strong>16 PRO karet</strong> (15, pokud by historie neměla doplňková čísla): Kontrola čísel, rozbor, Markov, odchylky přechodů, poziční analýza, konsenzus, HOT/COLD, frekvence, mezery, dvojice, doplňkové číslo, Vlna, Režimy 33 čísel, Sniper 7, Turnaj T1–T5 a samostatná karta χ².</td>
+            </tr>
+            <tr>
+              <td><strong><a href="/minirenta">Mini renta</a></strong></td>
+              <td>7 z 24, bez extra čísla</td>
+              <td>Denně</td>
+              <td><strong>59 / 219 / 569 Kč</strong></td>
+              <td><strong>5 statistických/interaktivních karet + paywall:</strong> stejné jako Extra renta, tedy Kontrola vlastních čísel na 1. místě, Poslední tahy (2), TOP 5, 5 nejméně, 5 mezer a paywall.</td>
+              <td><strong>15 PRO karet:</strong> stejné jako Extra renta kromě karty Doplňkové číslo, kterou Mini renta nemá (tedy s Konsenzusem, HOT/COLD, Odchylkami přechodů, Poziční analýzou, Sniperem 7, Turnajem T1–T5 a χ²).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Poznámka k paywallu: kartu s výzvou k předplatnému (paywall) počítáme v textu výše zvlášť, aby bylo jasné, kolik skutečných statistických karet uživatel vidí zdarma. U Extra a Mini renty je ve FREE i v PRO první interaktivní Kontrola vlastních čísel. Původní text paywallu Extra a Mini renty na webu zůstává beze změny.</p>
 
-      <h3>Aktuální mezera (Gap), Průměrná mezera a Hazard %</h3>
-      <p><strong>Aktuální gap</strong> udává počet tahů od posledního vylosování daného čísla (teoretická střední mezera u 6 čísel ze 49 je 7,17 tahu). <strong>Hazard %</strong> vyjadřuje empirickou historickou pravděpodobnost, s jakou v minulosti série čekání skončila přesně na aktuální délce mezery.</p>
+      <h3>1.2 Sdílené ukazatele, EMA, mezery, Hazard % a model Vlna &amp; Momentum</h3>
+      <p>Řada loterií sdílí stejné základní statistiky a model Vlna &amp; Momentum (sdílený výpočetní modul). Každá loterie si ale počítá výsledky <strong>ze své vlastní historie a se svými parametry</strong> — Mega Maxa z kombinované řady čtvrtečních a nedělních tahů bez dělení dnů, Eurojackpot podle přepínače dne, Sportka zvlášť pro 1. tah a 2. tah a podle dne v týdnu, Maxa 2× denně podle řetězce Odpoledne / Večer.</p>
 
-      <h3>Markovovy přechody (1. řádu) a Souvýskyty</h3>
-      <p>Markovův řetězec mapuje historické dvojice po sobě jdoucích tahů (jak často po čísle A v předchozím tahu padlo číslo B v tahu následujícím), a to buď v kombinovaném řetězci, nebo odděleně pro odpolední (14:10) a večerní (18:10) slosování. Souvýskyt měří páry čísel, které byly vylosovány společně v jednom tahu.</p>
+      <h3>Základní ukazatele: frekvence, mezery a okna</h3>
+      <ul>
+        <li><strong>Četnost (frekvence):</strong> počet výskytů čísla v celé historii řady. Pořadí frekvence řadí čísla od nejčastějšího (při stejné četnosti má přednost nižší číslo). EXTRA: v kartách Nejčastější/nejméně u klasiček v PRO se z backendu posílá 10 nejčastějších a 10 nejméně tažených čísel (všechny se vykreslí), ve FREE verzi pouze TOP 5 a 5 nejméně tažených.</li>
+        <li><strong>Aktuální mezera (gap):</strong> kolik tahů uplynulo od posledního výskytu čísla. Číslo z posledního tahu má gap 0, číslo z předchozího tahu má gap 1 atd. Karta mezer ukazuje 10 nejdelších aktuálních mezer (řazeno sestupně podle mezery, při shodě podle čísla) a 6 největších historických rekordních mezer.</li>
+        <li><strong>Očekávaná průměrná mezera:</strong> počet tahů mezi dvěma výskyty podle náhody, tj. (rozsah − počet tažených čísel) děleno počtem tažených čísel: pro 6 z 49 je to přibližně <strong>7,17 tahu</strong>, pro 5 z 50 přesně <strong>9 tahů</strong>, pro losování 20 z 80 přesně <strong>3 tahy</strong>, pro 7 z 33 přibližně <strong>3,71 tahu</strong> a pro 7 z 24 přibližně <strong>2,43 tahu</strong>. Vedle ní se v tabulkách ukazuje skutečný průměr ukončených mezer daného čísla (na webu označený jako Ø gap nebo avg_gap) a jeho poměr k aktuální mezeře.</li>
+        <li><strong>Okna četnosti (20 / 50 / 100 / 500):</strong> počet výskytů čísla v posledních 20, 50, 100 a 500 tazích dané řady. Tato čísla se používají v prazích režimů i v tabulkách Režimů.</li>
+        <li><strong>Exponenciální klouzavý průměr (EMA):</strong> průměr výskytů, který dává větší váhu novějším tahům. U EMA s parametrem N je váha nového tahu rovna zlomku 2 děleno (N + 1) a zbytek váhy se přenáší z minulé hodnoty. Používané EMA:
+          <ul>
+            <li><strong>EMA 150 (vlna):</strong> váha nového tahu 2/151. Zobrazuje se v procentech jako „EMA %“ (před zobrazením zaokrouhleno na 2 desetinná místa) a používá se ve skóre vlny i v režimech.</li>
+            <li><strong>EMA 20 a EMA 50:</strong> váhy nového tahu 2/21 a 2/51. Slouží pro kartu „EMA trendy &amp; momentum“ a KK10 u Mega Maxy a pro vstupní příznaky logistické regrese.</li>
+            <li><strong>EMA 1000:</strong> váha nového tahu 2/1001, používá se u Sportky (Žebříček teorií a ML regrese).</li>
+          </ul>
+        </li>
+        <li><strong>Momentum — dvě různé definice podle karty (důležité nespojovat):</strong>
+          <ul>
+            <li><strong>Ve Vlně &amp; Momentum (a skóre vlny):</strong> rozdíl četnosti v posledních 20 tazích oproti četnosti v posledních 500 tazích, vyjádřený v procentních bodech (rozdíl podílu výskytů vynásobený 100, zaokrouhlený na 2 desetinná místa). Momentum je tedy v bodech typu −3,0 až +3,0 a ne v relativních procentech.</li>
+            <li><strong>V kartě „EMA trendy &amp; momentum“ Mega Maxy a v sekcích KK10:</strong> rozdíl <strong>EMA 20 mínus EMA 50</strong> (krátkodobý trend oproti střednímu), ne rozdíl oken 20 a 500.</li>
+          </ul>
+        </li>
+      </ul>
 
-      <h3>Chi² test rovnoměrnosti a Benjamini-Hochbergova (BH) korekce</h3>
-      <p><strong>Chi² test</strong> ověřuje, zda se celkové počty vylosování čísel 1–49 statisticky neodchylují od rovnoměrného náhodného rozdělení. <strong>BH korekce</strong> chrání před falešnými objevy při současném testování desítek hypotéz (aby náhodný výkyv nebyl zaměněn za statistický trend).</p>
+      <h3>Hazard % — na webu existují dvě odlišné veličiny se stejným názvem</h3>
+      <p>Aby popisky „Hazard“ nebo „hazard“ nemátly, tady je přesně rozlišení podle toho, kde se které číslo objeví:</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Varianta</th><th>Jak se počítá</th><th>Kde se zobrazuje</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Hazard zlomu mezery</strong><br>(vlnový Hazard %)</td>
+              <td>Odhad pravděpodobnosti, že právě probíhající mezera skončí příští tah (číslo padne). Vezme se historie ukončených mezer daného čísla: počet mezer, které skončily přesně na délce rovné dnešnímu gapu, se vydělí počtem všech mezer, které dosáhly alespoň dnešní délky. Přičítá se Laplaceovo vyhlazení: k počtu zlomů na této délce se přičte 1 a ke jmenovateli se přičte součet očekávané průměrné mezery (u 6/49 číslo 7,17) a jedničky (tj. u 6/49 se přičítá celkem 8,17). Když je aktuální gap 0 (číslo padlo v posledním tahu), hazard se nastaví na 0. Výsledek je v procentech na 2 desetinná místa.</td>
+              <td>Vlna &amp; Momentum (všechny loterie, které ji mají), Režimy čísel, Sniper, skóre vlny, klasický K10 (metoda „Hazard zlomu mezery“), K10 20 Mega (stejná metoda se stejným vyhlazením) i lokální výpočty Maxy (karta Nejvýšší Hazard % a hlasování).</td>
+            </tr>
+            <tr>
+              <td><strong>2. Podíl delších mezer</strong><br>(mezerový hazard Mega Maxy)</td>
+              <td>Podíl všech historických ukončených mezer daného čísla, jejichž délka byla <strong>větší nebo rovna</strong> dnešnímu gapu — tedy jak často mezera ještě pokračovala, aniž skončila. Při gapu 0 je výsledek 0. Backend vrací zlomek zaokrouhlený na 3 desetinná místa a stránka z něj počítá celé procento (zaokrouhlení na celá čísla).</td>
+              <td><strong>Pouze</strong> třetí sloupec tabulky v kartě „Nejdelší aktuální mezery“ u Mega Maxy (popisek „hazard X %“). Je proto systematicky vyšší než vlnový Hazard % — nejde o chybu, ale o jinou definici. U Extra a Mini renty se tento údaj v kartě mezer nevykreslí vůbec (buňka zůstane prázdná).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-      <h3>Ortogonální rozpis Kombi Plus (9 unikátních čísel)</h3>
-      <p>Rozděluje vybraných 9 unikátních čísel bez duplicit do tří nezávislých pilířů (krátkodobé momentum, přechodová návaznost a dlouhé mezery) pro přehlednou strukturu kombinací.</p>
+      <h3>Model Vlna &amp; Momentum: režimy čísel a skóre vlny</h3>
+      <p>Vlna a Režimy se počítají z řady hlavních čísel (bez extra čísel) při minimálním počtu 30 tahů. Vstupní hodnota základní pravděpodobnosti p je podíl počtu tažených čísel ku rozsahu (pro Vlnu 20 Mega se počítá s k = 20 losovaných čísel z 80, tedy p = 25 %; sázkový sloupec má sice 10 čísel, ale v Vlně je parametr k = 20). Očekávané četnosti v oknech jsou: za 20 tahů 20×p (u 6/49 tedy 2,45 výskytu), za 100 tahů 100×p (12,24) a za 500 tahů 500×p (61,22).</p>
+
+      <p><strong>Režim se přiřazuje každému číslu v pevném pořadí — rozhoduje první splněná podmínka</strong> (vypisujeme od nejpřísnějšího filtru k obecnému):</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Pořadí testu</th><th>Režim (text v tabulce)</th><th>Podmínky (všechny uvedené musí platit, uvnitř závorek stačí jedna alternativa)</th><th>Konkrétní prahy pro 6 z 49</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.</td>
+              <td><strong>ROZJETA VLNA</strong></td>
+              <td>Počet výskytů v okně 100 je alespoň 1,23× očekávané četnosti za 100 tahů a zároveň v okně 20 je alespoň maximum z čísla 3 nebo 1,2× očekávané četnosti za 20 tahů a aktuální gap je nejvýše 4.</td>
+              <td>V okně 100 alespoň 15 výskytů (přesněji c100 ≥ 14,76, tedy celé c100 ≥ 15), v okně 20 alespoň 3 výskyty, gap ≤ 4.</td>
+            </tr>
+            <tr>
+              <td>2.</td>
+              <td><strong>ZDRAVY NAVRAT</strong><br>(na Maxa stránce „ZDRAVY NAVRAT“)</td>
+              <td>Alespoň jedna z tří sil: okno 100 ≥ 1,06× očekávání za 100 tahů, nebo EMA % ≥ 1,06× základní procentní pravděpodobnosti (u 6/49 tedy 12,98 %), nebo okno 500 ≥ 1,11× očekávání za 500 tahů — <strong>a současně</strong> okno 20 ≥ maximum z čísla 2 nebo 0,8× očekávání za 20 tahů <strong>a zároveň</strong> gap je v rozmezí 3 až 9 včetně.</td>
+              <td>c100 ≥ 13 (přesněji ≥ 12,99), nebo EMA ≥ 12,98 %, nebo c500 ≥ 68 (přesněji ≥ 67,93); plus c20 ≥ 2 a gap mezi 3 a 9.</td>
+            </tr>
+            <tr>
+              <td>3.</td>
+              <td><strong>ZMRZLE</strong><br>(na Maxa stránce „ZMRZLE (vyradit z D/T)“)</td>
+              <td>V posledních 20 tazích nula výskytů a současně aktuální gap je alespoň 2,5× očekávané průměrné mezery.</td>
+              <td>c20 = 0 a gap ≥ 18 (přesněji gap ≥ 17,92).</td>
+            </tr>
+            <tr>
+              <td>4.</td>
+              <td><strong>UTLUM</strong><br>(na Maxa stránce „UTLUM (brzdi)“)</td>
+              <td>Stačí jedna z dvou podmínek: momentum (rozdíl oken 20 a 500 v p. b.) kleslo pod −3,0, nebo gap dosáhl alespoň 1,67× očekávané průměrné mezery.</td>
+              <td>Momentum pod −3,0 p. b., nebo gap ≥ 12 (přesněji ≥ 11,97).</td>
+            </tr>
+            <tr>
+              <td>5.</td>
+              <td><strong>NEUTRALNI</strong></td>
+              <td>Všechna ostatní čísla, která neprošla žádným z předchozích čtyř režimů. (Pozn.: v sdílené tabulce čísel na stránkách Sportky, Eurojackpotu a 20 Mega mají řádky NEUTRALNI základní šedou barvu, protože barevná mapa v těchto šablonách styluje jen čtyři aktivní režimy; text režimu se vypíše vždy.)</td>
+              <td>Zbytek čísel 1–49.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Poznámka k malým prahům u loterií s jiným formátem: stejné vzorce s násobky očekávané četnosti platí i pro 5/50, 7/33 a 7/24, takže konkrétní celočíselné hranice se liší (například u Eurojackpotu 5/50 je očekávání za 100 tahů 10 výskytů, hranice rozjeté vlny je c100 ≥ 12,3, tj. nejméně 13 výskytů v okně 100, a minimum v okně 20 je 3 výskyty, protože 3 &gt; 1,2×2 = 2,4; u Extra renty 7/33 je očekávaná mezera 3,71, takže ZMRZLE vyžaduje gap ≥ 10 — přesněji ≥ 9,28).</p>
+
+      <div class="vaha-box">Skóre vlny (váhový součet): 2,1× EMA % + 0,40× momentum (v p. b.) + 170× poměr (MKV / počet tahů historie řady) + 0,25× Hazard % (zlomu) + bonus za poměr mezery − penalizace režimu</div>
+      <ul>
+        <li><strong>MKV</strong> je součet Markovových přechodů ze všech čísel posledního tahu do daného čísla za celou historii řady. Člen „170× (MKV / n)“ převádí průměrný počet přechodů na jeden tah do bodů skóre.</li>
+        <li><strong>Bonus mezery</strong> vychází z poměru aktuální mezery ke skutečné průměrné mezeře čísla (avg_gap, při shodě zaokrouhlené na 2 desetinná místa): když je poměr mezi 0,5 a 1,4 včetně, přičte se <strong>+2,0</strong>; když je poměr větší než 2,5, odečte se <strong>1,5</strong> (tj. bonus je −1,5); v ostatních případech je bonus 0.</li>
+        <li><strong>Penalizace režimu</strong> (aplikuje se nejvýše jedna): číslu v režimu ZMRZLE se odečte <strong>7,5</strong>, číslu v režimu UTLUM se odečte <strong>2,5</strong> (díky tomu zmrzlé číslo může mít skóre nízké i při historicky vysoké EMA). Uložené skóre je zaokrouhlené na 2 desetinná místa.</li>
+      </ul>
+
+      <p><strong>Výběry, které modul Vlny vrací:</strong> tabulka všech čísel seřazená sestupně podle skóre vlny („tabulka“); „top_vlna“ = prvních 8 čísel z této řady, ale <strong>pouze ne-zmrzlá</strong> (vyloučí se ZMRZLE, nikoli UTLUM); „rozjeta_vlna“, „zdravy_navrat“ a „zmrzla“ = všechna čísla v příslušném režimu (uvnitř těchto tří seznamů jsou čísla v přirozeném vzestupném pořadí 1, 2, 3…, nikoli podle skóre); „hazard_top“ = 6 čísel s nejvyšším vlnovým Hazard % (sestupně, při shodě nižší číslo dříve). Modul umí vrátit i základní rozpis „sestavy“ (trojice 1, trojice 2, dvojice 1, dvojice 2 a sóla z ne-zmrzlých špiček skóre), ale ten se na webu v PRO kartách přes tento modul nikde nevykresluje.</p>
+
+      <h3>Jak se Vlna a Režimy skutečně vykreslují u jednotlivých loterií (zásadní rozdíly)</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Loterie / karta</th><th>Skupiny koulí vlevo (počet položek a limit koulí)</th><th>Tabulka na kartě Vlny</th><th>Samostatná karta Režimy / Sniper</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Sportka</strong><br>(Vlna 1. tah i Vlna 2. tah)</td>
+              <td><strong>5 skupin:</strong> 🔥 Rozjetá vlna, 🔄 Zdravý návrat, ❄️ Zmrzlá, ⚡ Hazard top, 🎯 Top vlna. Každá skupina ukáže až <strong>8 koulí</strong>; při větším počtu se připíše „+N dalších“.</td>
+              <td>Ano — prvních <strong>12 řádků</strong> tabulky podle skóre vlny, sloupce Č, Režim, EMA, Mom, Haz%, Gap, Skóre.</td>
+              <td>Ne (celou tabulku 49 čísel na stránce Sportky nevykreslíme).</td>
+            </tr>
+            <tr>
+              <td><strong>Eurojackpot</strong><br>(Živá Vlna &amp; Momentum)</td>
+              <td><strong>5 skupin:</strong> stejné jako Sportka včetně 🎯 Top vlna, opět max 8 koulí + indikátor zbytku.</td>
+              <td>Ano — prvních <strong>12 řádků</strong> (Č, Režim, EMA, Mom, Haz%, Gap, Skóre).</td>
+              <td>Ne.</td>
+            </tr>
+            <tr>
+              <td><strong>20 Mega</strong><br>(Živá Vlna &amp; Momentum)</td>
+              <td><strong>4 skupiny (bez Top vlny):</strong> 🔥 Rozjetá, 🔄 Zdravý návrat, ❄️ Zmrzlá, ⚡ Hazard. Zde pomocná funkce zobrazuje až <strong>10 koulí</strong> a zbytek jako „+N“.</td>
+              <td>Ano — prvních <strong>12 řádků</strong> (Č, Režim, EMA, Mom, Haz%, Gap, Skóre).</td>
+              <td>Ne.</td>
+            </tr>
+            <tr>
+              <td><strong>Mega Maxa</strong><br>(Živá Vlna &amp; Momentum)</td>
+              <td><strong>4 skupiny (bez Top vlny):</strong> Rozjetá vlna, Zdravý návrat, popisek „❄️ Zmrzlá (vyřadit z D/T):“ a Hazard top. Max <strong>8 koulí</strong> + „+N dalších“. Karta nemá plnou šířku mřížky.</td>
+              <td><strong>Ne</strong> — karta Vlny tabulku neobsahuje.</td>
+              <td>Ano, hned následuje <strong>Režimy čísel — všechna čísla (49)</strong> s 11 sloupci (viz níže) a klikacími hlavičkami.</td>
+            </tr>
+            <tr>
+              <td><strong>Extra renta a Mini renta</strong><br>(Živá Vlna &amp; Momentum)</td>
+              <td><strong>4 skupiny (bez Top vlny):</strong> Rozjetá vlna, Zdravý návrat, popisek „❄️ Zmrzlá:“ (bez přípony o vyřazení) a Hazard top. Max <strong>8 koulí</strong> + „+N dalších“. Karta má plnou šířku (span-full).</td>
+              <td><strong>Ne</strong> — karta Vlny tabulku neobsahuje.</td>
+              <td>Ano, hned následují <strong>Režimy čísel — všechna čísla</strong> (33 u ER, 24 u MR) s tlačítky řazení a dále karta <strong>Sniper 7</strong>.</td>
+            </tr>
+            <tr>
+              <td><strong>Maxa 2× denně</strong></td>
+              <td colspan="3">Používá vlastní lokální výpočet v prohlížeči (stejné váhy skóre vlny, prahy 6/49 a režimové texty s příponami u ZMRZLE a UTLUM). Nemá kartu „Živá Vlna &amp; Momentum“ ve tvaru sdíleného modulu, ale karty modelů 1–3 (Živá Vlna, Report, Spojený průnik), doplňkové karty 7–11 a celkovou tabulku č. 23 „Kompletní srovnávací tabulka 1–49 (Vlna vs. Report)“. Podrobně v bodě 1.9.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>Sloupce a řazení v kartě „Režimy čísel — všechna čísla“ (jen Mega Maxa, Extra renta, Mini renta):</strong></p>
+      <ul>
+        <li><strong>Extra renta (33 řádků) a Mini renta (24 řádků):</strong> nad tabulkou jsou tlačítka řazení: „Režim (rozjetá vlna)“ (výchozí), „Skóre“, „EMA %“, „Momentum“, „Hazard %“, „Gap“, „Číslo“. Výchozí řazení podle režimu řadí skupiny v pořadí ROZJETA VLNA → ZDRAVY NAVRAT → UTLUM → ZMRZLE → ostatní (NEUTRALNI a případné nezařazené režimy až za nimi), při shodě režimu sestupně podle skóre. Tlačítko Číslo řadí vzestupně podle čísla, ostatní tlačítka sestupně podle zvolené hodnoty (při shodě vzestupně podle čísla). Sloupce tabulky jsou: Číslo, Režim, EMA %, Momentum, Hazard %, Gap, Prům. gap, Skóre (8 sloupců).</li>
+        <li><strong>Mega Maxa (49 řádků):</strong> řazení se přepíná kliknutím na hlavičku sloupce (opakované kliknutí obrátí směr; při prvním kliku na nový sloupec je směr sestupný). Výchozí je řazení podle <strong>Skóre sestupně</strong>. Kliknutelný sloupec „Režim“ používá pořadí skupin ROZJETA VLNA → ZDRAVY NAVRAT → NEUTRALNI → UTLUM → ZMRZLE (při opačném směru se pořadí otočí) a při shodě režimu řadí podle skóre sestupně. Sloupce jsou: Číslo, Režim, EMA %, Okna 20/50/100/500 (čtyři četnosti v jedné buňce oddělené lomítky), Gap, Ø gap, Max gap (historický rekord mezery), Hazard %, Momentum, MKV, Skóre — celkem <strong>11 sloupců</strong>.</li>
+      </ul>
+
+      <h3>1.3 Markov, souvýskyty, konsenzus a K10 / KK10: hlasovací a predikční modely</h3>
+      <p>Tato kapitola popisuje rodinu modelů, které kombinují více pohledů do jednoho žebříčku: Markovovy přechody, souvýskyty, základní vážený konsenzus, desetimetodový K10 u klasických loterií a desetisekční KK10 u Mega Maxy. Všechny počítají pouze z historie dané řady.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">Markovovy přechody a souvýskyty</h4>
+      <ul>
+        <li><strong>Markovův přechod 1. řádu</strong> sleduje dvojice po sobě jdoucích tahů: pro každé dvě čísla <em>a</em> a <em>b</em> se počítá, kolikrát číslo <em>b</em> padlo v tahu bezprostředně následujícím po tahu, v němž bylo <em>a</em>. Pro čísla posledního tahu se jejich přechodové řádky sečtou a výsledkem je žebříček nejčastějších <strong>Markovových následníků</strong>. Ten se zobrazuje jako samostatná karta u Mega Maxy, Extra a Mini renty; u Eurojackpotu je součástí karty Statistiky a u 20 Mega karty Rozbor.</li>
+        <li><strong>Souvýskyt (společný výskyt)</strong> měří, kolikrát dvě čísla padla ve <em>stejném</em> tahu (bez ohledu na pořadí). Používá se v kartě Nejčastější dvojice, v metodě K10 „Spoluvýskyt“ i ve strukturované strategii turnaje.</li>
+        <li><strong>Markov tip</strong> je zkrácená šestice nejvýše hodnocených následníků, která se u klasických loterií objevuje jako třetí řada karty HOT / COLD a vstupuje i do konsenzu.</li>
+      </ul>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">Základní konsenzus a HOT / COLD</h4>
+      <p>Karta <strong>🎯 Konzensus (doporučený výběr)</strong> v rendereru klasických loterií (Mega Maxa, Extra renta, Mini renta) vychází z váženého hlasování. U Eurojackpotu, Extra a Mini renty se skládají tři zdroje: dvanáct nejčastějších čísel s váhami 12, 11, …, 1 (váha 1,0), dvanáct čísel s nejdelší mezerou se stejnými pozicovými váhami násobenými 0,9 a Markovovi následníci, jejichž příspěvek je omezený stropem a dělený deseti. Detail konsenzu nese osm čísel s počty bodů. U Mega Maxy má základní konsenzus čtyři zdroje: frekvenci, gap, Markovovy přechody a navíc EMA top 8 s pozicovými váhami násobenými 0,4. Karta <strong>🔥 HOT / ❄️ COLD</strong> ukazuje dvě šestice (horký žebříček podle vysokých četností/skóre a studený podle dlouhých mezer) a pod nimi případný Markov tip.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">K10 — Křížový konsenzus 10 metod (Eurojackpot, Sportka, 20 Mega)</h4>
+      <p>K10 je hlasování deseti nezávislých výběrových metod. Každá metoda sestaví kompletní žebříček čísel a do společného hlasování dodá svou špičku: u Eurojackpotu a Sportky je to <strong>TOP 8</strong> s pozicovými body 8, 7, …, 1; u 20 Mega <strong>TOP 10</strong> s body 10, 9, …, 1. Metody nemají žádné další váhy — každá má stejný hlas. Ke každému číslu se ukládá seznam metod, které ho podpořily („Podpora“). Sečtením bodů vznikne TOP 10 a z jeho čela se vezme finální sloupec: <strong>5 čísel u Eurojackpotu, 6 u Sportky a 10 u 20 Mega</strong>. Při shodě bodů uvnitř jednotlivých metod má přednost nižší číslo; výsledná agregace používá počítadlo hlasů. Karta na webu zobrazuje hlavní sloupec, tabulku TOP 10 s body a podporou a přehled všech deseti metod s jejich vlastními výběry (u Sportky a Eurojackpotu se u každé metody vykreslí prvních 6, respektive 5 čísel, ač data nesou osmičku; u 20 Mega se zobrazuje osmička z desítky).</p>
+
+      <p><strong>Deset metod K10 pro Eurojackpot</strong> (okno posledních 100 tahů + celá historie, EMA 150, očekávaná mezera 9 tahů):</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Metoda</th><th>Princip výběru</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><strong>Frekvence – celá historie</strong></td><td>Četnost čísla ve všech tazích.</td></tr>
+            <tr><td>2</td><td><strong>Frekvence – 100 losování</strong></td><td>Četnost v posledních 100 tazích, při shodě celková četnost.</td></tr>
+            <tr><td>3</td><td><strong>Gap tlak (COLD)</strong></td><td>Nejdelší aktuální mezery.</td></tr>
+            <tr><td>4</td><td><strong>EMA 150 (vlna)</strong></td><td>Exponenciální průměr výskytů s větší váhou nových tahů.</td></tr>
+            <tr><td>5</td><td><strong>Markovovi následníci</strong></td><td>Součet přechodů z čísel posledního tahu.</td></tr>
+            <tr><td>6</td><td><strong>Spoluvýskyt</strong></td><td>Součet společných výskytů s čísly posledního tahu.</td></tr>
+            <tr><td>7</td><td><strong>Bloky – horké skupiny</strong></td><td>Čísla ze tří nejteplejších sedmi-bloků v okně 100.</td></tr>
+            <tr><td>8</td><td><strong>Poziční četnost</strong></td><td>Sjednocení tří nejčastějších čísel na každé z pěti seřazených pozic v okně 100.</td></tr>
+            <tr><td>9</td><td><strong>Koncové číslice</strong></td><td>Čísla s nejčastější koncovkou (poslední cifrou) v okně 100.</td></tr>
+            <tr><td>10</td><td><strong>Hazard zlomu mezery</strong></td><td>Nejvyšší vlnový Hazard % s vyhlazením (viz 1.2).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>Sportka</strong> používá stejnou kostru deseti metod pro formát 6/49 (očekávaná mezera 7,17), počítanou zvlášť pro <strong>1. a 2. tah</strong> a pro denní řezy Celá historie / Středa / Pátek / Neděle. Dvě metody se liší: metoda 7 se jmenuje <strong>„Sedminy – horké bloky“</strong> (tři nejteplejší bloky 7×7 v okně 100) a metoda 8 <strong>„Poziční četnost“</strong> pracuje s šesti seřazenými pozicemi. Ostatních osm metod je stejných. Minimální historie pro K10 je 50 tahů. Sportka má navíc v pokročilých datech druhou hybridní syntézu <code>konsenzus_t1/t2</code> s váženými skupinami ML, FFT a šesti teorií a se čtyřmi sloupci <code>system8</code>; ta se na webu jako karta nezobrazuje (využívá ji pouze generovaný report), proto ji metodika dále nerozvádí.</p>
+
+      <p><strong>Deset metod K10 pro 20 Mega</strong> má odlišné složení i bodování, protože loterie losuje 20 čísel z 80 a sází se desítka. Okno je posledních <strong>50 tahů</strong>, EMA má parametr 50, základní pravděpodobnost je 20/80 = 25 % a očekávaná mezera jsou 3 tahy; minimální historie je 30 tahů. Každá metoda dodává TOP 10 s body 10, 9, …, 1 a výsledný sloupec má 10 čísel.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Metoda</th><th>Princip výběru</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><strong>Frekvence – celá historie</strong></td><td>Celková četnost z 80 čísel.</td></tr>
+            <tr><td>2</td><td><strong>Frekvence – 50 losování</strong></td><td>Četnost v posledních 50 tazích.</td></tr>
+            <tr><td>3</td><td><strong>Gap tlak (COLD)</strong></td><td>Nejdelší aktuální mezery.</td></tr>
+            <tr><td>4</td><td><strong>EMA 50 (vlna)</strong></td><td>Exponenciální průměr s váhou nového tahu 2/51.</td></tr>
+            <tr><td>5</td><td><strong>Markovovi následníci</strong></td><td>Součet přechodů z dvaceti čísel posledního tahu.</td></tr>
+            <tr><td>6</td><td><strong>Opakování</strong></td><td>Žebříček pouze z čísel posledního tahu podle jejich četnosti v okně 50 (sází na opakování).</td></tr>
+            <tr><td>7</td><td><strong>Desítky – horké bloky</strong></td><td>Čísla ze čtyř nejteplejších desítek (bloky po 10 číslech) v okně 50.</td></tr>
+            <tr><td>8</td><td><strong>Hazard zlomu mezery</strong></td><td>Nejvyšší Hazard % s Laplaceovým vyhlazením.</td></tr>
+            <tr><td>9</td><td><strong>Součtová rovnováha</strong></td><td>Čísla řazená podle vzdálenosti součtu „součet posledního tahu + číslo“ od cílové hodnoty 810 (teoretický součet dvaceti čísel z 80 je 810).</td></tr>
+            <tr><td>10</td><td><strong>Zrcadlová čísla</strong></td><td>Čísla zrcadlová k číslům posledního tahu podle středu 40,5, tedy 81 minus číslo, řazená četností v okně 50.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1.2rem 0 0.4rem;">KK10 Mega Maxa — syntéza 10 sekcí s váhami</h4>
+      <p>Mega Maxa má místo desetimetodového K10 vlastní model <strong>🎯 Křížový konsenzus 10 sledovaných sekcí</strong>. Na rozdíl od K10 nemá deset rovnocenných metod, ale <strong>deset sekcí s různými váhami</strong>; každá sekce dodává vlastní žebříček čísel (obvykle osmičku). Číslo na pozici <em>i</em> v sekci o <em>n</em> číslech získá příspěvek ve výši váhy sekce × (<em>n</em> − <em>i</em>) ÷ <em>n</em> — první číslo tedy dostane přesně váhu sekce, poslední zlomek váhy. Součty se řadí sestupně, při shodě podle čísla; karta ukazuje šestici s nejvyšším součtem a tabulku TOP 10 s počtem bodů, počtem sekcí, které číslo vybraly, gapem a názvy těchto sekcí.</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Sekce</th><th>Váha</th><th>Zdroj výběru</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><strong>HOT frekvence</strong></td><td>1,0</td><td>8 nejčastějších čísel.</td></tr>
+            <tr><td>2</td><td><strong>COLD dlouhé gapy</strong></td><td>0,9</td><td>8 čísel s nejdelší mezerou.</td></tr>
+            <tr><td>3</td><td><strong>Hazard zlomu mezery</strong></td><td>1,1</td><td>Žebříček Hazard top z modelu Vlna.</td></tr>
+            <tr><td>4</td><td><strong>EMA 20 trend</strong></td><td>1,2</td><td>8 čísel s nejvyšším EMA 20.</td></tr>
+            <tr><td>5</td><td><strong>Momentum EMA20/EMA50</strong></td><td>1,2</td><td>8 čísel s nejvyšším rozdílem EMA 20 minus EMA 50.</td></tr>
+            <tr><td>6</td><td><strong>Markovovy přechody</strong></td><td>1,1</td><td>Markov tip (šestice následníků).</td></tr>
+            <tr><td>7</td><td><strong>Rozjetá vlna</strong></td><td>1,0</td><td>Čísla v režimu ROZJETÁ VLNA.</td></tr>
+            <tr><td>8</td><td><strong>Zdravý návrat</strong></td><td>1,0</td><td>Čísla v režimu ZDRAVÝ NÁVRAT.</td></tr>
+            <tr><td>9</td><td><strong>Nejteplejší sedmina</strong> (název nese konkrétní blok, např. 43–49)</td><td>0,7</td><td>Sedm čísel nejčetnějšího bloku po sedmi.</td></tr>
+            <tr><td>10</td><td><strong>Základní konsenzus</strong></td><td>1,0</td><td>Osm čísel základního váženého konsenzu.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Regresní pojistka dlouhých mezer:</strong> model navíc počítá průměrnou mezeru přes všechna čísla; číslu, jehož aktuální gap je větší než 1,5násobek průměru, přičte bonus 0,6 × min(gap ÷ průměr, 3) — tedy nejvýše 1,8 bodu. Tato pojistka zesiluje váhu dlouhých mezer, ale poměr je zastropovaný na trojnásobku. Detail pojistky se ukládá do dat, ale na webové kartě se nevykresluje; web ukazuje pouze výsledné body, počet sekcí a gap.</p>
+
+      <h3>1.4 Turnaj strategií T1–T5: zpětně testovaný výběr a dva sloupce pro tah</h3>
+      <p>Turnaj strategií je sdílený výpočetní modul, který proti sobě staví pět pevně daných výběrových strategií. Každá z nich skládá sloupec o velikosti <strong>k</strong> čísel (podle loterie 5, 6, 7 nebo 10), strategie se vyhodnocují v historickém walk-forward testu a výsledná karta nabízí <strong>maximálně dva sloupce pro příští tah</strong>: konsenzus pěti strategií a sloupec vítězné strategie (případně její alternativu). Turnaj běží u Sportky (zvlášť pro 1. a 2. tah a pro denní řezy), Eurojackpotu (celá historie / úterý / pátek), 20 Mega a Extra i Mini renty. Mega Maxa sdílený turnaj T1–T5 na webu nemá (starší sedmistrategiový turnaj se u ní sice počítá na pozadí, ale žádná karta ho nevykresluje) a Maxa 2× denně používá vlastní lokální turnaj osmiček popsaný v bodě 1.9.</p>
+
+      <p><strong>Pět strategií turnaje</strong> (stejné kódy i logika napříč loteriemi; <em>k</em> je velikost sázkového sloupce):</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Kód</th><th>Název</th><th>Jak skládá svůj sloupec</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>T1</strong></td>
+              <td><strong>Strukturovaná</strong></td>
+              <td>Sečte vazby každého čísla k číslům posledního tahu ze dvou zdrojů: společných výskytů v jednom tahu (souvýskyty) a Markovových přechodů mezi po sobě jdoucími tahy. Vybere <em>k</em> čísel s nejvyšším součtem vazeb; při shodě má přednost nižší číslo.</td>
+            </tr>
+            <tr>
+              <td><strong>T2</strong></td>
+              <td><strong>Čistě HOT</strong></td>
+              <td><em>k</em> nejčastěji tažených čísel celé historie řady (při shodě četnosti nižší číslo).</td>
+            </tr>
+            <tr>
+              <td><strong>T3</strong></td>
+              <td><strong>Čistě COLD</strong></td>
+              <td><em>k</em> čísel s nejdelší aktuální mezerou, tedy nejdéle nepadlých (při shodě gapu nižší číslo).</td>
+            </tr>
+            <tr>
+              <td><strong>T4</strong></td>
+              <td><strong>Hybrid HOT + COLD</strong></td>
+              <td>První polovinu sloupce tvoří nejčastější čísla (počet je celá část z <em>k/2</em>) a druhou polovinu nejdéle nepadlá čísla. Případné duplicity se odstraní a sloupec se doplní prvními chybějícími čísly z žebříčků HOT a COLD, aby měl přesně <em>k</em> položek.</td>
+            </tr>
+            <tr>
+              <td><strong>T5</strong></td>
+              <td><strong>Kitchen Sink</strong></td>
+              <td>Pro každé číslo se sečtou jeho tři pozice (ranky) v žebříčku HOT (frekvence), COLD (mezery) a přechodů z posledního tahu. Vybere se <em>k</em> čísel s nejnižším součtem ranků (nejlepší kombinace všech tří pohledů), při shodě rozhoduje nižší číslo.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>Walk-forward (dopředný) zpětný test:</strong> modul prochází historii od nejstaršího tahu k nejnovějšímu. Na každém kontrolním bodě smí strategie použít pouze tahy, které už skutečně proběhly (data do předchozího tahu), typuje následující tah a změří se počet společných čísel s vylosovanými. Kontrolní body začínají po <em>minimální historii</em> a opakují se po pevném <em>kroku</em>. Zásahy se za každou strategii průměrují; výsledný průměr je uveden v kartě na dva desetinné místa a u každé strategie se zobrazuje i počet kontrolních bodů.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Loterie / řada</th><th>Velikost sloupce <em>k</em></th><th>Losovaných čísel v tahu</th><th>Min. historie</th><th>Krok testu</th><th>Náhodný Ø zásahů*</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Sportka</strong> (1. i 2. tah, denní řezy)</td><td>6</td><td>6</td><td>200 tahů</td><td>20</td><td><strong>0,73</strong></td></tr>
+            <tr><td><strong>Eurojackpot</strong> (vše / úterý / pátek)</td><td>5</td><td>5</td><td>120 tahů</td><td>15</td><td><strong>0,50</strong></td></tr>
+            <tr><td><strong>20 Mega</strong></td><td>10</td><td>20</td><td>120 tahů</td><td>15</td><td><strong>2,50</strong></td></tr>
+            <tr><td><strong>Extra renta</strong></td><td>7</td><td>7</td><td>120 tahů</td><td>15</td><td><strong>1,48</strong></td></tr>
+            <tr><td><strong>Mini renta</strong></td><td>7</td><td>7</td><td>120 tahů</td><td>15</td><td><strong>2,04</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="font-size:0.78rem;">*Náhodný průměr zásahů je teoretická hodnota pro náhodně složený sloupec: velikost sloupce <em>k</em> × počet losovaných čísel ÷ rozsah čísel (u 20 Mega tedy 10 × 20 ÷ 80 = 2,50). Slouží jako měřítko, o kolik se která strategie v historii od náhody odchýlila. Modul se nespustí, pokud má řada méně než 50 tahů.</p>
+
+      <p><strong>Skládání dvou nabízených sloupců:</strong></p>
+      <ul>
+        <li><strong>Sloupec 1 — Konsenzus turnaje:</strong> každá z pěti strategií odevzdá svých <em>k</em> čísel v pořadí podle vlastního ranku. Číslu na pozici <em>r</em> přidá strategie body ve výši své váhy násobené (<em>k</em> − <em>r</em>); váhou je její průměrný počet zásahů z walk-forward testu (pokud test ještě nemá výsledek, použije se náhodný průměr). Body se sečtou přes všech pět strategií a vezme se <em>k</em> čísel s nejvyšším součtem (při shodě nižší číslo). Jde tedy o rankové hlasování vážené historickou úspěšností.</li>
+        <li><strong>Sloupec 2 — Vítěz turnaje / Alternativa vítěze:</strong> vezme se finální sloupec strategie s nejvyšším walk-forward průměrem. Pokud je její sestava čísel stejná jako konsenzus (stejná množina čísel), modul vybere první odlišnou strategii v pořadí podle průměru a sloupec označí jako <strong>Alternativa vítěze</strong> s poznámkou „odlišný výběr od konsenzu“, aby uživatel nedostal dvakrát tutéž sestavu. Zdroj sloupce nese kód strategie, její název a průměr zásahů.</li>
+      </ul>
+
+      <p><strong>Co karta zobrazuje:</strong> dva zvýrazněné sloupce koulí s názvem a zdrojem, pod nimi tabulku všech pěti strategií (kód, název, popis, jejich aktuální sloupec čísel a průměr s počtem checkpointů) a v úvodu popisek s počtem checkpointů, náhodným průměrem a rozsahem použité historie. U Sportky se karta objevuje dvakrát (pro 1. a 2. tah) a denní přepínač mění data Turnaje společně s K10 a Vlnou; u Eurojackpotu se Turnaj počítá pro celou historii i oba dny losování. U Extra a Mini renty je karta plné šířky a používá sedmičíslené sloupce. Historická úspěšnost strategií není zárukou budoucích výsledků — jde o popis chování historie, nikoli o předpověď jisté výhry.</p>
+
+      <h3>1.5 ML logistická regrese s L2 regularizací a FFT spektrální analýza</h3>
+      <p>Tyto dvě pokročilé metody se na webu objevují pouze u <strong>Mega Maxy</strong> a <strong>Sportky</strong>. V obou případech jde o oddělené výpočty pro každou loterii z její vlastní historie; Sportka navíc počítá modely zvlášť pro 1. a 2. tah. Ostatních pět loterií (Maxa 2× denně, Eurojackpot, 20 Mega, Extra renta, Mini renta) ML ani FFT kartu nemá.</p>
+
+      <h3>Logistická regrese: online učení krůček po tahu</h3>
+      <p>Pro každé číslo 1–49 se udržuje pravděpodobnost, že se objeví v příštím tahu. Model je lineární logistická regrese s osmi vstupními příznaky a sigmoidním výstupem; učí se <strong>online</strong> — prochází historii chronologicky, po každém tahu nejprve čísla ohodnotí (predikce pro následující tah) a teprve potom váhy upraví podle skutečně vylosovaných čísel. Každá predikce tedy používá pouze data, která byla v daném okamžiku k dispozici (čistý walk-forward).</p>
+      <p><strong>Společné rysy obou implementací:</strong></p>
+      <ul>
+        <li><strong>L2 regularizace</strong> s konstantou 0,0025, která se uplatňuje jen na sedm vah u vstupních příznaků (nikoli na bias), aby model nepřefitoval historii.</li>
+        <li><strong>Oříznutí sigmoidy</strong> na vstupu, aby exponenciála nepřetekla (u Mega Maxy na ±30, u Sportky na ±20).</li>
+        <li>Mezi příznaky patří: odchylka krátkodobého EMA od základní pravděpodobnosti 6/49, odchylka dlouhodobějšího EMA, aktuální gap čísla oříznutý na 40 (převedený na příznak kolem nuly), síla Markovových přechodů z čísel předchozího tahu a u Sportky i z časově/řadově rozlišených přechodů. Dva sloty vstupního vektoru jsou doplňkové konstanty. Přesné váhy a násobky příznaků se mezi loteriemi liší (tabulka níže).</li>
+        <li><strong>Walk-forward skóre</strong> se počítá jako průměrný počet zásahů šestice s nejvyšší pravděpodobností do skutečného následujícího tahu (zaokrouhleno na 4 desetinná místa). Toto skóre se zobrazuje přímo na kartě jako „Ø zásahu/tah“.</li>
+        <li>Pro finální predikci se model nechá doběhnout přes celou historii a z konečných vah se spočtou pravděpodobnosti všech čísel (zaokrouhlené na 2 desetinná místa). Řazení je sestupně podle pravděpodobnosti, při shodě sestupně podle čísla.</li>
+      </ul>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Parametr</th><th>Mega Maxa</th><th>Sportka</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Rozběh učení (warm-up)</td><td>od 80. tahu (předchozích 80 tahů jen zahřívá statistiky)</td><td>od 1000. tahu</td></tr>
+            <tr><td>Počáteční váhy</td><td>bias 0; sedm vah 0,1 / 0,1 / 0 / 0,1 / 0,1 / 0 / 0,2</td><td>bias −1,96; ostatní váhy 0</td></tr>
+            <tr><td>Rychlost učení</td><td>pevná 0,01</td><td>0,015 děleno výrazem 1 + počet tahů / 15 000 (v čase klesá)</td></tr>
+            <tr><td>EMA použité v příznacích</td><td>EMA 20 (váha 2/21) a EMA 50 (2/51)</td><td>EMA 50 (2/51), EMA 150 (2/151) a EMA 1000 (2/1001)</td></tr>
+            <tr><td>Markovovy příznaky</td><td>přechody z předchozího tahu (násobené 5) a z předpředchozího tahu (násobené 10), přepočtené na jeden tah historie</td><td>agregované přechody z celé historie (násobené 5) a přechody rozlišené podle času/řady tahu (násobené 10)</td></tr>
+            <tr><td>Výstup do webu</td><td>sloupec top 6, tabulka top 10 s pravděpodobnostmi v %, walk-forward skóre</td><td>žebříček top 10 pro 1. tah i pro 2. tah a průměrné skóre zásahů</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>Jak se karta čte:</strong> šestice „ML top 6“ jsou čísla s nejvyšší naučenou pravděpodobností pro příští tah; tabulka pod ní ukazuje desítku nejpravděpodobnějších čísel s procenty. Walk-forward skóre říká, kolik čísel v průměru model trefil v historickém dopředném testu (náhodná šestice má v 6/49 průměr 0,73 zásahu na tah). Model popisuje historické vazby, nikoli zaručenou předpověď.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1.2rem 0 0.4rem;">FFT: hledání cyklů ve spektru četností</h4>
+      <p>Rychlá Fourierova transformace se používá k odhalení opakujících se period v časové řadě výskytů čísel. Pro každé číslo se sestaví řada jeho výskytů v tazích (1 = číslo v tahu bylo, 0 = nebylo), z ní se vypočte spektrum a hledají se kmitočty s nejvyšším výkonem. Testované kmitočty jsou celočíselné násobky od 3 do zhruba čtvrtiny délky řady; perioda v tazích se získá jako podíl délky řady a kmitočtu a zaokrouhlí se na 1 desetinné místo. Síla cyklu („Síla“ v %) je podíl spektrálního výkonu dané frekvence na celkovém výkonu, vynásobený stem a zaokrouhlený na 1 desetinné místo. Výstupem je osm čísel s nejvyšší silou (řazení sestupně podle síly, při shodě vzestupně podle čísla), u každého se zobrazí perioda, síla a aktuální gap.</p>
+      <ul>
+        <li><strong>Mega Maxa:</strong> FFT běží na <strong>celé historii</strong> kombinované řady čtvrtečních a nedělních tahů (řádově stovky tahů); výsledky jsou ve společné kartě s ML.</li>
+        <li><strong>Sportka:</strong> FFT používá pouze <strong>posledních 256 tahů</strong> (pro každou řadu zvlášť) a výsledná osmička se zobrazuje v samostatné kartě. Spektrální skóre zároveň vstupuje do interního konsenzu pro 1. a 2. tah, který se ale na webu jako samostatná karta nevykresluje.</li>
+      </ul>
+      <p>FFT cykly jsou matematický popis historických periodicit; u nezávislých losování nemají predikční záruku a slouží jako další analytický pohled.</p>
+
+      <h3>1.6 Sportka: Žebříček 30 teorií M01–M30</h3>
+      <p>Žebříček 30 teorií je specifický pouze pro Sportku. Každá teorie je samostatný výběr šesti čísel z 49; všechny se testují stejným dopředným (walk-forward) postupem a výsledné sloupce pro 1. i 2. tah se zobrazují v jedné tabulce. Názvy teorií se na webu vykreslují přesně tak, jak jsou definované ve výpočtu — tedy bez háčků a čárek (např. „Ciste HOT (cela historie)“); níže je u každého názvu i české vysvětlení principu.</p>
+
+      <p><strong>Jak žebříček vzniká:</strong> výpočet začíná po <strong>1000 tazích</strong> zahřívací historie a v proloženém řetězci (kde jdou za sebou záznamy 1. a 2. tahu každého dne) vyhodnocuje teorie v každém <strong>sudém indexu</strong>. V daném kroku teorie typuje následující tah pouze z dat, která už proběhla; změří se počet zásahů šestice do šesti vylosovaných čísel a počítají se i případy s alespoň 3 a alespoň 4 zásahy. Průměrný počet zásahů na tah se porovnává s referenční náhodou <strong>0,7347</strong> (teoreticky 6 × 6 ÷ 49 ≈ 0,73469). Žebříček se řadí sestupně podle průměru, při shodě podle kódu teorie. Na webu se v kartě zobrazuje pouze pět sloupců: <strong>#, Kód, Teorie, Sloupec 1. tah, Sloupec 2. tah</strong>; vypočtený průměr, rozdíl oproti náhodě a počty 3+ / 4+ zásahů jsou v datech připravené, ale web je nevykresluje (zůstávají v generovaném reportu).</p>
+
+      <div class="table-wrap">
+        <table style="font-size:0.78rem;">
+          <thead><tr><th>Kód</th><th>Název na webu (přesný)</th><th>Princip výběru šesti čísel</th></tr></thead>
+          <tbody>
+            <tr><td><strong>M01</strong></td><td>Ciste HOT (cela historie)</td><td>Šest nejčastějších čísel celé historie.</td></tr>
+            <tr><td><strong>M02</strong></td><td>HOT okno 100</td><td>Nejčastější čísla posledních 100 tahů, při shodě celková četnost.</td></tr>
+            <tr><td><strong>M03</strong></td><td>Ciste COLD (gapy)</td><td>Čísla s nejstarším posledním výskytem / nejdelší mezerou.</td></tr>
+            <tr><td><strong>M04</strong></td><td>Strukturovana (vazby)</td><td>Čísla s nejvyšším součtem společných výskytů s ostatními čísly (matice souvýskytů).</td></tr>
+            <tr><td><strong>M05</strong></td><td>Markov 1. radu (primy)</td><td>Nejsilnější přímí následníci čísel aktuálního tahu.</td></tr>
+            <tr><td><strong>M06</strong></td><td>Spolecne vyskyty</td><td>Nejčastější souvýskyty s čísly aktuálního tahu.</td></tr>
+            <tr><td><strong>M07</strong></td><td>Vazeny konsenzus</td><td>Rankové hlasování ostatních 29 teorií: každá dává svým šesti číslům body 6, 5, …, 1; vítězí šestka s nejvíc body.</td></tr>
+            <tr><td><strong>M08</strong></td><td>Strukturalni mix</td><td>Spojení prvních dvou čísel M01, M05 a M03 (bez duplicit), oříznuté na šest.</td></tr>
+            <tr><td><strong>M09</strong></td><td>Prunik HOT a Spolecne</td><td>Průnik patnáctky HOT (M01) a patnáctky společných výskytů (M06), doplněný žebříčkem M01 do šesti.</td></tr>
+            <tr><td><strong>M10</strong></td><td>Monte Carlo stabilita</td><td>Ve skutečnosti přímá kopie M17 (žádná simulace Monte Carlo se nepočítá).</td></tr>
+            <tr><td><strong>M11</strong></td><td>Delta system (~7)</td><td>Počet čísel aktuálního tahu vzdálených od kandidáta o 6, 7 nebo 8; při shodě rozhoduje EMA 150.</td></tr>
+            <tr><td><strong>M12</strong></td><td>Sekcni rotace (Sedminy)</td><td>Z každého z šesti bloků 1–7, 8–14, …, 36–42 se vybere číslo s nejvyšším EMA 150 (dohromady šest; čísla 43–49 blok nepokrývá).</td></tr>
+            <tr><td><strong>M13</strong></td><td>Inverzni regrese</td><td>Kombinace nízké celkové četnosti a vysoké četnosti v okně 80 tahů (inverzní žebříček).</td></tr>
+            <tr><td><strong>M14</strong></td><td>Pozicni filtr</td><td>Čísla nejbližší kotvám 7, 14, 21, 29, 36 a 43; při shodě vyšší četnost.</td></tr>
+            <tr><td><strong>M15</strong></td><td>EMA kratka (N=50)</td><td>Šest čísel s nejvyšším EMA 50.</td></tr>
+            <tr><td><strong>M16</strong></td><td>EMA stredni (N=150)</td><td>Šest čísel s nejvyšším EMA 150.</td></tr>
+            <tr><td><strong>M17</strong></td><td>EMA dlouha (N=1000)</td><td>Šest čísel s nejvyšším EMA 1000.</td></tr>
+            <tr><td><strong>M18</strong></td><td>EMA celohistoricka</td><td>Kombinace EMA 1000 a celkové četnosti.</td></tr>
+            <tr><td><strong>M19</strong></td><td>Stejny tah (1. / 2. tah)</td><td>Markovovy přechody v rámci stejného typu tahu (1. tah → 1. tah, 2. → 2.) přes časově/řadově rozlišenou matici.</td></tr>
+            <tr><td><strong>M20</strong></td><td>Asociacni Lift</td><td>Součet souvýskytů s aktuálním tahem dělený četností čísla (asociační poměr).</td></tr>
+            <tr><td><strong>M21</strong></td><td>Maticova podobnost</td><td>Součet souvýskytů s aktuálním tahem normalizovaný odmocninou z četnosti.</td></tr>
+            <tr><td><strong>M22</strong></td><td>Gradientni skore</td><td>Kombinace EMA 50, EMA 150 a délky mezery (krátkodobý gradient).</td></tr>
+            <tr><td><strong>M23</strong></td><td>Bayes + EMA150</td><td>Bayesovsky vyhlazená četnost kombinovaná s EMA 150.</td></tr>
+            <tr><td><strong>M24</strong></td><td>EMA Momentum</td><td>Rozdíl EMA 50 a EMA 1000 (krátký proti dlouhému trendu).</td></tr>
+            <tr><td><strong>M25</strong></td><td>Vazeny EMA profil</td><td>Vážený součet celkové četnosti (0,40), EMA 1000 (0,35) a EMA 50 (0,25).</td></tr>
+            <tr><td><strong>M26</strong></td><td>Sedminy primy prechod</td><td>Přímá kopie M12.</td></tr>
+            <tr><td><strong>M27</strong></td><td>Sedminy stejny tah</td><td>Přímá kopie M19.</td></tr>
+            <tr><td><strong>M28</strong></td><td>Sedminy regrese</td><td>Přímá kopie M13.</td></tr>
+            <tr><td><strong>M29</strong></td><td>Teplotni segmenty</td><td>Spojení špiček M15 (EMA 50), M01 (HOT), M03 (COLD) a M16 (EMA 150), oříznuté na šest.</td></tr>
+            <tr><td><strong>M30</strong></td><td>Koncove cislice Mod 10</td><td>Nejčastější koncovky čísel (modulo 10) v okně 80 tahů, při shodě EMA 150.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Poznámka k duplicitám:</strong> čtyři kódy jsou přímo stejné výběry jako jiné teorie — M10 = M17, M26 = M12, M27 = M19 a M28 = M13; další (M07, M08, M09, M29) jsou složeniny ostatních. Žebříček proto může obsahovat stejné sloupce na více řádcích a při řazení podle úspěšnosti se tyto duplicity chovají stejně. Jde o věrný popis aktuálního výpočtu, nikoli o chybu zobrazení.</p>
+
+      <h3>1.7 Statistické testy a speciální moduly rent (χ², Poisson/BH, odchylky, pozice, Sniper, Kontrola)</h3>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">Test rovnoměrnosti χ² (chi-kvadrát)</h4>
+      <p>χ² test porovnává pozorované četnosti čísel s očekávanými četnostmi rovnoměrného losování. Pro každé číslo se počítá podíl druhé mocniny rozdílu pozorované a očekávané četnosti k očekávané četnosti a všechny podíly se sečtou; počet stupňů volnosti je počet kategorií minus jedna (například 48 pro 49 čísel). Očekávaná četnost jednoho čísla je počet tahů × počet losovaných čísel ÷ rozsah (pro 6/49 tedy přibližně 6/49 z počtu tahů). Protože výpočet p-hodnoty z χ² rozdělení používá Wilson–Hilfertyho aproximaci, postupuje se slovně takto: hodnota χ² se vydělí počtem stupňů volnosti, z podílu se vezme třetí odmocnina, odečte se korekční člen 1 − 2/(9·df) a výsledek se vydělí odmocninou z 2/(9·df); z takto vzniklé normované veličiny se doplňkovou chybovou funkcí určí p-hodnota. Statistika se zaokrouhluje na 2 a p-hodnota na 4 desetinná místa.</p>
+      <p><strong>Slovní závěry testu jsou v datech tyto:</strong></p>
+      <ul>
+        <li>Eurojackpot, Extra renta, Mini renta: při p ≥ 0,05 věta <strong>„Rozdělení odpovídá fér loterii (p ≥ 0,05).“</strong>; při p &lt; 0,05 věta <strong>„Pozorovaná nerovnoměrnost je na hranici významnosti (p &lt; 0,05) — u dostatečně dlouhé historie jde většinou o náhodnou fluktuaci.“</strong></li>
+        <li>20 Mega: krátké závěry <strong>„Fér losování“</strong> (p ≥ 0,05) nebo <strong>„Na hranici významnosti“</strong> (p &lt; 0,05).</li>
+        <li>Mega Maxa má vlastní variantu druhé věty zohledňující krátkou historii, ale její χ² karta se na webu nezobrazuje; test se počítá pro hlavní čísla i pro Mega číslo 1–10.</li>
+      </ul>
+      <p><strong>Kde se χ² na webu skutečně zobrazuje:</strong> jako samostatná karta <strong>🧪 Chi² test rovnoměrnosti</strong> u Extra a Mini renty; u Eurojackpotu a 20 Mega je výsledek součástí karty Statistiky z celé historie. U Mega Maxy je karta podmínkou rendereru skrytá (data testu přesto existují), Sportka χ² do webových dat vůbec neposílá (test slouží jen jejímu generovanému reportu) a Maxa má χ² kartu v kódu připravenou, ale filtrem karet skrytou. Žádná χ² karta se tedy nezobrazuje u Maxy, Mega Maxy ani Sportky.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1.2rem 0 0.4rem;">Poissonův test a Benjamini–Hochbergova korekce</h4>
+      <p>Jednostranný Poissonův test přebytku se používá u přechodů: pro danou dvojici čísel se z celkové hustoty losování odvodí očekávaný počet přechodů a z Poissonova rozdělení se počítá pravděpodobnost, že by pozorovaný počet byl stejný nebo vyšší čistě náhodou. Pokud je pozorování nejvýše očekávané, test vrací hodnotu 1. Tento doplněk se počítá v rozborech klasických loterií, Mega Maxy i 20 Mega, ale na kartách klasického rendereru se samostatné p-hodnoty přechodů nevykreslují (tabulka Rozboru ukazuje jen nejsilnější přechod a jeho počet).</p>
+      <p><strong>Benjamini–Hochbergova (BH) korekce</strong> řeší vícenásobné testování: když se současně testuje šest čísel (nebo šest přechodů), roste šance na falešně významný výsledek. Postup je takový: p-hodnoty se seřadí od nejmenší a každá se porovná s prahem 0,05 × její pořadí ÷ počet testů (zde 6); výsledné korigované hodnoty se navíc upraví kumulativním minimem od největšího pořadí. Na webu se BH korekce včetně surových a korigovaných p-hodnot a stavu „výrazné“ zobrazuje <strong>pouze u Maxy 2× denně, v kartě 16 Rozbor posledního tahu</strong>, a to ve dvou rodinách šesti testů: pro přechody v rámci celé historie a pro přechody ve stejném denním čase (odpoledne/večer). Významné jsou položky s korigovanou hodnotou BH &lt; 0,05; hlavička karty ukazuje počet významných čísel z šesti v obou rodinách. V jiných loteriích se BH na webu nezobrazuje (ve Sportce je korekční funkce připravená, ale nepoužitá; starší reportové skripty ji používaly, ale neběží v aktuálním automatickém výpočtu).</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1.2rem 0 0.4rem;">Odchylky přechodů od rovnoměrnosti (Extra a Mini renta)</h4>
+      <p>Modul porovnává skutečné Markovovy přechody mezi sousedními tahy s tím, co by čekalo rovnoměrné losování. Očekávaný počet na jeden pár zdroj–cíl je součin počtu sousedních dvojic tahů (počet tahů minus jedna) a druhé mocniny podílu počtu losovaných čísel k rozsahu (pro 7/33 tedy sedm třetinatřicetin druhou; pro 7/24 sedm čtyřiadvacetin druhou). Pro každý pár se počítá <strong>index</strong> = pozorováno ÷ očekáváno (index 1 = přesně očekávání, nad 1 = častější než náhoda) a <strong>Z-skóre</strong> = rozdíl pozorovaného a očekávaného počtu dělený odmocninou z očekávaného počtu. Karta ukazuje dvě dvanáctky: <strong>🔥 Horké přechody</strong> (12 nejčastějších párů nad očekáváním) a <strong>❄️ Studené přechody</strong> (12 párů s nejnižším počtem, včetně nulových), vždy se sloupci Pozor., Oček., Index a z. Pod tabulkami je žebříček šesti <strong>nejatypičtějších pramenů</strong> (čísel, která nejvíc „přesypávají“ do jiných, podle součtu Z přes všechny jejich přechody) a šesti <strong>nejatypičtějších cílů</strong> (čísel, která nejvíc přijímají). Modul se nespustí pro méně než 30 tahů.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1.2rem 0 0.4rem;">Poziční analýza (Extra a Mini renta)</h4>
+      <p>Poziční analýza počítá četnosti čísel na jednotlivých pozicích tahu ve dvou pohledech. <strong>Seřazená pozice</strong> používá vzestupně setříděnou sedmičku (1. = nejmenší číslo v tahu, 7. = největší); <strong>pořadí tažení z osudí</strong> používá původní pořadí, v jakém byla čísla vylosována, pokud je zdrojová data obsahují. Pro každou pozici se zobrazí trojice nejčastějších čísel s počtem výskytů a podílem v procentech z počtu tahů. Pravý sloupec s pořadím tažení se vykreslí jen tehdy, jsou-li tato data v archivu k dispozici (u rent tomu tak je). I tento modul vyžaduje alespoň 30 tahů.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1.2rem 0 0.4rem;">Sniper 7 (Extra a Mini renta)</h4>
+      <p>Sniper je sedm čísel s nejvyšším <strong>skóre vlny</strong> — vezme se prvních sedm řádků tabulky Vlny seřazené podle skóre (stejné váhy a penalizace jako v 1.2). Karta ukazuje výslednou sedmičku a detailní tabulku s režimem, EMA, momentem, Hazard %, gapem a skóre každého čísla. Počet sedm odpovídá počtu losovaných čísel rent; pro jiné loterie se Sniper nepočítá (u Maxy existuje odlišná koncepce Sniper 7 uvnitř karty Denní rozbor, popsaná v 1.9).</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1.2rem 0 0.4rem;">Kontrola vlastních čísel (Extra a Mini renta)</h4>
+      <p>Kontrola má dvě části. Serverová část připraví pro všechna čísla loterie (1–33, respektive 1–24) informaci o posledním výskytu, aktuální mezeře a celkové četnosti a přidá poslední tah; tato data jdou do PRO i FREE veřejného přehledu. Webová část pak umožňuje klikáním vybrat nejvýše sedm vlastních čísel (výběr se ukládá lokálně v prohlížeči zvlášť pro každou loterii), zeleně označí čísla padlá v posledním tahu a spočítá počet tref „X z Y“; pro každé vybrané číslo zobrazí, zda padlo, jeho gap, datum posledního výskytu a četnost. Žádné vyhodnocení tiketu mimo toto zobrazení neprobíhá.</p>
+
+      <h3>1.8 Matice „co se kde zobrazuje“: přehled napříč sedmi loteriemi</h3>
+      <p>Tabulka shrnuje přítomnost jednotlivých karet a ukazatelů ve veřejné aplikaci. Význam značek: <strong>●</strong> = samostatná karta nebo plnohodnotná sekce; <strong>◐</strong> = ukazatel je přítomen jako část jiné karty, v omezené formě nebo se počítá, ale samostatně se nezobrazuje; <strong>—</strong> = není. Sloupce jsou ve stejném pořadí jako přehled v bodě 1.1.</p>
+      <div class="table-wrap">
+        <table style="font-size:0.78rem;">
+          <thead>
+            <tr>
+              <th>Ukazatel / karta</th>
+              <th>Maxa 2×</th><th>Mega Maxa</th><th>Sportka</th><th>Eurojackpot</th><th>20 Mega</th><th>Extra renta</th><th>Mini renta</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td colspan="8" style="color:var(--accent); font-weight:700; background:rgba(56,189,248,0.06);">FREE verze</td></tr>
+            <tr><td>Kontrola vlastních čísel</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>●</td><td>●</td></tr>
+            <tr><td>Poslední tahy (2 záznamy)</td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+            <tr><td>TOP 5 / 5 nejméně / 5 mezer</td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+            <tr><td>Ilustrativní statické karty</td><td>● (2)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+
+            <tr><td colspan="8" style="color:var(--accent); font-weight:700; background:rgba(56,189,248,0.06);">PRO: přehled a návaznosti</td></tr>
+            <tr><td>Rozbor posledního tahu / denní rozbor</td><td>●</td><td>●</td><td>● (2 podkarty)</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+            <tr><td>Markovovi následníci (samostatná karta)</td><td>●</td><td>●</td><td>—</td><td>◐ ve Statistikách</td><td>◐ v Rozboru</td><td>●</td><td>●</td></tr>
+            <tr><td>Odchylky přechodů od rovnoměrnosti</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>●</td><td>●</td></tr>
+            <tr><td>Poziční analýza</td><td>◐ skrytá karta</td><td>—</td><td>—</td><td>—</td><td>—</td><td>●</td><td>●</td></tr>
+            <tr><td>Ortogonální rozpis 9 čísel</td><td>●</td><td>●</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Nejčastější dvojice</td><td>● (TOP 3)</td><td>●</td><td>—</td><td>◐ ve Statistikách</td><td>—</td><td>●</td><td>●</td></tr>
+            <tr><td>Extra / Mega / Doplňkové číslo</td><td>—</td><td>● Mega 1–10</td><td>◐ doplňkové u tahů</td><td>● Euro 1–12</td><td>—</td><td>● 1–33</td><td>—</td></tr>
+
+            <tr><td colspan="8" style="color:var(--accent); font-weight:700; background:rgba(56,189,248,0.06);">PRO: konsenzus, vlna a výběry</td></tr>
+            <tr><td>Křížový konsenzus 10 metod (K10)</td><td>—</td><td>—</td><td>● (1. i 2. tah)</td><td>●</td><td>●</td><td>—</td><td>—</td></tr>
+            <tr><td>Křížový konsenzus 10 sekcí (MM syntéza)</td><td>—</td><td>●</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Základní Konzensus / HOT / COLD</td><td>◐ vlastní hlasování</td><td>●</td><td>—</td><td>—</td><td>—</td><td>●</td><td>●</td></tr>
+            <tr><td>EMA trendy &amp; momentum (samostatná karta)</td><td>● (EMA + Mom)</td><td>●</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Sedminy (bloky 7 čísel)</td><td>—</td><td>●</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Živá Vlna &amp; Momentum</td><td>◐ modely 1–3 a karty 7–10</td><td>●</td><td>● (1. i 2. tah)</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+            <tr><td>Tabulka Režimy všech čísel</td><td>● matice 1–49</td><td>● 49 (11 sloupců)</td><td>◐ 12 řádků ve Vlně</td><td>◐ 12 řádků ve Vlně</td><td>◐ 12 řádků ve Vlně</td><td>● 33 (8 sloupců)</td><td>● 24 (8 sloupců)</td></tr>
+            <tr><td>Sniper 7</td><td>◐ uvnitř karty 28</td><td>—</td><td>—</td><td>—</td><td>—</td><td>●</td><td>●</td></tr>
+            <tr><td>Turnaj strategií T1–T5</td><td>◐ vlastní lokální (8 čísel)</td><td>— (skrytý)</td><td>● (1. i 2. tah)</td><td>●</td><td>●</td><td>●</td><td>●</td></tr>
+
+            <tr><td colspan="8" style="color:var(--accent); font-weight:700; background:rgba(56,189,248,0.06);">PRO: pokročilé modely a testy</td></tr>
+            <tr><td>ML logistická regrese</td><td>—</td><td>●</td><td>●</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>FFT spektrální cykly</td><td>—</td><td>●</td><td>●</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Žebříček 30 teorií M01–M30</td><td>—</td><td>—</td><td>●</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>χ² test rovnoměrnosti (zobrazený)</td><td>— (připraven, ale skryt)</td><td>— (potlačen)</td><td>— (jen report)</td><td>◐ v Statistikách</td><td>◐ v Statistikách</td><td>●</td><td>●</td></tr>
+            <tr><td>Poisson test + BH korekce</td><td>● (karta 16)</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Audit úspěšnosti modelů</td><td>●</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+            <tr><td>Přepínač řetězců / dnů</td><td>řetězce Vše/Odp/Večer</td><td>—</td><td>dny + 1./2. tah</td><td>dny út/pá</td><td>—</td><td>—</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Z matice je vidět hlavní dělení: <strong>Maxa</strong> má vlastní lokální modelovou sadu s auditem a Poisson/BH; <strong>Mega Maxa</strong> sdílí renderer s rentami, ale přidává ML, FFT, KK10, EMA a Sedminy a naopak nemá rentové moduly; <strong>Sportka</strong> má dvojí řady tahů, K10, Vlnu a Turnaj pro každou z nich plus ML, FFT a 30 teorií; <strong>Eurojackpot a 20 Mega</strong> používají vlastní inline karty s K10, Vlnou, Turnajem a statistikami; <strong>Extra a Mini renta</strong> mají Kontrolu čísel, Odchylky přechodů, Poziční analýzu, Snipera a χ².</p>
+
+      <h3>1.9 Maxa 2× denně: vlastní model v prohlížeči, řetězce a přesný přehled karet</h3>
+      <p>Stránka Maxy se od ostatních šesti loterií liší architekturou: vedle dat z serverového výpočtu si velkou část modelové analytiky počítá <strong>sama v prohlížeči</strong> z kompletní chronologie tahů (modely Živá Vlna, Maxa Report, Spojený průnik, hlasování, turnaj i audit). Stránka rozlišuje tři <strong>řetězce</strong> (herní řady): <strong>Všechny tahy (kombinovaně)</strong>, <strong>Pouze Odpoledne</strong> a <strong>Pouze Večer</strong>. Přepínač řetězce mění vstupní historii lokálních modelů i většinu PRO karet; každé denní losování má totiž vlastní řadu a přechody mezi odpoledním a večerním tahem se počítají odděleně. Základní formát je 6 čísel z 49 bez extra čísla; analytika čísel se vztahuje i na navazující sázkové příležitosti rodiny Maxy (KOMBI, KOMBI Plus, Dvacet za 20, HOPTROP a ŠESTKA), jak je na stránce uvedeno.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">FREE verze: přesně 4 karty + paywall</h4>
+      <p>Nepřihlášený uživatel vidí v hlavičce dva nejnovější tahy (odpolední a večerní záznam s datem) a pod nimi čtyři karty. První dvě jsou <strong>živé</strong> — počítají se z aktuálních veřejných dat posledního výpočtu; poslední dvě jsou <strong>ilustrativní statické ukázky</strong> vepsané přímo ve stránce (slouží jako náhled stylu a hloubky PRO analytiky a jejich čísla se automaticky neaktualizují):</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Poř.</th><th>Karta</th><th>Zdroj</th><th>Co ukazuje</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.</td>
+              <td><strong>🔥 Nejčastěji tažená (celá historie)</strong><br><small>FREE statistika · Celý řetězec</small></td>
+              <td>živá veřejná data</td>
+              <td>TOP 5 nejčastějších čísel, 5 nejméně tažených čísel a „Rekordmana řetězce“ (číslo s nejvyšším celkovým počtem výskytů).</td>
+            </tr>
+            <tr>
+              <td>2.</td>
+              <td><strong>⏳ Nejdelší gap (nejdéle nepadlá čísla)</strong><br><small>FREE statistika · Tlak mezer</small></td>
+              <td>živá veřejná data</td>
+              <td>Pět čísel s nejdelší aktuální mezerou s počtem tahů bez výskytu.</td>
+            </tr>
+            <tr>
+              <td>3.</td>
+              <td><strong>Markovův řetězec: Odpoledne vs. Večer</strong><br><small>FREE analýza · Oddělené řetězce</small></td>
+              <td>statická ukázka</td>
+              <td>Dva sloupce nejčastějších přechodů „číslo → číslo“ zvlášť pro odpolední a večerní řadu (pět ukázkových přechodů v každém sloupci). Jde o pevně vepsanou ilustraci, nikoli o aktuální přepočet.</td>
+            </tr>
+            <tr>
+              <td>4.</td>
+              <td><strong>Top 4 nejčastější čísla podle dne</strong><br><small>FREE přehled · Dny v týdnu</small></td>
+              <td>statická ukázka</td>
+              <td>Sedm řádků (pondělí až neděle), v každém čtveřice čísel s ukázkovými četnostmi. Karta má popisný, nikoli predikční charakter a data se nepřepočítávají.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Po čtvrté kartě následuje paywall s týdenní, měsíční a čtvrtletní nabídkou. Maxa nemá ve FREE ani v PRO kartu Kontroly vlastních čísel (ta je jen u rent).</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">PRO verze: 23 skutečně vykreslených karet</h4>
+      <p>Konfigurace karet jich má připraveno 25, ale vykreslovací větev dvě z nich bezpodmínečně odfiltruje: <strong>kartu „Bod zlomu &amp; Chi² test rovnoměrnosti“ (interní ID 18)</strong> a <strong>kartu „Pokročilé: Poziční maxima“ (ID 20)</strong>. Jejich výpočetní větve zůstávají v kódu, ale uživatel je nevidí. Reálně se tedy v PRO zobrazí <strong>23 karet</strong> v níže uvedeném pořadí. Přepínač řetězce ovlivňuje karty postavené na lokálním modelu i většinu statistik; některé cloudové karty (Finální desítka, Doporučená osmička) mají vlastní serverové výpočty přes celou historii.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Poř.</th><th>Karta (interní ID)</th><th>Co skutečně zobrazuje a počítá</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.</td>
+              <td><strong>Denní analytický rozbor &amp; Sestava skupin (A–F + Sniper 7)</strong><br><small>ID 28 · plná šířka</small></td>
+              <td>Úvodní „živá“ karta: kontrola vlastního tiketu (vlastní čísla se ukládají v prohlížeči), vyhodnocení posledního tahu, ukončená nejdelší mezera, back-to-back čísla, <strong>8 kotev</strong> (jádro) s textovou oporou a rolí každého čísla a z nich složené skupiny <strong>A–F</strong>. Zvlášť je uveden <strong>Sniper 7</strong> jako skladba <strong>1 trojice + 3 dvojice + 1 sólo</strong> (překryvy čísel jsou záměrné, nejde tedy nutně o sedm unikátních čísel). Koule mají jednotnou velikost 28 px. Data bere z lokálního denního rozboru zvoleného řetězce.</td>
+            </tr>
+            <tr>
+              <td>2.</td>
+              <td><strong>1. Model Živá Vlna &amp; Momentum (500)</strong><br><small>ID 1</small></td>
+              <td>Lokální vlna na okně 500 tahů: EMA 150, momentum 20 vs 500, režimy a skóre vlny (stejné váhy jako sdílený modul, viz 1.2), s vyloučením zmrzlých čísel. Výstupem jsou skupiny A1/A2 (trojice), B1/B2 (dvojice) a sóla.</td>
+            </tr>
+            <tr>
+              <td>3.</td>
+              <td><strong>2. Model Maxa Report (Křížový průnik)</strong><br><small>ID 2</small></td>
+              <td>Kříží Markovovy přechody, souvýskyty, tlak mezer, dlouhodobé i krátkodobé četnosti a EMA do skóre <em>repScore</em>; zobrazuje průnik nejlépe hodnocených čísel (váhy rozepsané v bodě 1.9.1).</td>
+            </tr>
+            <tr>
+              <td>4.</td>
+              <td><strong>3. Spojený průnik (Vlna + Report bez zmrzlých)</strong><br><small>ID 3</small></td>
+              <td>Kombinuje skóre vlny, reportní skóre (váha 0,65) a hlasy z osmi metrik (váha 2,2), přičemž vyřazuje zmrzlá čísla; doplňuje shodu TOP 10 obou modelů.</td>
+            </tr>
+            <tr>
+              <td>5.</td>
+              <td><strong>Finální desítka (Komplexní výběr)</strong><br><small>ID 4</small></td>
+              <td>Hlavní serverová predikce <code>finalni_desitka</code> ve tvaru trojic, dvojic a sól; pokud cloud data chybí, použije se lokální složení z modelů.</td>
+            </tr>
+            <tr>
+              <td>6.</td>
+              <td><strong>Doporučená osmička (celá historie)</strong><br><small>ID 5</small></td>
+              <td>Osmička z serverových horizontů (klíč pro celou historii); při nedostupnosti cloudu fallback na lokální Report.</td>
+            </tr>
+            <tr>
+              <td>7.</td>
+              <td><strong>Hlasování TOP čísel (8 dílčích metrik)</strong><br><small>ID 6</small></td>
+              <td>Osm metrik (EMA, četnost v okně 50, 100 a 500, momentum, Hazard %, skóre Reportu a gap) volí každá svou osmičku; číslo dostane jeden hlas za každou metriku, v níž je v TOP 8. Karta ukazuje počty hlasů a výsledné pořadí.</td>
+            </tr>
+            <tr>
+              <td>8.</td>
+              <td><strong>Rozjetá vlna &amp; Zdravý návrat</strong><br><small>ID 7</small></td>
+              <td>Skupiny čísel v režimech ROZJETÁ VLNA a ZDRAVÝ NÁVRAT s konkrétními prahy pro 6/49 (15 výskytů ve 100, 3 ve 20, gap ≤ 4; respektive 13 / EMA 12,98 % / 68 a gap 3–9), viz 1.2.</td>
+            </tr>
+            <tr>
+              <td>9.</td>
+              <td><strong>Zmrzlá čísla (Vyřadit z D/T)</strong><br><small>ID 8</small></td>
+              <td>Čísla s nulovým výskytem v posledních 20 tazích a gapem alespoň 18 (ZMRZLE), doplněná o UTLUM (momentum pod −3 nebo gap alespoň 12); zobrazí se pět nejvýraznějších. V datech mají režimové texty bez diakritiky s příponami „(vyradit z D/T)“ a „(brzdi)“.</td>
+            </tr>
+            <tr>
+              <td>10.</td>
+              <td><strong>Nejvyšší Hazard % (pravděpodobnost zlomu)</strong><br><small>ID 9</small></td>
+              <td>Šest čísel s nejvyšším vlnovým Hazard % (Laplaceovo vyhlazení s přičtením 8,17; při gapu 0 je hazard 0), viz 1.2.</td>
+            </tr>
+            <tr>
+              <td>11.</td>
+              <td><strong>Nejsilnější EMA 150 (%) &amp; Momentum</strong><br><small>ID 10</small></td>
+              <td>Dva žebříčky po pěti: nejvyšší EMA 150 v procentech a nejvyšší momentum (rozdíl oken 20 a 500 v procentních bodech).</td>
+            </tr>
+            <tr>
+              <td>12.</td>
+              <td><strong>Výskyt v oknech (20 / 50 / 100 / 500)</strong><br><small>ID 11</small></td>
+              <td>Tři žebříčky TOP 5 pro okna <strong>20, 50 a 100 tahů</strong> zvoleného řetězce. Okno 500 se v této kartě jako samostatný řádek nevykresluje; používá se ve skóre vlny, v matici (karta 23) a v auditu.</td>
+            </tr>
+            <tr>
+              <td>13.</td>
+              <td><strong>Nejdelší aktuální mezery (Gapy &amp; Poměr)</strong><br><small>ID 12</small></td>
+              <td>Žebříček nejdelších gapů s poměrem aktuální mezery ke skutečnému průměru ukončených mezer čísla (při chybějícím průměru se používá 7,17).</td>
+            </tr>
+            <tr>
+              <td>14.</td>
+              <td><strong>Přechody mezi tahy (Markov 1. řádu)</strong><br><small>ID 13</small></td>
+              <td>Nejsilnější přechody z čísel posledního tahu do dalších čísel (matice prvního Markovova řádu za zvolený řetězec).</td>
+            </tr>
+            <tr>
+              <td>15.</td>
+              <td><strong>Nejčastější dvojice (Souvýskyt)</strong><br><small>ID 14</small></td>
+              <td>Tři nejsilnější páry čísel, které spolu nejčastěji padají v jednom tahu (souvýskyty napříč řetězcem).</td>
+            </tr>
+            <tr>
+              <td>16.</td>
+              <td><strong>Nejčastější čísla (celý řetězec)</strong><br><small>ID 15</small></td>
+              <td>TOP 5 a BOTTOM 5 čísel podle celkové četnosti plus rekordman řetězce.</td>
+            </tr>
+            <tr>
+              <td>17.</td>
+              <td><strong>Rozbor posledního tahu (Pořadí, Gap &amp; Přechody)</strong><br><small>ID 16 · plná šířka</small></td>
+              <td>Pro šest čísel posledního tahu ukazuje pořadí ve frekvenci, gap před tahem a nejsilnější přímý přechod. Navíc počítá <strong>jednostranný Poissonův test</strong> nadměrného výskytu přechodů a <strong>Benjamini–Hochbergovu korekci</strong> pro vícenásobné testování (práh 0,05), včetně přechodu do stejného času dne. Detail testů je v bodě 1.7.</td>
+            </tr>
+            <tr>
+              <td>18.</td>
+              <td><strong>Ortogonální rozpis Maxa Kombi Plus (9 unikátních čísel)</strong><br><small>ID 17</small></td>
+              <td>Tři nezávislé pilíře po třech číslech bez duplicit: tři podle EMA vlny, tři podle Markovových následníků a tři podle COLD mezer. Rozpis se skládá zvlášť pro odpolední a večerní řadu a je určen pro Kombi Plus.</td>
+            </tr>
+            <tr>
+              <td>19.</td>
+              <td><strong>Pokročilé: Následné přechody po posledním tahu</strong><br><small>ID 21</small></td>
+              <td>Žebříček osmi nejsilnějších následníků čísel z posledního tahu s přepočtem na Z-skóre vůči očekávanému přechodu (pravděpodobnost 6/49 a počet příležitostí z řádkových součtů).</td>
+            </tr>
+            <tr>
+              <td>20.</td>
+              <td><strong>Pokročilé: Kombi &amp; Kombi Plus trojice / dvojice</strong><br><small>ID 22</small></td>
+              <td>Z okna posledních 1000 tahů hledá nejsilnější trojice a dvojice podle souvýskytů; zobrazí se dvě nejlepší trojice a dvě nejlepší dvojice s očekávanými četnostmi pro náhodný výběr.</td>
+            </tr>
+            <tr>
+              <td>21.</td>
+              <td><strong>Turnaj strategií (T1–T5) — predikce osmiček a rozklad Kombi Plus</strong><br><small>ID 26 · plná šířka</small></td>
+              <td><strong>Lokální</strong> turnaj pěti strategií (Strukturovaná, HOT, COLD, Hybrid, Kitchen Sink) skládající <strong>osmičku</strong>; na rozdíl od sdíleného turnaje nemá walk-forward test. Výsledná osmička se rozkládá na nejlepší trojici, dvě dvojice a sólo (Kombi Plus).</td>
+            </tr>
+            <tr>
+              <td>22.</td>
+              <td><strong>Audit úspěšnosti modelů (Poslední tah &amp; 500 tahů)</strong><br><small>ID 27 · plná šířka</small></td>
+              <td>Dopředný audit šesti lokálních modelů (Živá Vlna, Report, Spojený průnik, ortogonální devítka, COLD a Kitchen Sink) na posledních až 500 tazích; u každého modelu měří zásahy jeho osmičky do následujícího tahu a srovnává je s náhodnými baseline hodnotami. Přesné baseline a počet testovaných tahů uvádí bod 1.9.1.</td>
+            </tr>
+            <tr>
+              <td>23.</td>
+              <td><strong>Kompletní srovnávací tabulka 1–49 (Vlna vs. Report)</strong><br><small>ID 19 · plná šířka</small></td>
+              <td>Tříditelná tabulka všech 49 čísel se sloupci obou modelů (skóre vlny, reportní skóre a další ukazatele); klik na záhlaví mění řazení a směr.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Připravené, ale skryté karty:</strong> v konfiguraci zůstávají i karty ID 18 („Bod zlomu &amp; Chi² test rovnoměrnosti“) a ID 20 („Poziční maxima 1.–6. pozice“), vykreslovací větev je však z výsledného gridu bezpodmínečně vyfiltruje, takže je uživatel nikdy neuvidí. Chi² test rovnoměrnosti se proto na Maxe jako samostatná karta nezobrazuje (na rozdíl od jiných loterií); statistické testy, které Maxa na webu reálně ukazuje, jsou Poisson + BH v kartě 16.</p>
+
+      <h4 style="color:var(--accent); font-size:0.95rem; margin:1.4rem 0 0.5rem;">1.9.1 Lokální výpočty Maxy: váhy, hlasy, turnaj a audit</h4>
+      <p>Následující pravidla běží přímo v prohlížeči z chronologie zvoleného řetězce. Sdílené základy (EMA 150 s váhou 2/151, momentum 20 vs 500, Hazard % s vyhlazením 8,17, režimové prahy i váhy skóre vlny) jsou popsané v bodě 1.2; Maxa používá jejich celočíselné zaokrouhlené podoby (15 / 3 / gap ≤ 4; 13 / 13 % / 68; c20 ≥ 2 a gap 3–9; ZMRZLE při c20 = 0 a gapu ≥ 18; UTLUM při momentu pod −3 nebo gapu ≥ 12). Pořadí testů je stejné jako ve sdíleném modulu — první splněná podmínka rozhoduje.</p>
+
+      <p><strong>Maxa Report — skóre <em>repScore</em>.</strong> Reportní model kříží dlouhodobou četnost, krátkodobé okno 100, Markovovy přechody z poslední šestice, souvýskyty s poslední šestící, délku mezery a EMA. Váhový součet má tuto podobu:</p>
+      <div class="vaha-box">repScore = 120× (celková četnost ÷ počet tahů) + 80× (četnost v okně 100 ÷ 100) + 220× (Markovovy přechody z poslední šestice ÷ počet tahů) + 160× (souvýskyty s poslední šestící ÷ počet tahů) + 0,45× min(gap, 35) + 0,9× EMA %</div>
+      <p>Člen s gapem je zastropovaný na hodnotě 35, aby extrémně dlouhá mezera nedominovala. Čísla se v Reportu řadí podle počtu hlasů a následně podle repScore.</p>
+
+      <p><strong>Spojený průnik.</strong> Kombinovaný model přidává k vlnímu skóre reportní váhu a hlasovací bonus:</p>
+      <div class="vaha-box">kombinované skóre = skóre vlny + 0,65× repScore + 2,2× počet hlasů (z 8)</div>
+      <p>Řadí se sestupně; karta navíc počítá průnik TOP 10 vlny a TOP 10 Reportu („Shoda TOP 10“). Sestavy modelů 1–3 se skládají z prvních šesti čísel žebříčku: první trojice, druhá trojice, první dvojice (pozice 1–2), druhá dvojice (pozice 3–4) a čtyři sóla (pozice 1–4), tedy 3 + 3 + 2 + 2 + 4 = 14 položek.</p>
+
+      <p><strong>Osm hlasů (z 8).</strong> Hlasování používá přesně těchto osm metrik v uvedeném pořadí: EMA 150, četnost v okně 50, četnost v okně 100, četnost v okně 500, momentum, Hazard %, repScore a aktuální gap. Každá metrika zvolí svou osmičku nejlepších a každému číslu v ní přidá jeden hlas; maximum je tedy 8 hlasů. Do hlasování nevstupuje okno 20, celková četnost ani skóre vlny jako takové. V matici 1–49 se počet hlasů zobrazuje jako „Hlasy (z 8)“.</p>
+
+      <p><strong>Lokální turnaj T1–T5 (osmičky, bez walk-forward).</strong> Na rozdíl od sdíleného turnaje z bodu 1.4 se zde všechny strategie počítají jen z aktuální historie řetězce a každá skládá <strong>osm čísel</strong>:</p>
+      <ul>
+        <li><strong>T1 Strukturovaná:</strong> kandidáti jsou průnik/union desítky HOT a osmičky podle přechodů; každému kandidátovi se sečtou souvýskyty s ostatními kandidáty a vezme se osm s nejsilnějšími vnitřními vazbami.</li>
+        <li><strong>T2 Čistě HOT:</strong> osm nejčastějších čísel řetězce.</li>
+        <li><strong>T3 Čistě COLD:</strong> osm čísel s nejdelší mezerou.</li>
+        <li><strong>T4 Hybrid:</strong> čtyři nejčastější + čtyři nejdéle nepadlá čísla (s odstraněním duplicit a doplněním).</li>
+        <li><strong>T5 Kitchen Sink:</strong> součet pořadí v žebříčcích frekvence, mezery a přechodů; osm s nejnižším součtem ranků.</li>
+      </ul>
+      <p>Výsledná osmička se rozkládá na <strong>trojici, dvě dvojice a sólo (3 + 2 + 2 + 1)</strong>: nejprve se vybere trojice s největším součtem tří párových souvýskytů, ze zbylých pěti nejlepší dvojice, ze zbylých tří druhá dvojice a poslední číslo je sólo. Karta ukazuje pro každou strategii její osmičku i tento rozklad.</p>
+
+      <p><strong>Audit úspěšnosti modelů.</strong> Audit je pojatý jako klouzavý dopředný test: auditované okno má <strong>min(500, počet tahů řady − 60)</strong> kroků; v každém kroku se model přepočítá pouze z posledních až 500 tahů před tímto krokem a jeho osmička (nebo devítka u ortogonálního rozpisu) se porovná se skutečným tahem. Auditovaných je šest modelů: Živá Vlna, Maxa Report, Spojený průnik, Ortogonální rozpis (9 čísel), čistě COLD a Kitchen Sink. U každého se zobrazí zásahy v posledním tahu, podíl tahů s alespoň jedním zásahem, podíl se dvěma a více zásahy, maximum a průměr. Referenční hodnoty uvedené na kartě jsou: jedno číslo z šestice má při náhodě šanci 6/49 = <strong>12,24 %</strong>; u náhodné osmičky karta uvádí jako referenci <strong>65,8 %</strong> tahů s alespoň jedním zásahem a <strong>25,4 %</strong> tahů se dvěma a více zásahy (tyto dvě hodnoty jsou v textu karty pevně uvedené jako měřítko). Vítězný model dostane štítek „LÍDR 500 TAHŮ“.</p>
+
+      <p><strong>Ortogonální rozpis (karta 17).</strong> Skládá se vždy ze tří pilířů po třech číslech bez duplicit: tři podle EMA 150 (bez zmrzlých), tři podle Markovových následníků a tři podle COLD mezer. Na stránce se rozpis počítá <strong>zvlášť pro odpolední i večerní řadu</strong>, bez ohledu na aktuálně zvolený přepínač Všechny/Odpoledne/Večer, protože každý příští tah má svůj časový řetězec. V každém bloku se navíc poslední COLD pilíř dělí na dvě čísla (D1) a jednu pojistku (S1), takže výsledných devět čísel má skladbu 3 + 3 + 2 + 1.</p>
+
+      <p><strong>Následné přechody a kombinace (karty 21 a 22).</strong> U přechodů se pro každé zdrojové číslo posledního tahu odhadne počet příležitostí jako řádkový součet přechodů dělený šesti, očekávaný počet přechodů jako počet příležitostí × 6/49 a odchylka se převede na Z-skóre; do žebříčku jdou kladné odchylky (s podmínkou dostatečného počtu příležitostí). Kombinační karta pracuje s oknem posledních 1000 tahů a očekávané četnosti dvojic a trojic vycházejí z pravděpodobností bez návratu (pro dvojici součin 6/49 × 5/48, pro trojici × 4/47, přepočtený na počet tahů okna); zobrazují se dvě nejsilnější trojice a dvě nejsilnější dvojice s poměrem pozorováno/očekáváno.</p>
+
+      <p><strong>Srovnávací matice 1–49 (karta 23).</strong> Tabulka všech čísel nese 13 sloupců: pořadí ve Vlně, pořadí v Reportu, číslo, EMA 150 %, okna 20/50/100/500, aktuální gap, průměrný gap s poměrem, Hazard %, momentum (500), hlasy z 8, režim, skóre Vlny a skóre Reportu. Všechny sloupce kromě sloupců s okny jsou klikací a řadí; čísla, jejichž pořadí ve Vlně a v Reportu se liší nejvýše o 5 míst, dostanou štítek SHODA.</p>
+
+      <p><strong>Karta Denní rozbor (28) a skupiny A–F.</strong> Osm kotev tvoří prvních osm čísel kombinovaného žebříčku; ke každé se skládá textový popis její opory (pořadí v křížovém hlasování, denní žebříček, četnosti v oknech 500 a 100, EMA, gap a případná shoda s TOP 10 vlny) a role (tahoun dne, rozjetá vlna, kotva na průměru mezer, silný EMA trend nebo obecná opora). Skupiny A–F mají pevnou skladbu: A = hlavní trojice shody modelů (nebo kombinovaná trojice), B = reportní trojice kotev vlny, C = kombinovaná dvojice, D = dvojice z pozic 3–4 vlny, E = reportní dvojice a F = sólo jako pojistka. Sniper 7 je pak nadstavbová skladba 1 trojice (první tři kotvy), tří dvojic (kotvy na pozicích 0–5) a jednoho sóla; překryvy mezi skupinami jsou záměrné. Zpětné vyhodnocení skupin A–F proti předchozímu tahu se sice počítá, ale na stránce se nevykresluje.</p>
+
+      <h3>1.10 Mega Maxa: 4 FREE karty a 15 PRO karet kombinované řady</h3>
+      <p>Mega Maxa losuje <strong>6 čísel z 49 a Mega číslo z 1–10</strong>, a to ve čtvrtek a v neděli. Výpočet kombinuje čtvrteční i nedělní tahy do jedné řady bez dělení dnů. Stránku vykresluje sdílený renderer klasických loterií v režimu Mega Maxa (v kódu příznak <code>MM</code>), který zapíná některé speciální karty (ortogonální rozpis, ML/FFT, křížový konsenzus 10 sekcí, EMA trendy, Sedminy) a naopak potlačuje karty rent a statistický test χ².</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">FREE: 4 karty + paywall</h4>
+      <ol style="padding-left:1.3rem; color:var(--text-dim); font-size:0.88rem;">
+        <li><strong>📅 Poslední tahy</strong> — dva poslední tahy, každý se šestkou a Mega číslem.</li>
+        <li><strong>🔥 Nejčastěji tažená (celá historie)</strong> — TOP 5.</li>
+        <li><strong>❄️ Nejméně tažená (celá historie)</strong> — pět nejnižších.</li>
+        <li><strong>⏳ Nejdelší gap (nejdéle nepadlá)</strong> — pět nejdelších mezer.</li>
+      </ol>
+      <p>Paywall pro Mega Maxu slibuje přesně její reálné karty: rozbor posledního tahu, Markovovy následníky, ortogonální rozpis 9 čísel, ML regresi a FFT, křížový konsenzus 10 sekcí, základní konsenzus, HOT/COLD, dvojice, statistiky Mega čísla, EMA trendy, Sedminy, Vlnu a Režimy 49 čísel. Kontrola vlastních čísel ani Sniper u Mega Maxy nejsou.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">PRO: přesných 15 karet v pořadí vykreslení</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Poř.</th><th>Nadpis karty</th><th>Obsah</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.</td>
+              <td><strong>🔍 Rozbor posledního tahu</strong></td>
+              <td>Šestice hlavních čísel + Mega číslo a tabulka Číslo / Pořadí frekvence / Gap před tahem / Nejsilnější přechod.</td>
+            </tr>
+            <tr>
+              <td>2.</td>
+              <td><strong>➡️ Markovovi následníci (po posledním tahu)</strong></td>
+              <td>Pro každé číslo posledního tahu jeho nejčastější pokračování v dalším tahu s počty.</td>
+            </tr>
+            <tr>
+              <td>3.</td>
+              <td><strong>🧭 Ortogonální rozpis (9 unikátních čísel)</strong></td>
+              <td>Tři pilíře po třech bez duplicit: <strong>T1 · EMA</strong> (tři čísla s nejvyšším EMA), <strong>T2 · Markov</strong> (tři s nejsilnějšími následníky z posledního tahu) a <strong>D1 · COLD</strong> (tři s nejdelší mezerou a hazardem). V záhlaví je zdrojový tah včetně Mega čísla.</td>
+            </tr>
+            <tr>
+              <td>4.</td>
+              <td><strong>🤖 ML Logistická regrese (L2) &amp; FFT Spektrální analýza cyklů</strong></td>
+              <td>Vlevo ML sloupec 6 čísel, tabulka top 10 s pravděpodobnostmi a walk-forward skóre „Ø zásahu/tah“; vpravo FFT tabulka osmi čísel s periodou, silou a gapem. Parametry v 1.5.</td>
+            </tr>
+            <tr>
+              <td>5.</td>
+              <td><strong>🎯 Křížový konsenzus 10 sledovaných sekcí — vyvážené váhy (EMA + Přechody + Gapy)</strong></td>
+              <td>Výsledný průnik čísel a tabulka Číslo / Body / Sekcí (x z 10) / Gap / Kde figuruje (názvy sekcí, které číslo vybraly). Skladba deseti sekcí a jejich váhy jsou v bodě 1.3.</td>
+            </tr>
+            <tr>
+              <td>6.</td>
+              <td><strong>🎯 Konzensus (doporučený výběr)</strong></td>
+              <td>Automaticky složená doporučená sestava s bodovým detailem čísel.</td>
+            </tr>
+            <tr>
+              <td>7.</td>
+              <td><strong>🔥 HOT / ❄️ COLD</strong></td>
+              <td>Dva žebříčky horkých a studených čísel; pokud data obsahují i Markov tip, zobrazí se pod nimi jako třetí řada.</td>
+            </tr>
+            <tr>
+              <td>8.</td>
+              <td><strong>Nejčastější / nejméně tažená</strong></td>
+              <td>Dva žebříčky četností (PRO s deseti nejčastějšími a deseti nejméně častými, pokud je backend pošle).</td>
+            </tr>
+            <tr>
+              <td>9.</td>
+              <td><strong>⏳ Nejdelší aktuální mezery</strong></td>
+              <td>Žebříček mezer s hazard procentem (backend posílá zlomek, stránka ho násobí stem a zaokrouhluje na celá procenta — jde o „mezerový hazard“ popsaný v 1.2) a šest historických rekordních mezer.</td>
+            </tr>
+            <tr>
+              <td>10.</td>
+              <td><strong>🔗 Nejčastější dvojice</strong></td>
+              <td>Nejsilnější páry čísel s počtem společných výskytů.</td>
+            </tr>
+            <tr>
+              <td>11.</td>
+              <td><strong>⭐ Mega číslo (rozsah 1–10)</strong></td>
+              <td>Žebříček četností Mega čísel a žebříček hazardu mezer; řádek s posledními Mega čísly je v šabloně připraven, ale zobrazí se jen při odpovídajícím tvaru dat.</td>
+            </tr>
+            <tr>
+              <td>12.</td>
+              <td><strong>📈 EMA trendy &amp; momentum</strong></td>
+              <td>Osmička podle EMA 20 a osmička podle momentu EMA 20 minus EMA 50 (definice v 1.2).</td>
+            </tr>
+            <tr>
+              <td>13.</td>
+              <td><strong>🧱 Sedminy (bloky 7 čísel)</strong></td>
+              <td>Tabulka sedmi bloků po sedmi číslech s celkovou četností a průměrem na tah; ukazuje horké a studené bloky.</td>
+            </tr>
+            <tr>
+              <td>14.</td>
+              <td><strong>🌊 Živá Vlna &amp; Momentum</strong></td>
+              <td>Čtyři skupiny bez Top vlny: Rozjetá vlna, Zdravý návrat, „❄️ Zmrzlá (vyřadit z D/T)“ a Hazard top (max 8 koulí + „+N dalších“). Karta není přes celou šířku. Režimy a skóre viz 1.2.</td>
+            </tr>
+            <tr>
+              <td>15.</td>
+              <td><strong>🌊 Režimy čísel — všechna čísla (49)</strong></td>
+              <td>Tabulka všech 49 čísel s <strong>11 sloupci</strong>: Číslo, Režim, EMA %, Okna 20/50/100/500, Gap, Ø gap, Max gap, Hazard %, Momentum, MKV a Skóre. Hlavičky jsou klikací (první klik sestupně, opakovaný obrátí směr); výchozí řazení je podle Skóre sestupně, řazení podle Režimu používá pořadí ROZJETÁ VLNA → ZDRAVÝ NÁVRAT → NEUTRALNÍ → UTLUM → ZMRZLÉ.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>Karty, které se u Mega Maxy počítají, ale nezobrazují:</strong> χ² test je v rendereru výslovně vypnutý podmínkou „ne Mega Maxa“ (ačkoli výpočet χ² pro hlavní čísla i Mega číslo na pozadí existuje); starší sedmistrategiový Turnaj walk-forward je rovněž skrytý; karta Posledních 10 tahů se pro Mega Maxu nevykresluje; karta Sestavy dle vlny je vypnutá jak pro Mega Maxu, tak pro rentový profil. Sdílený turnaj T1–T5 Mega Maxa v datech nemá.</p>
+
+      <h3>1.11 Sportka: 10 sekcí PRO, dva tahy a denní řezy</h3>
+      <p>Sportka losuje šest čísel z 49 (plus doplňkové číslo, které se ukazuje u posledních tahů, ale modely počítají s hlavní šestkou) ve středu, v pátek a v neděli, přičemž každý den má <strong>1. tah a 2. tah</strong>. Výpočet i web proto větví data na řady „1. tah“ a „2. tah“ a zároveň na denní řezy. Stránka má vlastní inline renderer (nepoužívá sdílený renderer klasických loterií).</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">FREE: 4 karty + paywall</h4>
+      <ol style="padding-left:1.3rem; color:var(--text-dim); font-size:0.88rem;">
+        <li><strong>📅 Poslední slosování (2 tahy)</strong> — dva nejnovější záznamy s datem, označením tahu, šestkou čísel a doplňkovým číslem, je-li k dispozici.</li>
+        <li><strong>🔥 Nejčastěji tažená (celá historie)</strong> — TOP 5 s počty.</li>
+        <li><strong>❄️ Nejméně tažená (celá historie)</strong> — pět nejnižších četností.</li>
+        <li><strong>⏳ Nejdelší gap (nejdéle nepadlá)</strong> — pět nejdelších mezer.</li>
+      </ol>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">Přepínač dnů a jeho skutečný dosah</h4>
+      <p>V PRO se zobrazí přepínač <strong>Celá historie / Středa / Pátek / Neděle</strong>. Volba dne přepočítává a přepíná pouze tři skupiny karet, a to vždy zvlášť pro 1. a 2. tah: <strong>Křížový konsenzus 10 metod (K10), Živou Vlnu &amp; Momentum a Turnaj T1–T5</strong>. Nedotýká se karty Rozbor posledního slosování (ta vždy ukazuje aktuální 1. a 2. tah), ML regrese, FFT ani Žebříčku 30 teorií — ty počítají z celé historie. Popisek pod přepínačem ukazuje rozsah/okno aktuálních dat.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">PRO: přesné pořadí 10 hlavních sekcí</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Poř.</th><th>Nadpis sekce na webu</th><th>Obsah a poznámky</th><th>Reaguje na den?</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.</td>
+              <td><strong>Rozbor posledního slosování (1. tah + 2. tah)</strong></td>
+              <td>Jedna karta plné šířky obsahující <strong>dvě vnořené podkarty</strong> „🔍 Poslední 1. tah“ a „🔍 Poslední 2. tah“. Každá má datum, vylosovanou šestku a tabulku Číslo / Pořadí frekvence / Gap před tahem / Nejsilnější přechod.</td>
+              <td>ne</td>
+            </tr>
+            <tr>
+              <td>2.</td>
+              <td><strong>Křížový konsenzus 10 metod — 1. TAH [den]</strong></td>
+              <td>K10 pro první tah: zvýrazněný hlavní sloupec 6 čísel, tabulka TOP 10 (pořadí, číslo, body, podpora = počet metod) a přehled 10 metod, každá s vlastní šestkou. Metody a bodování jsou rozepsané v bodě 1.3.</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>3.</td>
+              <td><strong>Křížový konsenzus 10 metod — 2. TAH [den]</strong></td>
+              <td>Totéž pro druhý tah.</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>4.</td>
+              <td><strong>Živá Vlna &amp; Momentum — 1. tah</strong></td>
+              <td>Pět skupin koulí (Rozjetá vlna, Zdravý návrat, Zmrzlá, Hazard top, Top vlna; každá max 8 + „+N dalších“) a tabulka prvních 12 řádků podle skóre se sloupci Č, Režim, EMA, Mom, Haz %, Gap, Skóre. Parametry vlny pro 6/49 jsou v 1.2.</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>5.</td>
+              <td><strong>Živá Vlna &amp; Momentum — 2. tah</strong></td>
+              <td>Totéž pro druhý tah.</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>6.</td>
+              <td><strong>Turnaj strategií (T1–T5) — 2 sloupce — 1. TAH [den]</strong></td>
+              <td>Dva sloupce po 6 číslech (Konsenzus a Vítěz/Alternativa) a tabulka pěti strategií s jejich šestkami a walk-forward průměrem; parametry testu 200/20 a náhoda 0,73 jsou v 1.4.</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>7.</td>
+              <td><strong>Turnaj strategií (T1–T5) — 2 sloupce — 2. TAH [den]</strong></td>
+              <td>Totéž pro druhý tah.</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>8.</td>
+              <td><strong>ML logistická regrese (Top 10)</strong></td>
+              <td>Tabulka 10 řádků se dvěma sloupci odhadů pro 1. a 2. tah (pořadí, číslo a pravděpodobnost v %) a průměrná úspěšnost modelu ve walk-forward testu. Parametry modelu jsou v 1.5.</td>
+              <td>ne</td>
+            </tr>
+            <tr>
+              <td>9.</td>
+              <td><strong>FFT spektrální cykly</strong></td>
+              <td>Osm čísel s nejvyšší spektrální silou z posledních 256 tahů; sloupce Číslo, Perioda (~N tahů), Síla vlny (%), Gap. Viz 1.5.</td>
+              <td>ne</td>
+            </tr>
+            <tr>
+              <td>10.</td>
+              <td><strong>Žebříček 30 teorií (M01–M30)</strong></td>
+              <td>Tabulka 30 řádků s kódem teorie, jejím názvem a konkrétními sloupci čísel pro 1. i 2. tah z walk-forward testu. Kompletní seznam M01–M30 a pravidla testu jsou v bodě 1.6.</td>
+              <td>ne</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Číselné odznaky v záhlaví karet jsou v šabloně duplicitní (několik karet sdílí stejné číslo), proto je pro orientaci směrodatné výše uvedené pořadí v DOM a přesné nadpisy, nikoli odznak. Sportka nemá samostatnou kartu χ² (test se počítá pouze do generovaného reportu), nemá Sniper, Kontrolu čísel ani kartu Euro/extra čísel.</p>
+
+      <h3>1.12 Eurojackpot: 6 PRO karet a denní řezy úterý / pátek</h3>
+      <p>Eurojackpot losuje <strong>5 čísel z 50</strong> a k tomu <strong>2 Euro čísla z 12</strong>, a to v úterý a v pátek. Stránka má vlastní inline renderer. Přepínač <strong>Celá historie / Úterý / Pátek</strong> mění pouze K10, Vlnu a Turnaj (vždy z příslušné denní řady); Rozbor posledního tahu, Statistiky z celé historie ani karta Euro čísel na přepínač nereagují.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">FREE: 4 karty + paywall</h4>
+      <ol style="padding-left:1.3rem; color:var(--text-dim); font-size:0.88rem;">
+        <li><strong>📅 Poslední tahy</strong> — dva tahy, každý s pěticí hlavních čísel a dvěma Euro čísly.</li>
+        <li><strong>🔥 Nejčastěji tažená (celá historie)</strong> — TOP 5.</li>
+        <li><strong>❄️ Nejméně tažená (celá historie)</strong> — pět nejnižších.</li>
+        <li><strong>⏳ Nejdelší gap</strong> — pět nejdelších mezer.</li>
+      </ol>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">PRO: přesných 6 karet v pořadí</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Poř.</th><th>Nadpis karty</th><th>Obsah</th><th>Den?</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.</td>
+              <td><strong>Rozbor posledního tahu</strong></td>
+              <td>Pětice hlavních čísel a tabulka Číslo / Pořadí frekvence / Gap před tahem / Nejsilnější přechod. Uvnitř karty je i blok <strong>⭐ Euro čísla</strong> s aktuálními dvěma Euro čísly a jejich četnostmi.</td>
+              <td>ne</td>
+            </tr>
+            <tr>
+              <td>2.</td>
+              <td><strong>Křížový konsenzus 10 metod [den]</strong></td>
+              <td>Hlavní sloupec <strong>5 čísel</strong>, tabulka TOP 10 (Body, Podpora) a 10 metod, každá s vlastní pětkou. Metody jsou v bodě 1.3.</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>3.</td>
+              <td><strong>Živá Vlna &amp; Momentum [den]</strong></td>
+              <td>Pět skupin (Rozjetá, Zdravý návrat, Zmrzlá, Hazard top, Top vlna; max 8 koulí + „+N“) a 12 řádků tabulky; parametry pro 5/50 jsou v 1.2.</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>4.</td>
+              <td><strong>Turnaj strategií (T1–T5) — 2 sloupce [den]</strong></td>
+              <td>Dva sloupce po <strong>5 číslech</strong> a tabulka strategií; walk-forward 120/15, náhoda 0,50 (viz 1.4).</td>
+              <td>ano</td>
+            </tr>
+            <tr>
+              <td>5.</td>
+              <td><strong>Statistiky z celé historie</strong></td>
+              <td>Vlevo TOP 10 a 10 nejméně častých, výsledek testu <strong>χ²</strong> (statistika, p-hodnota a slovní závěr) a Markovovi následníci (až šest zdrojů); vpravo osm nejdelších gapů s Hazard % a osm nejčastějších dvojic.</td>
+              <td>ne</td>
+            </tr>
+            <tr>
+              <td>6.</td>
+              <td><strong>⭐ Euro čísla (rozsah 1–12)</strong></td>
+              <td>Samostatná karta s žebříčkem četností Euro čísel, posledními Euro čísly a žebříčkem Hazard top pro Euro čísla.</td>
+              <td>ne</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Eurojackpot nemá ML, FFT, Sniper, Kontrolu čísel ani Žebříček 30 teorií. χ² se zobrazuje pouze v kartě Statistiky; samostatná χ² karta jako u rent zde není.</p>
+
+      <h3>1.13 20 Mega: denní losování 20 z 80 a pět PRO karet</h3>
+      <p>20 Mega losuje denně <strong>20 čísel z 80</strong>; sázkový sloupec má <strong>10 čísel</strong>. Stránka má vlastní inline renderer a <strong>žádný přepínač dnů</strong> — všechny výpočty běží na jedné řadě „vše“. Specifikem je zobrazení dvaceti vylosovaných čísel: pomocná funkce vypíše prvních 10 koulí a za zbylých 10 připojí indikátor <strong>„+10“</strong> (ve FREE i v Rozboru).</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">FREE: 4 karty + paywall</h4>
+      <ol style="padding-left:1.3rem; color:var(--text-dim); font-size:0.88rem;">
+        <li><strong>📅 Poslední tahy</strong> — dva poslední tahy, každý jako prvních 10 čísel + „+10“.</li>
+        <li><strong>🔥 Nejčastěji tažená (celá historie)</strong> — TOP 5.</li>
+        <li><strong>❄️ Nejméně tažená (celá historie)</strong> — pět nejnižších.</li>
+        <li><strong>⏳ Nejdelší gap</strong> — pět nejdelších mezer.</li>
+      </ol>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">PRO: přesných 5 karet v pořadí</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Poř.</th><th>Nadpis karty</th><th>Obsah</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1.</td>
+              <td><strong>Rozbor posledního tahu</strong></td>
+              <td>Datum, součet dvaceti čísel (s orientačním průměrem) a řada 20 koulí zobrazená jako prvních 10 + „+10“. Následují <strong>dvě desítkové tabulky</strong> (1. desítka a 2. desítka) se sloupci Číslo, Frekvence, Gap a Nejsilnější přechod, každá pro deset čísel. Dole blok Markovových následníků pro příští tah s očekávanou hodnotou přechodů a označením čísel, která byla v posledním tahu.</td>
+            </tr>
+            <tr>
+              <td>2.</td>
+              <td><strong>Křížový konsenzus 10 metod</strong></td>
+              <td>Hlavní sloupec <strong>10 čísel z 80</strong>, tabulka TOP 10 a přehled deseti metod; každá metoda ukazuje svou osmičku čísel. Metody jsou v bodě 1.3.</td>
+            </tr>
+            <tr>
+              <td>3.</td>
+              <td><strong>Živá Vlna &amp; Momentum</strong></td>
+              <td>Čtyři skupiny koulí (Rozjetá, Zdravý návrat, Zmrzlá, Hazard) — <strong>bez skupiny Top vlna</strong>; pomocná funkce zde ukazuje až 10 koulí se zbytkem „+N“. Vpravo tabulka prvních 12 řádků. Parametry vlny počítají s 20 losovanými čísly z 80 (základní pravděpodobnost 25 %, očekávaná mezera 3 tahy), viz 1.2.</td>
+            </tr>
+            <tr>
+              <td>4.</td>
+              <td><strong>Turnaj strategií (T1–T5) — 2 sloupce</strong></td>
+              <td>Dva sloupce po <strong>10 číslech</strong> a tabulka pěti strategií; walk-forward 120/15, referenční náhoda 2,50 zásahu (protože se sází 10 z 80 při 20 losovaných), viz 1.4.</td>
+            </tr>
+            <tr>
+              <td>5.</td>
+              <td><strong>Statistiky (celá historie)</strong></td>
+              <td>Vlevo TOP 10 a 10 nejméně častých, <strong>součty tahů</strong> (průměr, minimum, maximum) a výsledek χ² testu se slovním závěrem; vpravo osm nejdelších gapů (zde bez hazard procent).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p>20 Mega nemá přepínač dnů, ML, FFT, Sniper, Kontrolu čísel, extra čísla ani Žebříček 30 teorií. χ² se počítá vlastní implementací přímo pro formát 20 z 80 a zobrazuje se v kartě Statistiky.</p>
+
+      <h3>1.14 Extra renta a Mini renta: Kontrola čísel, rentové moduly a 16 / 15 PRO karet</h3>
+      <p>Obě rentové loterie používají sdílený renderer v „rentovém profilu“ (podmínka přítomnosti dat Kontroly nebo Sniperu). <strong>Extra renta</strong> losuje 7 čísel z 33 a k tomu jedno doplňkové číslo rovněž z 1–33 (u části starších tahů v archivu doplňkové číslo chybí) v pondělí, ve čtvrtek a v sobotu; <strong>Mini renta</strong> losuje 7 čísel z 24 denně a doplňkové číslo nemá. Jejich karty se skládají ze stejných modulů, liší se jen rozsahem čísel (33 vs. 24), počtem řádků Režimů a kartou Doplňkového čísla.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">FREE: 5 karet včetně interaktivní Kontroly + paywall</h4>
+      <ol style="padding-left:1.3rem; color:var(--text-dim); font-size:0.88rem;">
+        <li><strong>🎟️ Kontrola vlastních čísel — z posledního tahu</strong> (plná šířka, interaktivní, zdarma).</li>
+        <li><strong>📅 Poslední tahy</strong> — dva tahy (Extra renta i s doplňkovým číslem).</li>
+        <li><strong>🔥 Nejčastěji tažená (celá historie)</strong> — TOP 5.</li>
+        <li><strong>❄️ Nejméně tažená (celá historie)</strong> — pět nejnižších.</li>
+        <li><strong>⏳ Nejdelší gap (nejdéle nepadlá)</strong> — pět nejdelších mezer.</li>
+      </ol>
+      <p>Kontrola funguje stejně ve FREE i PRO: zobrazí poslední tah (včetně extra čísla), mřížku všech čísel loterie s informací o gapu, posledním výskytu a četnosti; uživatel kliknutím vybere nejvýše 7 čísel (výběr se ukládá lokálně v prohlížeči pro danou loterii), zelený rámeček označí čísla padlá v posledním tahu a výsledek ukáže počet tref „X z Y“ a tabulku s gapem a datem posledního výskytu každého vybraného čísla.</p>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">PRO Extra renta: přesných 16 karet v pořadí</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Poř.</th><th>Nadpis karty</th><th>Obsah</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1.</td><td><strong>🎟️ Kontrola vlastních čísel</strong></td><td>Stejná interaktivní karta jako ve FREE, v PRO na začátku gridu.</td></tr>
+            <tr><td>2.</td><td><strong>🔍 Rozbor posledního tahu</strong></td><td>Sedm čísel (a doplňkové číslo) + tabulka Číslo / Pořadí frekvence / Gap před tahem / Nejsilnější přechod.</td></tr>
+            <tr><td>3.</td><td><strong>➡️ Markovovi následníci (po posledním tahu)</strong></td><td>Nejčastější pokračování čísel posledního tahu s počty.</td></tr>
+            <tr><td>4.</td><td><strong>⚡ Odchylky přechodů od rovnoměrnosti</strong></td><td>Dvě tabulky horkých a studených přechodů a žebříčky nejatypičtějších pramenů a cílů se součty Z; výpočet v 1.7.</td></tr>
+            <tr><td>5.</td><td><strong>📊 Poziční analýza</strong></td><td>Nejčastější čísla na jednotlivých pozicích seřazené sedmičky a — jsou-li k dispozici — i v pořadí tažení z osudu; detail v 1.7.</td></tr>
+            <tr><td>6.</td><td><strong>🎯 Konzensus (doporučený výběr)</strong></td><td>Sestava sedmi čísel s bodovým detailem.</td></tr>
+            <tr><td>7.</td><td><strong>🔥 HOT / ❄️ COLD</strong></td><td>Horký a studený žebříček, případně Markov tip.</td></tr>
+            <tr><td>8.</td><td><strong>Nejčastější / nejméně tažená</strong></td><td>Dva žebříčky četností.</td></tr>
+            <tr><td>9.</td><td><strong>⏳ Nejdelší aktuální mezery</strong></td><td>Žebříček mezer a šest historických rekordů. U rent se hazard procento v této kartě nevykresluje (buňka zůstane prázdná, protože data hazard pro tento žebříček nenesou).</td></tr>
+            <tr><td>10.</td><td><strong>🔗 Nejčastější dvojice</strong></td><td>Nejsilnější páry s počty.</td></tr>
+            <tr><td>11.</td><td><strong>⭐ Doplňkové číslo (rozsah 33)</strong></td><td>Četnosti doplňkového čísla, poslední hodnoty a případný žebříček.</td></tr>
+            <tr><td>12.</td><td><strong>🌊 Živá Vlna &amp; Momentum</strong></td><td>Čtyři skupiny bez Top vlny (Rozjetá, Zdravý návrat, „❄️ Zmrzlá:“, Hazard top), max 8 koulí + „+N“; karta je přes celou šířku.</td></tr>
+            <tr><td>13.</td><td><strong>🌊 Režimy čísel — všechna čísla (33)</strong></td><td>Tlačítka řazení Režim / Skóre / EMA % / Momentum / Hazard % / Gap / Číslo a tabulka 8 sloupců (Číslo, Režim, EMA %, Momentum, Hazard %, Gap, Prům. gap, Skóre). Výchozí řazení podle režimu: ROZJETÁ VLNA → ZDRAVÝ NÁVRAT → UTLUM → ZMRZLÉ, při shodě podle skóre.</td></tr>
+            <tr><td>14.</td><td><strong>🎯 Sniper 7 — přesná sestava</strong></td><td>Sedm čísel s nejvyšším skóre vlny a detailní tabulka (Režim, EMA, Momentum, Hazard, Gap, Skóre); pravidlo výběru v 1.7.</td></tr>
+            <tr><td>15.</td><td><strong>🏆 Turnaj strategií (T1–T5) — 2 sloupce</strong></td><td>Dva sloupce po 7 číslech a tabulka pěti strategií s walk-forward průměrem (120/15, náhoda 1,48), viz 1.4.</td></tr>
+            <tr><td>16.</td><td><strong>🧪 Chi² test rovnoměrnosti</strong></td><td>Statistika, p-hodnota a slovní závěr testu rovnoměrnosti pro 7 z 33.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h4 style="color:var(--text); font-size:0.92rem; margin:1rem 0 0.4rem;">Mini renta: 15 karet</h4>
+      <p>Mini renta má stejné karty ve stejném pořadí s těmito rozdíly: chybí karta <strong>⭐ Doplňkové číslo</strong> (loterie žádné extra číslo nemá), Režimy čísel mají <strong>24 řádků</strong>, Sniper a Turnaj pracují se sedmi čísly z 24 a referenční náhoda turnaje je 2,04. χ² test se počítá pro formát 7 z 24. FREE větev je stejná: Kontrola + čtyři statistické karty + paywall.</p>
+
+      <p><strong>Co se u rent nevykresluje, ač je kód připraven:</strong> karta Posledních 10 tahů se sice v rendereru objevuje pro ne-Mega-Maxu, ale výpočetní skript ji z PRO dat záměrně odstraňuje; starší Turnaj strategií (walk-forward se sedmi strategiemi) se u rent nezobrazuje, protože data nesou pouze nový turnaj T1–T5; karty EMA trendy a Sedminy se vážou na Mega Maxu; Sestavy dle vlny jsou pro rentový profil vypnuté (sází se přímo sedm čísel, bez rozkladu na trojice a dvojice).</p>
     </div>
 
     <div class="section-card" id="vop">

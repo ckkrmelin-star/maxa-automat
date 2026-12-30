@@ -179,7 +179,9 @@
           <h2>⏳ Nejdelší gap <small style="color:var(--text-dim)">(nejdéle nepadlá)</small></h2>
           ${gapy.length ? gapy.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.mezera} t.</b></span>`).join("") : "—"}
         </div>
-        <div class="card span-full">${paywall("Rozbor tahu, Markovovi následníci, vlna & momentum, Sniper, turnaj strategií (2 sloupce), odchylky přechodů i poziční analýza.")}</div>`;
+        <div class="card span-full">${paywall(LOTERIE === "megamaxa"
+          ? "Předplatné Mega Maxy odemkne: rozbor posledního tahu, Markovovy následníce, ortogonální rozpis 9 čísel, ML logistickou regresi a FFT spektrální analýzu cyklů, křížový konsenzus 10 sledovaných sekcí, základní konsenzus, HOT/COLD výběr, nejčastější dvojice a statistiky Mega čísla, EMA trendy a momentum, sedminy, vlna & momentum a režimy všech 49 čísel."
+          : "Rozbor tahu, Markovovi následníci, vlna & momentum, Sniper, turnaj strategií (2 sloupce), odchylky přechodů i poziční analýza.")}</div>`;
     }
 
     function renderPRO(d) {
