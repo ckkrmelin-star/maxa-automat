@@ -303,19 +303,50 @@
           .sort((a, b) => b.gap - a.gap || b.hazard - a.hazard)
           .slice(0, 3);
         const zdroj = d.rozbor_posledniho_tahu || {};
+        const sloupec = (nazev, cisla, barva) => `
+          <div style="border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:0.6rem 0.8rem; background:rgba(56,189,248,0.05);">
+            <div style="font-size:0.75rem; font-weight:700; margin-bottom:0.45rem;">${nazev}</div>
+            <div class="balls-row" style="justify-content:center;">${window.kouleRadek(cisla, barva)}</div>
+          </div>`;
         cards.push(`
           <div class="card span-full">
             <h2>🧭 Ortogonální rozpis (9 unikátních čísel)</h2>
-            <div class="popis">Tři nezávislé pilíře bez duplicit: EMA vlna, Markovovi
-            následníci po posledním tahu a COLD mezery — ortogonální tiket Mega Maxy.</div>
+            <div class="popis">Tři nezávislé pilíře po třech číslech bez duplicit: EMA vlna,
+            Markovovi následníci po posledním tahu a COLD mezery — ortogonální tiket Mega Maxy.</div>
             <div class="popis" style="margin:0.4rem 0 0.6rem;">Zdrojový tah
               (${zdroj.datum || "?"}): ${window.kouleRadek(zdroj.cisla || [])}
               ${(zdroj.extra || []).length ? `<small style="color:var(--text-dim);">Mega: </small>${window.kouleRadek(zdroj.extra, "extra")}` : ""}
             </div>
-            <div class="stat-row"><span class="stat-label">T1 (EMA vlna):</span><span>${window.kouleRadek(t1.map((x) => x.cislo), "green")}</span></div>
-            <div class="stat-row"><span class="stat-label">T2 (Markov):</span><span>${window.kouleRadek(t2.map((x) => x.cislo), "blue")}</span></div>
-            <div class="stat-row"><span class="stat-label">D1 (COLD mezery):</span><span>${window.kouleRadek(cold.slice(0, 2).map((x) => x.cislo), "gold")}</span></div>
-            <div class="stat-row"><span class="stat-label">S1 (COLD pojistka):</span><span>${window.kouleRadek(cold.slice(2, 3).map((x) => x.cislo), "purple")}</span></div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.6rem;">
+              ${sloupec("T1 · EMA vlna", t1.map((x) => x.cislo), "green")}
+              ${sloupec("T2 · Markov", t2.map((x) => x.cislo), "blue")}
+              ${sloupec("D1 · COLD mezery", cold.slice(0, 3).map((x) => x.cislo), "gold")}
+            </div>
+          </div>`);
+      }
+
+      // ---- Křížový konsenzus 10 sekcí (Mega Maxa) ----
+      if (MM && d.krizovy_konsenzus) {
+        const kk = d.krizovy_konsenzus;
+        const nazvySekci = (c) => (kk.sekce || [])
+          .filter((s) => (s.cisla || []).includes(c))
+          .map((s) => s.nazev).join(" · ");
+        const radkyKK = (kk.detail || []).map((x) => `
+          <tr><td>${window.koule(x.cislo)}</td>
+          <td><b>${x.body}</b></td>
+          <td>${x.sekci}/10</td>
+          <td>${x.gap != null ? x.gap : "—"}</td>
+          <td style="font-size:0.72rem; color:var(--text-dim);">${nazvySekci(x.cislo)}</td></tr>`).join("");
+        cards.push(`
+          <div class="card span-full">
+            <h2>🎯 Křížový konsenzus 10 sledovaných sekcí — vyvážené váhy (EMA + Přechody + Gapy)</h2>
+            <div class="popis">Syntéza 10 sekcí · Automatický vážený průnik 10 klíčových sekcí reportu
+            se zesílenou regresní pojistkou dlouhých mezer (gapů) a sjednocenou vahou EMA trendů —
+            křížový průnik pro příští tah.</div>
+            <div style="margin:0.7rem 0;">${window.kouleRadek(kk.cisla)}</div>
+            <div style="overflow-x:auto;">
+            <table><thead><tr><th>Číslo</th><th>Body</th><th>Sekcí</th><th>Gap</th><th>Kde figuruje</th></tr></thead>
+            <tbody>${radkyKK}</tbody></table></div>
           </div>`);
       }
 

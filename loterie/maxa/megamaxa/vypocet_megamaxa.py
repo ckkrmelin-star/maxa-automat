@@ -340,6 +340,83 @@ def rozbor_posledniho_tahu(tahy):
     }
 
 
+def krizovy_konsenzus_10(analyza, vlna):
+    """Křížový konsenzus 10 sledovaných sekcí — vyvážené váhy (EMA + Přechody + Gapy).
+
+    Automatický vážený průnik 10 klíčových sekcí reportu se zesílenou regresní
+    pojistkou dlouhých mezer (gapů) a sjednocenou vahou EMA trendů.
+    Skóre čísla = součet vah sekcí vážený pozicí v nich + gapová pojistka.
+    """
+    v = vlna.get("vše", {}) if vlna else {}
+    tab = v.get("tabulka") or []
+
+    def top_vlny(klic, n=8):
+        return [x for x in (v.get(klic) or [])][:n]
+
+    ema = list(analyza["ema_trendy"]["ema20_top"])[:8]
+    mom = list(analyza["ema_trendy"]["momentum_top"])[:8]
+    markov = list(analyza["predikce"]["markov_tip"]["cisla"])[:8]
+    hot = [x["cislo"] for x in analyza["statistiky"]["nejcastejsi"][:8]]
+    cold = [x["cislo"] for x in analyza["gapy"]["aktualni_top"][:8]]
+    kons = list(analyza["predikce"]["konsenzus"]["cisla"])[:8]
+
+    # nejteplejší sedmina (blok s nejvyšší cetností) → jejích 7 čísel
+    sed = analyza["sedminy"]
+    nej_idx = max(range(len(sed)), key=lambda i: sed[i]["pocet"])
+    sedm_cisla = [nej_idx * 7 + i for i in range(1, 8)]
+
+    sekce = [
+        ("HOT frekvence",          hot,                        1.0),
+        ("COLD dlouhé gapy",       cold,                       0.9),
+        ("Hazard zlomu mezery",    top_vlny("hazard_top"),     1.1),
+        ("EMA 20 trend",           ema,                        1.2),   # sjednocená váha EMA
+        ("Momentum EMA20/EMA50",   mom,                        1.2),   # sjednocená váha EMA
+        ("Markovovy přechody",     markov,                     1.1),
+        ("Rozjetá vlna",           top_vlny("rozjeta_vlna"),   1.0),
+        ("Zdravý návrat",          top_vlny("zdravy_navrat"),  1.0),
+        (f"Nejteplejší sedmina {sed[nej_idx]['blok']}", sedm_cisla, 0.7),
+        ("Základní konsenzus",     kons,                       1.0),
+    ]
+
+    body = defaultdict(float)
+    pritomnost = defaultdict(list)
+    for nazev, cisla, vaha in sekce:
+        n = max(1, len(cisla))
+        for i, c in enumerate(cisla):
+            body[c] += vaha * (n - i) / n
+            pritomnost[c].append(nazev)
+
+    # zesílená regresní pojistka dlouhých mezer:
+    # čísla s gapem výrazně nad průměrem dostávají bonus úměrný gapu (strop 3×)
+    pojistka_detail = []
+    if tab:
+        avg_gap = sum(x["gap"] for x in tab) / max(1, len(tab))
+        for x in tab:
+            if x["gap"] > avg_gap * 1.5:
+                bonus = round(0.6 * min(x["gap"] / max(avg_gap, 1e-9), 3.0), 2)
+                body[x["cislo"]] += bonus
+                pojistka_detail.append({"cislo": x["cislo"], "gap": x["gap"], "bonus": bonus})
+
+    gap_map = {x["cislo"]: x["gap"] for x in tab}
+    serazene = sorted(body.items(), key=lambda kv: (-kv[1], kv[0]))
+    detail = [{
+        "cislo": c,
+        "body": round(b, 2),
+        "sekci": len(pritomnost.get(c, [])),
+        "gap": gap_map.get(c),
+    } for c, b in serazene[:10]]
+
+    return {
+        "cisla": [c for c, _ in serazene[:K_TAhu]],
+        "detail": detail,
+        "pojistka": pojistka_detail[:5],
+        "sekce": [{"nazev": n, "cisla": cs, "vaha": w} for n, cs, w in sekce],
+        "popis": "Automatický vážený průnik 10 klíčových sekcí reportu — sjednocená váha "
+                 "EMA trendů, Markovovy přechody, hazard i COLD gapy, plus zesílená "
+                 "regresní pojistka dlouhých mezer.",
+    }
+
+
 def mega_analyza(tahy):
     """Statistiky Mega čísla (1–10)."""
     n = len(tahy)
@@ -395,6 +472,8 @@ def main():
     payload_pro["vlna_momentum"] = vlna_momentum_loterie(
         {"vše": [t["cisla"] for t in tahy]}, k=6, rozsah=49
     )
+    # Křížový konsenzus 10 sekcí (průnik reportu pro příští tah)
+    payload_pro["krizovy_konsenzus"] = krizovy_konsenzus_10(analyza, payload_pro["vlna_momentum"])
 
     top = analyza["statistiky"]["nejcastejsi"]
     bot = analyza["statistiky"]["nejmene"]
