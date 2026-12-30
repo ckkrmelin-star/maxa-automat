@@ -417,6 +417,117 @@ def krizovy_konsenzus_10(analyza, vlna):
     }
 
 
+def ml_fft_analyza(tahy):
+    """ML logistická regrese (L2 regularizace, online SGD, walk-forward)
+    + FFT spektrální analýza dominantních cyklů — top 6 čísel."""
+    n = len(tahy)
+    if n < 100:
+        return None
+    tahy_cisla = [t["cisla"] for t in tahy]
+    rozsah, k = N_CISEL, K_TAhu
+    base = k / rozsah
+
+    def sigm(z):
+        return 1.0 / (1.0 + math.exp(-max(-30.0, min(30.0, z))))
+
+    a20, a50 = 2 / 21.0, 2 / 51.0
+    ema20 = [base] * (rozsah + 1)
+    ema50 = [base] * (rozsah + 1)
+    trans = defaultdict(Counter)
+    last_seen = {c: -1 for c in range(1, rozsah + 1)}
+
+    w = [0.0, 0.1, 0.1, 0.0, 0.1, 0.1, 0.0, 0.2]
+    # lr=0.01 + warmup 80: pri kratke historii (~170 tahu) vyssi lr zanasi drift
+    # (walk-forward skore padalo pod nahodu); s timto nastavenim je model stabilni
+    lr, lam = 0.01, 0.0025
+    start = 80
+    ml_hits = ml_tests = 0
+
+    for t in range(n):
+        if t >= start:
+            dalsi = set(tahy_cisla[t])
+            prev = tahy_cisla[t - 1]
+            prev2 = tahy_cisla[t - 2] if t >= 2 else prev
+            probs = {}
+            for c in range(1, rozsah + 1):
+                gap = (t - 1 - last_seen[c]) if last_seen[c] >= 0 else t
+                fx = [
+                    1.0,
+                    (ema20[c] - base) * 10,
+                    (ema50[c] - base) * 20,
+                    min(40, gap) / 20.0 - 0.4,
+                    sum(trans[a][c] for a in prev) / max(1, t) * 5,
+                    sum(trans[a][c] for a in prev2) / max(1, t) * 10,
+                    0.0,
+                    0.2,
+                ]
+                ph = sigm(sum(wi * xi for wi, xi in zip(w, fx)))
+                probs[c] = ph
+                err = (1.0 if c in dalsi else 0.0) - ph
+                w[0] += lr * err
+                for j in range(1, 8):
+                    w[j] += lr * (err * fx[j] - lam * w[j])
+            top6 = sorted(probs, key=lambda c: (-probs[c], c))[:6]
+            ml_hits += len(set(top6) & dalsi)
+            ml_tests += 1
+
+        # aktualizace stavu o tah t (vždy)
+        s = set(tahy_cisla[t])
+        for c in range(1, rozsah + 1):
+            x = 1.0 if c in s else 0.0
+            ema20[c] = a20 * x + (1 - a20) * ema20[c]
+            ema50[c] = a50 * x + (1 - a50) * ema50[c]
+        if t >= 1:
+            for a in tahy_cisla[t - 1]:
+                for b in tahy_cisla[t]:
+                    trans[a][b] += 1
+        for c in tahy_cisla[t]:
+            last_seen[c] = t
+
+    # finální ranking pro příští tah (stav po celé historii)
+    prev, prev2 = tahy_cisla[-1], tahy_cisla[-2]
+    hodnoceni = []
+    for c in range(1, rozsah + 1):
+        gap = (n - 1 - last_seen[c]) if last_seen[c] >= 0 else n
+        fx = [1.0, (ema20[c] - base) * 10, (ema50[c] - base) * 20,
+              min(40, gap) / 20.0 - 0.4,
+              sum(trans[a][c] for a in prev) / n * 5,
+              sum(trans[a][c] for a in prev2) / n * 10, 0.0, 0.2]
+        hodnoceni.append((round(sigm(sum(wi * xi for wi, xi in zip(w, fx))) * 100, 2), c))
+    hodnoceni.sort(reverse=True)
+
+    # FFT spektrální cykly (celá historie)
+    fft_list = []
+    for c in range(1, rozsah + 1):
+        sig = [1.0 if c in d else 0.0 for d in tahy_cisla]
+        ms = sum(sig) / len(sig)
+        sc = [x - ms for x in sig]
+        tp = sum(x * x for x in sc) or 1.0
+        bp, bper = 0.0, 0.0
+        for kk in range(3, len(sc) // 4):
+            ang = 2.0 * math.pi * kk / len(sc)
+            re = sum(sc[i] * math.cos(ang * i) for i in range(len(sc)))
+            im = sum(sc[i] * math.sin(ang * i) for i in range(len(sc)))
+            pw = (re * re + im * im) / (len(sc) * tp)
+            if pw > bp:
+                bp, bper = pw, round(len(sc) / kk, 1)
+        fft_list.append({
+            "cislo": c, "perioda": bper, "sila_pct": round(bp * 100, 1),
+            "gap": (n - 1 - last_seen[c]) if last_seen[c] >= 0 else n,
+        })
+    fft_list.sort(key=lambda x: (-x["sila_pct"], x["cislo"]))
+
+    return {
+        "ml_sloupec": [c for _, c in hodnoceni[:k]],
+        "ml_top": [{"cislo": c, "pravd_pct": p} for p, c in hodnoceni[:10]],
+        "ml_score": round(ml_hits / max(1, ml_tests), 4),
+        "fft_top": fft_list[:8],
+        "popis": "Logistická regrese s L2 regularizací se učí tah od tahu (walk-forward); "
+                 "skóre = průměrná shoda top 6 tipů s dalším tahem. FFT hledá dominantní "
+                 "periodu výskytu čísla (nízká síla = bez výrazného cyklu).",
+    }
+
+
 def mega_analyza(tahy):
     """Statistiky Mega čísla (1–10)."""
     n = len(tahy)
@@ -474,6 +585,8 @@ def main():
     )
     # Křížový konsenzus 10 sekcí (průnik reportu pro příští tah)
     payload_pro["krizovy_konsenzus"] = krizovy_konsenzus_10(analyza, payload_pro["vlna_momentum"])
+    # ML logistická regrese (L2) + FFT spektrální cykly
+    payload_pro["ml_fft"] = ml_fft_analyza(tahy)
 
     top = analyza["statistiky"]["nejcastejsi"]
     bot = analyza["statistiky"]["nejmene"]

@@ -309,7 +309,7 @@
             <div class="balls-row" style="justify-content:center;">${window.kouleRadek(cisla, barva)}</div>
           </div>`;
         cards.push(`
-          <div class="card span-full">
+          <div class="card">
             <h2>🧭 Ortogonální rozpis (9 unikátních čísel)</h2>
             <div class="popis">Tři nezávislé pilíře po třech číslech bez duplicit: EMA vlna,
             Markovovi následníci po posledním tahu a COLD mezery — ortogonální tiket Mega Maxy.</div>
@@ -317,10 +317,37 @@
               (${zdroj.datum || "?"}): ${window.kouleRadek(zdroj.cisla || [])}
               ${(zdroj.extra || []).length ? `<small style="color:var(--text-dim);">Mega: </small>${window.kouleRadek(zdroj.extra, "extra")}` : ""}
             </div>
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:0.6rem;">
-              ${sloupec("T1 · EMA vlna", t1.map((x) => x.cislo), "green")}
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(105px, 1fr)); gap:0.5rem;">
+              ${sloupec("T1 · EMA", t1.map((x) => x.cislo), "green")}
               ${sloupec("T2 · Markov", t2.map((x) => x.cislo), "blue")}
-              ${sloupec("D1 · COLD mezery", cold.slice(0, 3).map((x) => x.cislo), "gold")}
+              ${sloupec("D1 · COLD", cold.slice(0, 3).map((x) => x.cislo), "gold")}
+            </div>
+          </div>`);
+      }
+
+      // ---- ML Logistická regrese (L2) & FFT cykly (Mega Maxa) ----
+      if (MM && d.ml_fft) {
+        const mf = d.ml_fft;
+        const mlRadky = (mf.ml_top || []).map((x) => `
+          <tr><td>${window.koule(x.cislo, "sm")}</td><td><b>${x.pravd_pct} %</b></td></tr>`).join("");
+        const fftRadky = (mf.fft_top || []).map((x) => `
+          <tr><td>${window.koule(x.cislo, "sm")}</td><td>~${x.perioda} tahů</td>
+          <td>${x.sila_pct} %</td><td>${x.gap}</td></tr>`).join("");
+        cards.push(`
+          <div class="card span-full">
+            <h2>🤖 ML Logistická regrese (L2 regularizace) &amp; FFT Spektrální analýza cyklů</h2>
+            <div class="popis">${mf.popis || ""}</div>
+            <div class="dva-sloupce">
+              <div>
+                <div class="popis" style="font-weight:600; margin-bottom:0.4rem;">ML top 6 (regrese pro příští tah):</div>
+                <div style="margin-bottom:0.6rem;">${window.kouleRadek(mf.ml_sloupec)}</div>
+                <div class="popis" style="margin-bottom:0.3rem;">Pravděpodobnosti (walk-forward skóre Ø ${mf.ml_score} zásahu/tah):</div>
+                <table><thead><tr><th>Číslo</th><th>Pravd.</th></tr></thead><tbody>${mlRadky}</tbody></table>
+              </div>
+              <div>
+                <div class="popis" style="font-weight:600; margin-bottom:0.4rem;">FFT cykly (nejvyšší síla):</div>
+                <table><thead><tr><th>Číslo</th><th>Perioda</th><th>Síla</th><th>Gap</th></tr></thead><tbody>${fftRadky}</tbody></table>
+              </div>
             </div>
           </div>`);
       }
@@ -470,7 +497,7 @@
                  (zbytek > 0 ? ` <small style="color:var(--text-dim)">+${zbytek} dalších</small>` : "");
         };
         cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🌊 Živá Vlna &amp; Momentum</h2>
             <div class="popis">Režimy čísel — EMA 150 (vlna), momentum (20 vs 500 tahů),
             hazard % (pravděpodobnost zlomu mezery). Práhy normalizovány na četnost
