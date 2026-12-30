@@ -190,6 +190,8 @@
       const extraNazev = (d.pravidla || {}).extra_nazev;
       const MM = window.LOTERIE === "megamaxa"; // Mega Maxa: čistší profil bez kosmetiky
       const cards = [];
+      let mmRezimyData = null;
+      let mmRezimyRadek = null;
 
       // ---- Rozbor posledního tahu (ER/MR) ----
       if (d.rozbor_posledniho_tahu) {
@@ -465,7 +467,7 @@
           </div>`);
       }
 
-      if (Array.isArray(d.turnaj) && d.turnaj.length) {
+      if (!MM && Array.isArray(d.turnaj) && d.turnaj.length) {
         cards.push(`
           <div class="card span-full">
             <h2>🏆 Turnaj strategií (walk-forward)</h2>
@@ -551,20 +553,38 @@
             </div>
           </div>`);
         } else {
+          // Mega Maxa: VŠECHNA čísla + klikatelné řazení (soulad s reportem
+          // Vlna & Momentum — okna 20/50/100/500, Ø/Max gap, MKV, skóre vlny)
+          const radekMM = (x) => `
+            <tr><td>${window.koule(x.cislo)}</td>
+            <td style="color:${REZIM_BARVY[x.rezim] || "var(--text-dim)"}; font-weight:600; font-size:0.78rem;">${x.rezim}</td>
+            <td>${x.ema}</td>
+            <td>${x.c20}/${x.c50}/${x.c100}/${x.c500}</td>
+            <td>${x.gap}</td><td>${x.avg_gap}</td><td>${x.max_gap}</td>
+            <td>${x.hazard}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
+            <td>${x.mkv}</td><td><b>${x.skore}</b></td></tr>`;
+          const HLAVICKY_MM = [
+            ["cislo", "Číslo"], ["rezim", "Režim"], ["ema", "EMA %"],
+            ["okna", "Okna 20/50/100/500"], ["gap", "Gap"], ["avg_gap", "Ø gap"],
+            ["max_gap", "Max gap"], ["hazard", "Hazard %"], ["mom", "Momentum"],
+            ["mkv", "MKV"], ["skore", "Skóre"],
+          ];
           cards.push(`
           <div class="card span-full">
-            <h2>🌊 Režimy čísel (top 15 dle skóre vlny)</h2>
+            <h2>🌊 Režimy čísel — všechna čísla (${(v.tabulka || []).length})</h2>
+            <div class="popis">Klikni na záhlaví sloupce = řazení (opakovaným kliknutím přepneš
+            směr). Okna = četnosti výskytu v posledních 20/50/100/500 tazích;
+            MKV = Markovy přechody z čísel posledního tahu; skóre = vážená vlna
+            (EMA + momentum + hazard + MKV − penalizace).</div>
             <div style="overflow-x:auto;">
-            <table><thead><tr><th>Číslo</th><th>Režim</th><th>EMA %</th><th>Momentum</th>
-            <th>Hazard %</th><th>Gap</th><th>Prům. gap</th><th>Skóre</th></tr></thead>
-            <tbody>${(v.tabulka || []).slice(0, 15).map((x) => `
-              <tr><td>${window.koule(x.cislo)}</td>
-              <td style="color:${REZIM_BARVY[x.rezim] || "var(--text-dim)"}; font-weight:600;">${x.rezim}</td>
-              <td>${x.ema}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
-              <td>${x.hazard}</td><td>${x.gap}</td><td>${x.avg_gap}</td>
-              <td><b>${x.skore}</b></td></tr>`).join("")}</tbody></table>
+            <table><thead id="rezimyHlavickaMM"><tr>
+              ${HLAVICKY_MM.map(([k, n]) => `<th data-sort="${k}" style="cursor:pointer; user-select:none; white-space:nowrap;">${n}</th>`).join("")}
+            </tr></thead>
+            <tbody id="rezimyTeloMM"></tbody></table>
             </div>
           </div>`);
+          mmRezimyData = v.tabulka || [];
+          mmRezimyRadek = radekMM;
         }
       }
 
@@ -634,6 +654,45 @@
       wireKontrola(d.kontrola);
       if (d.vlna_momentum && d.vlna_momentum["vše"]) {
         wireRezimy(d.vlna_momentum["vše"]);
+      }
+
+      // Mega Maxa: klikatelné řazení tabulky Režimy čísel (všechna čísla)
+      if (MM && mmRezimyData && mmRezimyRadek) {
+        const hlavicka = document.getElementById("rezimyHlavickaMM");
+        const telo = document.getElementById("rezimyTeloMM");
+        if (hlavicka && telo) {
+          const PORADI_REZIMU = { "ROZJETA VLNA": 0, "ZDRAVY NAVRAT": 1, "NEUTRALNI": 2, "UTLUM": 3, "ZMRZLE": 4 };
+          let aktivniKlic = "skore";
+          let sestupne = true;
+
+          const prekresli = () => {
+            const kopie = [...mmRezimyData];
+            kopie.sort((a, b) => {
+              if (aktivniKlic === "rezim") {
+                const ra = PORADI_REZIMU[a.rezim] ?? 9;
+                const rb = PORADI_REZIMU[b.rezim] ?? 9;
+                return sestupne ? (ra - rb || b.skore - a.skore) : (rb - ra || b.skore - a.skore);
+              }
+              return sestupne
+                ? ((b[aktivniKlic] || 0) - (a[aktivniKlic] || 0) || a.cislo - b.cislo)
+                : ((a[aktivniKlic] || 0) - (b[aktivniKlic] || 0) || a.cislo - b.cislo);
+            });
+            telo.innerHTML = kopie.map(mmRezimyRadek).join("");
+            hlavicka.querySelectorAll("th").forEach((th) => {
+              const baze = th.textContent.replace(/ [↓↑]$/, "").trim();
+              th.textContent = th.dataset.sort === aktivniKlic ? `${baze} ${sestupne ? "↓" : "↑"}` : baze;
+            });
+          };
+
+          hlavicka.querySelectorAll("th").forEach((th) =>
+            th.addEventListener("click", () => {
+              const novy = th.dataset.sort;
+              if (novy === aktivniKlic) sestupne = !sestupne;
+              else { aktivniKlic = novy; sestupne = true; }
+              prekresli();
+            }));
+          prekresli();
+        }
       }
     }
 
