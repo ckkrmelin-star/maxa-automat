@@ -3,12 +3,119 @@
 User-agent: *
 Allow: /
 
-# Explicitni vitanie robota vyhledavace Seznam.cz
+# Vyhledavace — povoleno
 User-agent: SeznamBot
 Allow: /
 
-# Vitanie Google robota
 User-agent: Googlebot
 Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# AI a LLM crawli — zakazano (robots.txt respektuji pouze slusne boty)
+# OpenAI trenovani modelu
+User-agent: GPTBot
+Disallow: /
+
+# OpenAI vyhledavaci index
+User-agent: OAI-SearchBot
+Disallow: /
+
+# OpenAI uzivatelsky agent
+User-agent: ChatGPT-User
+Disallow: /
+
+# Anthropic Claude
+User-agent: ClaudeBot
+Disallow: /
+
+# Anthropic uzivatelsky agent
+User-agent: Claude-User
+Disallow: /
+
+# Anthropic vyhledavani
+User-agent: Claude-SearchBot
+Disallow: /
+
+# Anthropic
+User-agent: anthropic-ai
+Disallow: /
+
+# Common Crawl (zdroj pro LLM)
+User-agent: CCBot
+Disallow: /
+
+# Google Gemini / Vertex AI trenovani (Googlebot pro vyhledavani zustava povoleny)
+User-agent: Google-Extended
+Disallow: /
+
+# Perplexity AI
+User-agent: PerplexityBot
+Disallow: /
+
+# Perplexity uzivatelsky agent
+User-agent: Perplexity-User
+Disallow: /
+
+# ByteDance / Doubao
+User-agent: Bytespider
+Disallow: /
+
+# Amazon AI
+User-agent: Amazonbot
+Disallow: /
+
+# Meta AI trenovani
+User-agent: meta-externalagent
+Disallow: /
+
+# Meta AI
+User-agent: FacebookBot
+Disallow: /
+
+# Apple Intelligence trenovani
+User-agent: Applebot-Extended
+Disallow: /
+
+# Cohere
+User-agent: cohere-ai
+Disallow: /
+
+# Cohere trenovani
+User-agent: cohere-training-data-crawler
+Disallow: /
+
+# Allen Institute for AI
+User-agent: AI2Bot
+Disallow: /
+
+# Mistral AI
+User-agent: MistralAI-User
+Disallow: /
+
+# DuckDuckGo AI
+User-agent: DuckAssistBot
+Disallow: /
+
+# You.com
+User-agent: YouBot
+Disallow: /
+
+# Diffbot knowledge graph
+User-agent: Diffbot
+Disallow: /
+
+# Timpi
+User-agent: Timpibot
+Disallow: /
+
+# Velen AI
+User-agent: VelenPublicWebCrawler
+Disallow: /
+
+# ImageSift / AI
+User-agent: ImagesiftBot
+Disallow: /
 
 Sitemap: https://historie-loterie.cz/sitemap.xml
