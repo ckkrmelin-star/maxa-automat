@@ -1,23 +1,52 @@
-// Hlavní Worker skript — kanonizace URL (P1 SEO audit 29.12.2026):
-//  1) http → https (301) — Google zatím indexoval http variantu homepage
-//  2) www → non-www (301) — konsolidace kanonického hostitele
+// Hlavní Worker skript — SEO kanonizace URL:
+//  1) http → https (301)
+//  2) www.historie-loterie.cz → historie-loterie.cz (301)
+//  3) *.workers.dev (duplicitní hostitel) → historie-loterie.cz (301)
+//  4) /stranka.html → /stranka a /stranka/ → /stranka (301),
+//     aby Cloudflare Assets nevracel dočasné 307.
 // Vše ostatní obsluhuje statický assets binding (pretty URLs, 404 handling).
 // run_worker_first: true — worker vidí KAŽDÝ požadavek (jinak by assets
-// obsloužily http/www varianty dřív, než by redirect proběhl).
+// obsloužily http/www/... varianty dřív, než by redirect proběhl).
+
+const PRIMARY_HOST = "historie-loterie.cz";
+
 export default {
   async fetch(request, env) {
     try {
       const url = new URL(request.url);
+      const host = url.hostname.toLowerCase();
 
-      const presmerovat =
+      // 1) Kanonické schéma a hostitel.
+      const needsHostRedirect =
         url.protocol !== "https:" ||
-        url.hostname === "www.historie-loterie.cz";
+        host === `www.${PRIMARY_HOST}` ||
+        host.endsWith(".workers.dev");
 
-      if (presmerovat) {
-        const nova = new URL(url.toString());
-        nova.protocol = "https:";
-        nova.hostname = "historie-loterie.cz";
-        return Response.redirect(nova.toString(), 301);
+      if (needsHostRedirect) {
+        const target = new URL(url.toString());
+        target.protocol = "https:";
+        target.hostname = PRIMARY_HOST;
+        target.port = "";
+        return Response.redirect(target.toString(), 301);
+      }
+
+      // 2) Kanonická cesta: bez .html přípony a bez koncového lomítka.
+      //    Kořen "/" se zachovává; query string zůstává nedotčen.
+      if (request.method === "GET" || request.method === "HEAD") {
+        let canonicalPath = null;
+
+        if (/\.html$/i.test(url.pathname)) {
+          const bezPripony = url.pathname.replace(/\.html$/i, "");
+          canonicalPath = bezPripony === "/index" ? "/" : bezPripony;
+        } else if (url.pathname.length > 1 && url.pathname.endsWith("/")) {
+          canonicalPath = url.pathname.replace(/\/+$/, "");
+        }
+
+        if (canonicalPath !== null && canonicalPath !== url.pathname) {
+          const target = new URL(url.toString());
+          target.pathname = canonicalPath;
+          return Response.redirect(target.toString(), 301);
+        }
       }
 
       if (!env.ASSETS || typeof env.ASSETS.fetch !== "function") {
