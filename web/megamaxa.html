@@ -29,13 +29,80 @@
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <meta name="theme-color" content="#0b1120" />
-  <link rel="stylesheet" href="/css/spolecne.css?v=20260101" />
+  <link rel="stylesheet" href="/css/spolecne.css" />
   <style>
     .draw-strip { display: flex; flex-wrap: wrap; gap: 0.8rem; }
     .draw-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.6rem 0.9rem; min-width: 200px; }
     .draw-meta { display: flex; justify-content: space-between; font-size: 0.8rem; color: var(--text-dim); margin-bottom: 0.4rem; }
     .rodina-box { border: 1px solid rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); border-radius: 10px; padding: 0.6rem 1rem; font-size: 0.82rem; margin-bottom: 1rem; }
     .rodina-box a { color: var(--accent); text-decoration: none; font-weight: 600; }
+
+    /* Stejné styly karet jako ostatní loterie na klasicka.js (ER / MR) */
+    .sekce h2 { display: flex; align-items: baseline; gap: 0.6rem; }
+    .sekce h2 .cislo {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 26px; height: 26px; border-radius: 7px;
+      background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4);
+      color: var(--accent); font-size: 0.82rem; font-weight: 700;
+    }
+    .dva-sloupce { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 1rem; }
+    .kgrid { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+    .sort-bar { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.5rem 0 0.6rem; }
+    .sort-btn {
+      padding: 0.22rem 0.65rem; font-size: 0.76rem; border-radius: 8px;
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text-dim); cursor: pointer; font-family: inherit;
+    }
+    .sort-btn:hover { border-color: var(--accent); color: var(--text); }
+    .sort-btn.active {
+      background: rgba(56, 189, 248, 0.15); border-color: rgba(56, 189, 248, 0.5);
+      color: var(--accent); font-weight: 700;
+    }
+    .kball {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 32px; height: 32px; border-radius: 50%;
+      background: var(--bg); border: 1px solid var(--border);
+      color: var(--text); font-weight: 700; font-size: 0.78rem;
+      cursor: pointer; transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .kball:hover { border-color: var(--accent); }
+    .kball.drawn { box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.5); }
+    .kball.vybrano { background: var(--accent); border-color: var(--accent); color: #06121f; }
+    .kball.vybrano.drawn { box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.9); }
+
+    /* Přepínač dne losování nad mřížkou — stejný vzor jako Eurojackpot / Sportka */
+    .den-bar {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 0.7rem 1rem; margin-bottom: 1rem;
+    }
+    .den-bar .label { font-size: 0.82rem; color: var(--text-dim); margin-right: 0.4rem; font-weight: 600; }
+    .den-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-dim);
+      border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.84rem;
+      font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .den-btn:hover { border-color: var(--accent); color: var(--text); }
+    .den-btn.active { background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent); }
+    .den-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .den-info { font-size: 0.78rem; color: var(--text-dim); margin-left: auto; }
+
+    /* Aby široké tabulky (11 sloupců u režimů) neprotahovaly track mřížky na mobilu */
+    .cards-grid > .card { min-width: 0; }
+
+    @media (max-width: 640px) {
+      .cards-grid { grid-template-columns: minmax(0, 1fr); }
+      .dva-sloupce { grid-template-columns: 1fr; gap: 0.7rem; }
+      .den-bar {
+        position: sticky; top: 0; z-index: 20;
+        flex-wrap: nowrap; overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding: 0.55rem 0.7rem; margin-bottom: 0.7rem;
+      }
+      .den-bar .label { font-size: 0.75rem; white-space: nowrap; }
+      .den-btn { padding: 0.3rem 0.75rem; font-size: 0.76rem; white-space: nowrap; }
+      .den-info { display: none; }
+    }
   </style>
 <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "963a9c5f2a4f4ae3869b65195c8950cc"}'></script>
@@ -74,6 +141,14 @@
       analýzy historických dat. Nejde o předpověď budoucích tahů ani sázkové poradenství.
     </div>
 
+    <div class="den-bar" id="denBar" style="display:none;">
+      <span class="label">📅 Losování:</span>
+      <button class="den-btn active" data-den="vše" type="button">Celá historie</button>
+      <button class="den-btn" data-den="čtvrtek" type="button">Pouze čtvrteční losování</button>
+      <button class="den-btn" data-den="neděle" type="button">Pouze nedělní losování</button>
+      <span class="den-info" id="denInfo"></span>
+    </div>
+
     <main class="cards-grid" id="cardsGrid"></main>
 
     <footer>
@@ -88,6 +163,6 @@
     window.poOdhlaseni = () => window.nactiDataLoterie();
   </script>
   <script src="/js/sdilene.js"></script>
-  <script src="/js/klasicka.js?v=20260101"></script>
+  <script src="/js/klasicka.js?v=20260101-2"></script>
 </body>
 </html>
