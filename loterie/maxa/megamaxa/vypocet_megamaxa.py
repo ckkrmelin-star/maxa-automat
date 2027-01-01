@@ -645,18 +645,27 @@ def main():
         "neděle": analyza_ne,
     }
 
-    top = analyza_all["statistiky"]["nejcastejsi"]
-    bot = analyza_all["statistiky"]["nejmene"]
-    gapy_mm = [{"cislo": g["cislo"], "mezera": g["mezera"]}
-               for g in analyza_all["gapy"]["aktualni_top"][:5]]
-    payload_free = {
-        "loteria": NAZEV,
-        "cas_vypoctu": cas_ted,
-        "celkem_tahu": len(tahy),
-        "historie_2": [tvar(t) for t in reversed(tahy[-2:])],
-        "top_nejcastejsi": [{"cislo": x["cislo"], "pocet": x["pocet"]} for x in top[:5]],
-        "nejmene_tazene": [{"cislo": x["cislo"], "pocet": x["pocet"]} for x in bot[:5]],
-        "nejdelsi_gapy": gapy_mm,
+    def free_balicek(tahy_r, an):
+        return {
+            "cas_vypoctu": cas_ted,
+            "celkem_tahu": len(tahy_r),
+            "historie_2": [tvar(t) for t in reversed(tahy_r[-2:])],
+            "top_nejcastejsi": [{"cislo": x["cislo"], "pocet": x["pocet"]}
+                                for x in an["statistiky"]["nejcastejsi"][:5]],
+            "nejmene_tazene": [{"cislo": x["cislo"], "pocet": x["pocet"]}
+                               for x in an["statistiky"]["nejmene"][:5]],
+            "nejdelsi_gapy": [{"cislo": g["cislo"], "mezera": g["mezera"]}
+                              for g in an["gapy"]["aktualni_top"][:5]],
+        }
+
+    # FREE payload: kořen = celá historie (zpětná kompatibilita) + řetězce pro přepínač
+    payload_free = {"loteria": NAZEV}
+    payload_free.update(free_balicek(tahy, analyza_all))
+    payload_free["retezce_meta"] = payload_pro["retezce_meta"]
+    payload_free["retezce"] = {
+        "vše": free_balicek(retezce["vše"], analyza_all),
+        "čtvrtek": free_balicek(retezce["čtvrtek"], analyza_ct) if analyza_ct else None,
+        "neděle": free_balicek(retezce["neděle"], analyza_ne) if analyza_ne else None,
     }
 
     print(f"chi² = {analyza_all['statistiky']['chi2']['statistika']} (p = {analyza_all['statistiky']['chi2']['p']})")

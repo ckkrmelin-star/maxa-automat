@@ -12,7 +12,8 @@
 (function () {
   "use strict";
 
-  let _mmData = null;
+  let _mmLastData = null;
+  let _mmZnovu = null;
   let _mmRezim = "vše";
   let _mmDenWired = false;
 
@@ -160,20 +161,21 @@
       prekresli();
     }
 
-    function syncMmDenBar(maRetezce, d, aktivniRezim, view) {
+    function syncMmDenBar(zobrazit, d, aktivniRezim, view) {
       const bar = document.getElementById("denBar");
       if (!bar) return;
-      if (!maRetezce) { bar.style.display = "none"; return; }
+      if (!zobrazit) { bar.style.display = "none"; return; }
       bar.style.display = "flex";
       const labels = {
         "vše": "Celá historie",
         "čtvrtek": "Pouze čtvrteční losování",
         "neděle": "Pouze nedělní losování",
       };
+      const rt = (d && d.retezce && typeof d.retezce === "object") ? d.retezce : null;
       bar.querySelectorAll("[data-den]").forEach((btn) => {
         const k = btn.getAttribute("data-den");
         btn.classList.toggle("active", k === aktivniRezim);
-        btn.disabled = !d.retezce[k];
+        btn.disabled = !(rt && rt[k]) && k !== "vše";
       });
       const info = document.getElementById("denInfo");
       if (info) {
@@ -189,31 +191,49 @@
       bar.querySelectorAll("[data-den]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const k = btn.getAttribute("data-den");
-          if (!k || k === _mmRezim || !_mmData || !_mmData.retezce || !_mmData.retezce[k]) return;
+          if (!k || k === _mmRezim) return;
+          const rt = _mmLastData && _mmLastData.retezce;
+          if (rt && !rt[k]) return;
+          if (!rt && k !== "vše") return;
           _mmRezim = k;
-          renderPRO(_mmData);
+          if (_mmZnovu) _mmZnovu();
         });
       });
     }
 
     function renderFREE(freeData) {
       const grid = document.getElementById("cardsGrid");
-      syncMmDenBar(false);
-      const top = freeData.top_nejcastejsi || [];
-      const bot = freeData.nejmene_tazene || [];
-      const gapy = freeData.nejdelsi_gapy || [];
+      const MM = LOTERIE === "megamaxa";
+      _mmLastData = freeData;
+      _mmZnovu = () => renderFREE(freeData);
+
+      const maRetezce = MM && freeData.retezce && typeof freeData.retezce === "object";
+      const aktivniRezim = (maRetezce && freeData.retezce[_mmRezim]) ? _mmRezim : "vše";
+      _mmRezim = aktivniRezim;
+      const src = (maRetezce && freeData.retezce[aktivniRezim]) ? freeData.retezce[aktivniRezim] : freeData;
+      const view = Object.assign({}, freeData, src);
+      wireMmDenBar();
+      syncMmDenBar(MM, freeData, aktivniRezim, view);
+      if (MM && badge) {
+        badge.textContent = `${(view.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
+      }
+      const rozsahTxt = aktivniRezim === "čtvrtek" ? "pouze čtvrtek" : (aktivniRezim === "neděle" ? "pouze neděle" : "celá historie");
+
+      const top = view.top_nejcastejsi || [];
+      const bot = view.nejmene_tazene || [];
+      const gapy = view.nejdelsi_gapy || [];
       grid.innerHTML = `
-        ${renderKontrola(freeData.kontrola)}
+        ${renderKontrola(view.kontrola)}
         <div class="card span-full">
           <h2>📅 Poslední tahy</h2>
-          ${tahStripka(freeData.historie_2)}
+          ${tahStripka(view.historie_2)}
         </div>
         <div class="card">
-          <h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
+          <h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
           ${top.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
         </div>
         <div class="card">
-          <h2>❄️ Nejméně tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
+          <h2>❄️ Nejméně tažená <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
           ${bot.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
         </div>
         <div class="card">
@@ -229,7 +249,8 @@
       const grid = document.getElementById("cardsGrid");
       const LOTERIE = window.LOTERIE;
       const MM = LOTERIE === "megamaxa"; // Mega Maxa: čistší profil bez kosmetiky
-      _mmData = d;
+      _mmLastData = d;
+      _mmZnovu = () => renderPRO(d);
 
       // Mega Maxa: volba řetězce v liště #denBar nad mřížkou (vzor Eurojackpot / Sportka)
       const maRetezce = MM && d.retezce && typeof d.retezce === "object";
