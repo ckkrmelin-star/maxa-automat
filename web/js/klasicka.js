@@ -12,6 +12,9 @@
 (function () {
   "use strict";
 
+  let _mmPayload = null;
+  let _mmRezim = "vše";
+
   window.nactiDataLoterie = async function () {
     const LOTERIE = window.LOTERIE;
     const INFO = window.LOTERIE_INFO[LOTERIE] || {};
@@ -45,8 +48,9 @@
         const drawn = poslCisla.includes(x.cislo) ? " drawn" : "";
         return `<button type="button" class="kball${drawn}" data-c="${x.cislo}" title="${x.posledni_vyskyt ? "naposledy " + x.posledni_vyskyt + " (gap " + x.gap + ")" : "ještě nepadlo"}">${x.cislo}</button>`;
       };
+      const _mm = window.LOTERIE === "megamaxa";
       return `
-        <div class="card span-full" id="kontrolaKarta">
+        <div class="card${_mm ? "" : " span-full"}" id="kontrolaKarta">
           <h2>🎟️ Kontrola vlastních čísel <small style="color:var(--text-dim)">— z posledního tahu</small></h2>
           <div class="popis">Poslední tah (<b>${posl.datum || "?"}</b>): ${window.kouleRadek(poslCisla, "sm")}${(posl.extra || []).length ? ` ${window.kouleRadek(posl.extra, "extra sm")}` : ""}</div>
           <div class="popis" style="margin-top:0.5rem;">Klikni na svá čísla (max 7) — <span style="color:var(--green);">zelený rámeček</span> = padlo v posledním tahu:</div>
@@ -158,12 +162,13 @@
 
     function renderFREE(freeData) {
       const grid = document.getElementById("cardsGrid");
+      const MM = window.LOTERIE === "megamaxa";
       const top = freeData.top_nejcastejsi || [];
       const bot = freeData.nejmene_tazene || [];
       const gapy = freeData.nejdelsi_gapy || [];
       grid.innerHTML = `
         ${renderKontrola(freeData.kontrola)}
-        <div class="card span-full">
+        <div class="card${MM ? "" : " span-full"}">
           <h2>📅 Poslední tahy</h2>
           ${tahStripka(freeData.historie_2)}
         </div>
@@ -179,35 +184,68 @@
           <h2>⏳ Nejdelší gap <small style="color:var(--text-dim)">(nejdéle nepadlá)</small></h2>
           ${gapy.length ? gapy.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.mezera} t.</b></span>`).join("") : "—"}
         </div>
-        <div class="card span-full">${paywall(LOTERIE === "megamaxa"
+        <div class="card${MM ? "" : " span-full"}">${paywall(LOTERIE === "megamaxa"
           ? "Předplatné Mega Maxy odemkne: rozbor posledního tahu, Markovovy následníce, ortogonální rozpis 9 čísel, ML logistickou regresi a FFT spektrální analýzu cyklů, křížový konsenzus 10 sledovaných sekcí, základní konsenzus, HOT/COLD výběr, nejčastější dvojice a statistiky Mega čísla, EMA trendy a momentum, sedminy, vlna & momentum a režimy všech 49 čísel."
           : "Rozbor tahu, Markovovi následníci, vlna & momentum, Sniper, turnaj strategií (2 sloupce), odchylky přechodů i poziční analýza.")}</div>`;
     }
 
     function renderPRO(d) {
       const grid = document.getElementById("cardsGrid");
-      const s = d.statistiky || {};
-      const p = d.predikce || {};
-      const g = d.gapy || {};
-      const extraNazev = (d.pravidla || {}).extra_nazev;
-      const MM = window.LOTERIE === "megamaxa"; // Mega Maxa: čistší profil bez kosmetiky
+      const LOTERIE = window.LOTERIE;
+      const MM = LOTERIE === "megamaxa"; // Mega Maxa: čistší profil bez kosmetiky
+      _mmPayload = d;
+
+      // Mega Maxa: volba řetězce (celá historie / čtvrtek / neděle) jako u Maxy 2× denně
+      const maRetezce = MM && d.retezce && typeof d.retezce === "object";
+      const aktivniRezim = (maRetezce && d.retezce[_mmRezim]) ? _mmRezim : "vše";
+      _mmRezim = aktivniRezim;
+      const src = (maRetezce && d.retezce[aktivniRezim]) ? d.retezce[aktivniRezim] : d;
+      // sloučíme meta z kořene (název/pravidla) s daty vybraného řetězce
+      const view = Object.assign({}, d, src);
+
+      const s = view.statistiky || {};
+      const p = view.predikce || {};
+      const g = view.gapy || {};
+      const extraNazev = (view.pravidla || d.pravidla || {}).extra_nazev;
       const cards = [];
       let mmRezimyData = null;
       let mmRezimyRadek = null;
 
+      if (maRetezce) {
+        const meta = d.retezce_meta || {};
+        const btn = (k, label, n) => {
+          const active = aktivniRezim === k ? "active" : "";
+          const dis = (d.retezce[k] ? "" : "disabled");
+          const count = (typeof n === "number") ? ` <small style=\"opacity:.75\">(${n})</small>` : "";
+          return `<button type=\"button\" class=\"regime-btn ${active}\" data-mmrezim=\"${k}\" ${dis}>${label}${count}</button>`;
+        };
+        const nazevRezim = aktivniRezim === "čtvrtek" ? "Pouze čtvrteční losování" : (aktivniRezim === "neděle" ? "Pouze nedělní losování" : "Celá historie");
+        cards.push(`
+        <div class="card" id="mmRezimCard">
+          <h2>📅 Výběr řetězce losování</h2>
+          <div class="popis">Rozlišení jako u Maxy 2× denně – můžete přepínat mezi celou historií a losováním podle dne v týdnu (stejně jako odpoledne/večer).</div>
+          <div class="regime-btns" style="margin:0.7rem 0; display:flex; gap:0.5rem; flex-wrap:wrap;">
+            ${btn("vše", "Celá historie", meta.vse)}
+            ${btn("čtvrtek", "Pouze čtvrteční losování", meta.ctvrtek)}
+            ${btn("neděle", "Pouze nedělní losování", meta.nedele)}
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-dim);">Aktivní řetězec: <b style="color:var(--text);">${nazevRezim}</b> · ${view.celkem_tahu || 0} tahů</div>
+        </div>`);
+      }
+
       // ---- Rozbor posledního tahu (ER/MR) ----
-      if (d.rozbor_posledniho_tahu) {
-        const rz = d.rozbor_posledniho_tahu;
+      if (view.rozbor_posledniho_tahu) {
+        const rz = view.rozbor_posledniho_tahu;
         const rowsR = (rz.detail || []).map((x) => `
           <tr><td>${window.koule(x.cislo)}</td>
           <td>#${x.poradi_freq} <small>(${x.celkem_padlo}×)</small></td>
           <td><b>${x.gap_pred_tahem != null ? x.gap_pred_tahem : "—"}</b></td>
           <td>${x.nejsilnejsi_prechod ? `${window.koule(x.nejsilnejsi_prechod.na, "extra sm")} <small>(${x.nejsilnejsi_prechod.pocet}×)</small>` : "—"}</td></tr>`).join("");
         cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🔍 Rozbor posledního tahu</h2>
             <div class="popis">Datum: <b>${rz.datum || "?"}</b></div>
-            <div style="margin:0.4rem 0 0.7rem;">${window.kouleRadek(rz.cisla || [])}${(rz.extra || []).length ? ` ${(d.pravidla || {}).extra_nazev ? `<small style="color:var(--text-dim);">${(d.pravidla || {}).extra_nazev}: </small>` : ""}${window.kouleRadek(rz.extra, "extra")}` : ""}</div>
+            <div style="margin:0.4rem 0 0.7rem;">${window.kouleRadek(rz.cisla || [])}${(rz.extra || []).length ? ` ${(view.pravidla || d.pravidla || {}).extra_nazev ? `<small style="color:var(--text-dim);">${(view.pravidla || d.pravidla || {}).extra_nazev}: </small>` : ""}${window.kouleRadek(rz.extra, "extra")}` : ""}</div>
             <div style="overflow-x:auto;">
             <table><thead><tr><th>Číslo</th><th>Pořadí frekv.</th><th>Gap před tahem</th><th>Nejsilnější přechod</th></tr></thead>
             <tbody>${rowsR}</tbody></table></div>
@@ -215,12 +253,12 @@
       }
 
       // ---- Markovovi následníci (po posledním tahu) ----
-      if (d.markov_posledni && d.markov_posledni.length) {
+      if (view.markov_posledni && view.markov_posledni.length) {
         cards.push(`
           <div class="card">
             <h2>➡️ Markovovi následníci (po posledním tahu)</h2>
             <div class="popis">Nejčastější pokračování čísel z posledního tahu v dalším tahu.</div>
-            ${(d.markov_posledni || []).map((m) => `
+            ${(view.markov_posledni || []).map((m) => `
               <div style="margin:0.35rem 0;">
                 ${window.koule(m.z)} → ${(m.naslednici || []).map((n) => window.koule(n.cislo, "extra") + `<small style="color:var(--text-dim);">(${n.pocet}×) </small>`).join("")}
               </div>`).join("")}
@@ -228,8 +266,8 @@
       }
 
       // ---- 1. Odchylky přechodů od rovnoměrnosti (ER/MR profil) ----
-      if (d.prechody_odchylky) {
-        const pd = d.prechody_odchylky;
+      if (view.prechody_odchylky) {
+        const pd = view.prechody_odchylky;
         const radekP = (x) => `<tr>
           <td>${window.koule(x.a, "sm")} → ${window.koule(x.b, "sm")}</td>
           <td><b>${x.pocet}×</b></td><td>${x.ocekavano}×</td>
@@ -241,7 +279,7 @@
         const cile = (pd.atypicke_cile || []).map((x) =>
           `<span class="pill">${window.koule(x.cislo, "sm")}<small>Σz ${x.suma_z}</small></span>`).join("");
         cards.push(`
-          <div class="card sekce span-full">
+          <div class="card sekce${MM ? "" : " span-full"}">
             <h2>⚡ Odchylky přechodů od rovnoměrnosti</h2>
             <div class="popis">
               Markovovy přechody a→b mezi sousedními tahy vs očekávaná hodnota
@@ -264,14 +302,14 @@
       }
 
       // ---- 2. Poziční analýza (ER/MR profil) ----
-      if (d.pozicni_analyza) {
-        const pa = d.pozicni_analyza;
+      if (view.pozicni_analyza) {
+        const pa = view.pozicni_analyza;
         const radekPoz = (z) => (z || []).map((x) => `
           <tr><td><b>${x.pozice}.</b></td>
           <td>${(x.top || []).map((t) => `${window.koule(t.cislo, "sm")} <small>${t.pocet}× (${t.podil_pct}%)</small>`).join(" ")}</td></tr>`).join("");
         const hlavaPoz = `<thead><tr><th style="width:60px">Pozice</th><th>Nejčastější čísla</th></tr></thead>`;
         cards.push(`
-          <div class="card sekce span-full">
+          <div class="card sekce${MM ? "" : " span-full"}">
             <h2>📊 Poziční analýza</h2>
             <div class="popis">Nejčastější čísla na jednotlivých pozicích (${pa.n} tahů). Seřazená pozice = vzestupné pořadí v tahu; pořadí tažení = místo v sledu z osudu.</div>
             <div class="dva-sloupce">
@@ -289,11 +327,11 @@
       }
 
       // ---- Ortogonální rozpis (Mega Maxa): 3 pilíře bez duplicit ----
-      if (MM && d.vlna_momentum && d.vlna_momentum["vše"] && (d.vlna_momentum["vše"].tabulka || []).length) {
-        const rows = d.vlna_momentum["vše"].tabulka;
+      if (MM && view.vlna_momentum && view.vlna_momentum["vše"] && (view.vlna_momentum["vše"].tabulka || []).length) {
+        const rows = view.vlna_momentum["vše"].tabulka;
         // kolikrát je číslo následníkem čísel Z posledního tahu (Markov zdroje)
         const mkv = {};
-        (d.markov_posledni || []).forEach((m) => (m.naslednici || []).forEach((n) => {
+        (view.markov_posledni || []).forEach((m) => (m.naslednici || []).forEach((n) => {
           mkv[n.cislo] = (mkv[n.cislo] || 0) + n.pocet;
         }));
         const used = new Set();
@@ -306,7 +344,7 @@
         const cold = rows.filter((x) => !used.has(x.cislo))
           .sort((a, b) => b.gap - a.gap || b.hazard - a.hazard)
           .slice(0, 3);
-        const zdroj = d.rozbor_posledniho_tahu || {};
+        const zdroj = view.rozbor_posledniho_tahu || {};
         const sloupec = (nazev, cisla, barva) => `
           <div style="border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:0.6rem 0.8rem; background:rgba(56,189,248,0.05);">
             <div style="font-size:0.75rem; font-weight:700; margin-bottom:0.45rem;">${nazev}</div>
@@ -330,15 +368,15 @@
       }
 
       // ---- ML Logistická regrese (L2) & FFT cykly (Mega Maxa) ----
-      if (MM && d.ml_fft) {
-        const mf = d.ml_fft;
+      if (MM && view.ml_fft) {
+        const mf = view.ml_fft;
         const mlRadky = (mf.ml_top || []).map((x) => `
           <tr><td>${window.koule(x.cislo, "sm")}</td><td><b>${x.pravd_pct} %</b></td></tr>`).join("");
         const fftRadky = (mf.fft_top || []).map((x) => `
           <tr><td>${window.koule(x.cislo, "sm")}</td><td>~${x.perioda} tahů</td>
           <td>${x.sila_pct} %</td><td>${x.gap}</td></tr>`).join("");
         cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🤖 ML Logistická regrese (L2 regularizace) &amp; FFT Spektrální analýza cyklů</h2>
             <div class="popis">${mf.popis || ""}</div>
             <div class="dva-sloupce">
@@ -357,8 +395,8 @@
       }
 
       // ---- Křížový konsenzus 10 sekcí (Mega Maxa) ----
-      if (MM && d.krizovy_konsenzus) {
-        const kk = d.krizovy_konsenzus;
+      if (MM && view.krizovy_konsenzus) {
+        const kk = view.krizovy_konsenzus;
         const nazvySekci = (c) => (kk.sekce || [])
           .filter((s) => (s.cisla || []).includes(c))
           .map((s) => s.nazev).join(" · ");
@@ -369,7 +407,7 @@
           <td>${x.gap != null ? x.gap : "—"}</td>
           <td style="font-size:0.72rem; color:var(--text-dim);">${nazvySekci(x.cislo)}</td></tr>`).join("");
         cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🎯 Křížový konsenzus 10 sledovaných sekcí — vyvážené váhy (EMA + Přechody + Gapy)</h2>
             <div class="popis">Syntéza 10 sekcí · Automatický vážený průnik 10 klíčových sekcí reportu
             se zesílenou regresní pojistkou dlouhých mezer (gapů) a sjednocenou vahou EMA trendů —
@@ -383,9 +421,9 @@
 
       if (!MM && d.historie_10 && d.historie_10.length) {
         cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>Poslední tahy (10) · ${d.obdobi ? d.obdobi.od + " – " + d.obdobi.do : ""}</h2>
-            ${tahStripka(d.historie_10, extraNazev)}
+            ${tahStripka(view.historie_10, extraNazev)}
           </div>`);
       }
 
@@ -431,15 +469,15 @@
       cards.push(`
         <div class="card">
           <h2>🔗 Nejčastější dvojice</h2>
-          <table><tbody>${(d.dvojice || []).map((x) =>
+          <table><tbody>${(view.dvojice || []).map((x) =>
             `<tr><td>${window.kouleRadek(x.cisla, "sm")}</td><td><b>${x.pocet}×</b> společně</td></tr>`).join("")}</tbody></table>
         </div>`);
 
-      if (d.extra_statistiky && d.extra_statistiky.nejcastejsi) {
-        const e = d.extra_statistiky;
+      if (view.extra_statistiky && view.extra_statistiky.nejcastejsi) {
+        const e = view.extra_statistiky;
         cards.push(`
           <div class="card">
-            <h2>⭐ ${(d.pravidla || {}).extra_nazev || "Extra čísla"} (rozsah ${e.rozsah || "?"})</h2>
+            <h2>⭐ ${(view.pravidla || d.pravidla || {}).extra_nazev || "Extra čísla"} (rozsah ${e.rozsah || "?"})</h2>
             ${(e.nejcastejsi || []).map((x) => `<span class="pill">${window.koule(x.cislo, "extra sm")}<b>${x.pocet}×</b></span>`).join("")}
             ${e.posledni && e.posledni.length ? `<div class="popis" style="margin-top:0.5rem;">Poslední: ${window.kouleRadek(e.posledni, "extra")}</div>` : ""}
           </div>`);
@@ -447,35 +485,35 @@
 
       // ---- volitelné karty dle filozofie loterie (maxa rodina: MM) ----
 
-      if (d.ema_trendy && d.ema_trendy.ema20_top) {
+      if (view.ema_trendy && view.ema_trendy.ema20_top) {
         cards.push(`
           <div class="card">
             <h2>📈 EMA trendy &amp; momentum</h2>
-            <div class="popis">${(d.ema_trendy || {}).popis || ""}</div>
+            <div class="popis">${(view.ema_trendy || {}).popis || ""}</div>
             <div class="popis">EMA 20 top:</div>
-            <div>${window.kouleRadek((d.ema_trendy.ema20_top || []).slice(0, 8))}</div>
+            <div>${window.kouleRadek((view.ema_trendy.ema20_top || []).slice(0, 8))}</div>
             <div class="popis" style="margin-top:0.6rem;">Momentum (EMA20 vs EMA50):</div>
-            <div>${window.kouleRadek((d.ema_trendy.momentum_top || []).slice(0, 8), "extra")}</div>
+            <div>${window.kouleRadek((view.ema_trendy.momentum_top || []).slice(0, 8), "extra")}</div>
           </div>`);
       }
 
-      if (Array.isArray(d.sedminy) && d.sedminy.length) {
+      if (Array.isArray(view.sedminy) && view.sedminy.length) {
         cards.push(`
           <div class="card">
             <h2>🧱 Sedminy (bloky 7 čísel)</h2>
             <div class="popis">Rovnoměrnost napříč bloky 7×7 — studené bloky vs horké bloky.</div>
-            <table><tbody>${(d.sedminy || []).map((s) =>
+            <table><tbody>${(view.sedminy || []).map((s) =>
               `<tr><td>${s.blok}</td><td><b>${s.pocet}×</b></td><td>průměr ${s.prumer} / tah</td></tr>`).join("")}</tbody></table>
           </div>`);
       }
 
       if (!MM && Array.isArray(d.turnaj) && d.turnaj.length) {
         cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🏆 Turnaj strategií (walk-forward)</h2>
             <div class="popis">Zpětný test: každá strategie typuje 6 čísel, měří se průměrná shoda s dalším tahem. Náhoda = 0,7347.</div>
             <table><thead><tr><th>#</th><th>Strategie</th><th>Průměr tref</th><th>Odchylka</th><th>3+ trefy</th><th>Bodů</th></tr></thead>
-            <tbody>${(d.turnaj || []).map((t, i) => `
+            <tbody>${(view.turnaj || []).map((t, i) => `
               <tr${i === 0 ? ' style="color:var(--accent); font-weight:700;"' : ""}>
                 <td>${i + 1}.</td><td>${t.strategie}</td><td><b>${(t.prumer || 0).toFixed(4)}</b></td>
                 <td>${(t.odchylka || 0) >= 0 ? "+" : ""}${(t.odchylka || 0).toFixed(4)}</td>
@@ -484,10 +522,10 @@
       }
 
       // ---- Vlna & Momentum (sdílený modul, dle losovací politiky) ----
-      if (d.vlna_momentum && d.vlna_momentum["vše"]) {
-        const v = d.vlna_momentum["vše"];
+      if (view.vlna_momentum && view.vlna_momentum["vše"]) {
+        const v = view.vlna_momentum["vše"];
         // ER/MR profil: bez rozpisů na skupiny (sází se přímo 7 čísel)
-        const profilRenta = !!(d.kontrola || d.sniper);
+        const profilRenta = !!(view.kontrola || view.sniper);
         const REZIM_BARVY = {
           "ROZJETA VLNA": "var(--green)",
           "ZDRAVY NAVRAT": "var(--blue)",
@@ -536,7 +574,7 @@
         if (profilRenta) {
           // ER/MR: všechna čísla + přepínatelné řazení
           cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🌊 Režimy čísel — všechna čísla (${(v.tabulka || []).length})</h2>
             <div class="popis">Řazení přepneš tlačítky (číselné sloupce sestupně, Číslo vzestupně).</div>
             <div class="sort-bar" id="rezimySort">
@@ -572,7 +610,7 @@
             ["mkv", "MKV"], ["skore", "Skóre"],
           ];
           cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🌊 Režimy čísel — všechna čísla (${(v.tabulka || []).length})</h2>
             <div class="popis">Klikni na záhlaví sloupce = řazení (opakovaným kliknutím přepneš
             směr). Okna = četnosti výskytu v posledních 20/50/100/500 tazích;
@@ -591,8 +629,8 @@
       }
 
       // ---- Sniper (ER/MR): k čísel s nejvyšším skóre vlny ----
-      if (d.sniper && d.sniper.cisla && d.sniper.cisla.length) {
-        const sn = d.sniper;
+      if (view.sniper && view.sniper.cisla && view.sniper.cisla.length) {
+        const sn = view.sniper;
         const REZIM_BARVY_SN = {
           "ROZJETA VLNA": "var(--green)", "ZDRAVY NAVRAT": "var(--blue)",
           "ZMRZLE": "var(--red)", "UTLUM": "var(--amber)",
@@ -603,7 +641,7 @@
           <td>${x.ema}</td><td>${x.mom > 0 ? "+" : ""}${x.mom}</td>
           <td>${x.hazard}</td><td>${x.gap}</td><td><b>${x.skore}</b></td></tr>`).join("");
         cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🎯 Sniper ${sn.cisla.length} — přesná sestava</h2>
             <div class="popis">${sn.popis || ""}</div>
             <div style="margin:0.5rem 0 0.7rem;">${window.kouleRadek(sn.cisla)}</div>
@@ -614,8 +652,8 @@
       }
 
       // ---- Turnaj strategií T1–T5 (ER/MR): vítěz + max 2 sloupce ----
-      if (d.turnaj_strategii && d.turnaj_strategii["vše"]) {
-        const tr = d.turnaj_strategii["vše"];
+      if (view.turnaj_strategii && view.turnaj_strategii["vše"]) {
+        const tr = view.turnaj_strategii["vše"];
         const radkyT = (tr.strategie || []).map((s) => `
           <tr>
             <td><b>${s.kod}</b></td>
@@ -630,7 +668,7 @@
           </div>`).join("");
         const bt = tr.backtest || {};
         cards.push(`
-          <div class="card span-full">
+          <div class="card${MM ? "" : " span-full"}">
             <h2>🏆 Turnaj strategií (T1–T5) — 2 sloupce</h2>
             <div class="popis">
               5 strategií turnaje vybírá sloupce ${((tr.strategie || [{}])[0].cisla || []).length} čísel.
@@ -645,17 +683,29 @@
       }
 
       if (!MM) cards.push(`
-        <div class="card span-full">
+        <div class="card${MM ? "" : " span-full"}">
           <h2>🧪 Chi² test rovnoměrnosti</h2>
           <p>Statistika: <b>${(s.chi2 || {}).statistika}</b> · p-hodnota: <b>${(s.chi2 || {}).p}</b></p>
           <p class="popis">${(s.chi2 || {}).zaver || ""}</p>
         </div>`);
 
-      cards.unshift(renderKontrola(d.kontrola));
+      cards.unshift(renderKontrola(view.kontrola));
       grid.innerHTML = cards.join("");
-      wireKontrola(d.kontrola);
-      if (d.vlna_momentum && d.vlna_momentum["vše"]) {
-        wireRezimy(d.vlna_momentum["vše"]);
+      if (maRetezce) {
+        grid.querySelectorAll("[data-mmrezim]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const k = btn.getAttribute("data-mmrezim");
+            if (!k || k === _mmRezim || !d.retezce[k]) return;
+            _mmRezim = k;
+            renderPRO(d);
+            const top = document.getElementById("mmRezimCard");
+            if (top) top.scrollIntoView({ behavior: "smooth", block: "start" });
+          });
+        });
+      }
+      wireKontrola(view.kontrola);
+      if (view.vlna_momentum && view.vlna_momentum["vše"]) {
+        wireRezimy(view.vlna_momentum["vše"]);
       }
 
       // Mega Maxa: klikatelné řazení tabulky Režimy čísel (všechna čísla)
@@ -719,6 +769,8 @@
       let cloud = await window.fetchCloudPrediction();
       if (cloud && cloud.data && !cloud.data.predikce) cloud = cloud.data; // rozbalení řádku tabulky
       if (cloud && cloud.predikce) {
+        _mmPayload = cloud;
+        if (!(cloud.retezce && cloud.retezce[_mmRezim])) _mmRezim = "vše";
         badge.textContent = `${(cloud.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
         status.textContent = `Aktualizováno ${cloud.cas_vypoctu || ""} · PRO (${INFO.nazev || ""})`;
         renderPRO(cloud);

@@ -383,3 +383,23 @@ button, .den-btn, .btn-outline, .btn-primary {
   touch-action: manipulation;
 }
 body { -webkit-overflow-scrolling: touch; }
+
+/* ---- Přepínač řetězce Mega Maxa (styl jako Maxa 2× denně) ---- */
+.regime-btns { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.regime-btn {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 0.48rem 0.95rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.regime-btn:hover { border-color: var(--accent); color: var(--accent); }
+.regime-btn.active {
+  background: #1f6feb;
+  border-color: #58a6ff;
+  color: #fff;
+}
+.regime-btn:disabled { opacity: 0.45; cursor: not-allowed; }

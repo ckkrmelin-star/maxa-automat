@@ -67,14 +67,33 @@ def nacti_tahy():
         if len(cisla) != K_TAhu:
             continue
         mega = item.get("mega_cislo")
+        iso = item.get("iso_datum") or item.get("datum")
+        den = None
+        if iso:
+            try:
+                den = datetime.strptime(str(iso), "%Y-%m-%d").weekday()  # 0=po, 3=ct, 6=ne
+            except Exception:
+                den = None
         tahy.append({
             "datum": item.get("datum"),
-            "iso": item.get("iso_datum") or item.get("datum"),
+            "iso": iso,
             "cisla": sorted(cisla),
             "mega": int(mega) if mega is not None else None,
+            "den_tydne": den,
         })
     tahy.sort(key=lambda t: t["iso"] or "")
     return tahy
+
+
+def rozdel_retezce(tahy):
+    """Rozdělí tahy na celou historii / čtvrtek / neděli (jako Maxa 2× denně odpoledne/večer)."""
+    ct = [t for t in tahy if t.get("den_tydne") == 3]
+    ne = [t for t in tahy if t.get("den_tydne") == 6]
+    return {
+        "vše": tahy,
+        "čtvrtek": ct,
+        "neděle": ne,
+    }
 
 
 def hlavni_analyza(tahy):
@@ -552,6 +571,36 @@ def mega_analyza(tahy):
     }
 
 
+def _analyza_balicek(tahy, cas_ted, s_historii=True):
+    """Vypočítá kompletní analýzu pro jeden řetězec tahů (vše / čtvrtek / neděle)."""
+    analyza = hlavni_analyza(tahy)
+    mega = mega_analyza(tahy)
+
+    def tvar(t):
+        den = {3: "čtvrtek", 6: "neděle"}.get(t.get("den_tydne"), "tah")
+        return {"datum": t["datum"], "cas": den, "cisla": t["cisla"],
+                "extra": [t["mega"]] if t["mega"] is not None else []}
+
+    out = {
+        "cas_vypoctu": cas_ted,
+        "celkem_tahu": len(tahy),
+        "posledni_tah": tvar(tahy[-1]),
+    }
+    if s_historii:
+        out["historie_10"] = [tvar(t) for t in reversed(tahy[-10:])]
+    out.update(analyza)
+    out["extra_statistiky"] = mega
+    out["rozbor_posledniho_tahu"] = rozbor_posledniho_tahu(tahy)
+
+    # Vlna & Momentum (sdílený modul) pro tento řetězec — klíč "vše" = zde zvolený řetězec
+    out["vlna_momentum"] = vlna_momentum_loterie(
+        {"vše": [t["cisla"] for t in tahy]}, k=6, rozsah=49
+    )
+    out["krizovy_konsenzus"] = krizovy_konsenzus_10(analyza, out["vlna_momentum"])
+    out["ml_fft"] = ml_fft_analyza(tahy)
+    return out
+
+
 def main():
     print("=" * 60)
     print("  MEGA MAXA — VÝPOČET DLE FILOZOFIE MAXY")
@@ -559,12 +608,19 @@ def main():
     tahy = nacti_tahy()
     print(f"Načteno {len(tahy)} tahů ({tahy[0]['datum']} – {tahy[-1]['datum']}).")
 
-    analyza = hlavni_analyza(tahy)
-    mega = mega_analyza(tahy)
+    retezce = rozdel_retezce(tahy)
     cas_ted = datetime.now().strftime("%d.%m.%Y %H:%M")
 
+    # Hlavní (celá historie) + oddělené řetězce čtvrtek / neděle
+    analyza_all = _analyza_balicek(retezce["vše"], cas_ted, s_historii=True)
+    analyza_ct = _analyza_balicek(retezce["čtvrtek"], cas_ted, s_historii=True) if len(retezce["čtvrtek"]) >= 30 else None
+    analyza_ne = _analyza_balicek(retezce["neděle"], cas_ted, s_historii=True) if len(retezce["neděle"]) >= 30 else None
+
+    print(f"Řetězce: vše={len(retezce['vše'])}, čtvrtek={len(retezce['čtvrtek'])}, neděle={len(retezce['neděle'])}")
+
     def tvar(t):
-        return {"datum": t["datum"], "cas": "tah", "cisla": t["cisla"],
+        den = {3: "čtvrtek", 6: "neděle"}.get(t.get("den_tydne"), "tah")
+        return {"datum": t["datum"], "cas": den, "cisla": t["cisla"],
                 "extra": [t["mega"]] if t["mega"] is not None else []}
 
     payload_pro = {
@@ -572,26 +628,27 @@ def main():
         "rodina": "maxa",
         "cas_vypoctu": cas_ted,
         "celkem_tahu": len(tahy),
-        "historie_10": [tvar(t) for t in reversed(tahy[-10:])],
-        "posledni_tah": tvar(tahy[-1]),
+        "historie_10": analyza_all.get("historie_10", []),
+        "posledni_tah": analyza_all.get("posledni_tah"),
+        "retezce_meta": {
+            "vse": len(retezce["vše"]),
+            "ctvrtek": len(retezce["čtvrtek"]),
+            "nedele": len(retezce["neděle"]),
+        },
     }
-    payload_pro.update(analyza)
-    payload_pro["extra_statistiky"] = mega
-    payload_pro["rozbor_posledniho_tahu"] = rozbor_posledniho_tahu(tahy)
+    # zpětná kompatibilita: kořen = celá historie (stávající frontend)
+    payload_pro.update(analyza_all)
+    # nové: explicitní řetězce pro klikací přepínač
+    payload_pro["retezce"] = {
+        "vše": analyza_all,
+        "čtvrtek": analyza_ct,
+        "neděle": analyza_ne,
+    }
 
-    # Vlna & Momentum (sdílený modul, rodina Maxy)
-    payload_pro["vlna_momentum"] = vlna_momentum_loterie(
-        {"vše": [t["cisla"] for t in tahy]}, k=6, rozsah=49
-    )
-    # Křížový konsenzus 10 sekcí (průnik reportu pro příští tah)
-    payload_pro["krizovy_konsenzus"] = krizovy_konsenzus_10(analyza, payload_pro["vlna_momentum"])
-    # ML logistická regrese (L2) + FFT spektrální cykly
-    payload_pro["ml_fft"] = ml_fft_analyza(tahy)
-
-    top = analyza["statistiky"]["nejcastejsi"]
-    bot = analyza["statistiky"]["nejmene"]
+    top = analyza_all["statistiky"]["nejcastejsi"]
+    bot = analyza_all["statistiky"]["nejmene"]
     gapy_mm = [{"cislo": g["cislo"], "mezera": g["mezera"]}
-               for g in analyza["gapy"]["aktualni_top"][:5]]
+               for g in analyza_all["gapy"]["aktualni_top"][:5]]
     payload_free = {
         "loteria": NAZEV,
         "cas_vypoctu": cas_ted,
@@ -602,10 +659,14 @@ def main():
         "nejdelsi_gapy": gapy_mm,
     }
 
-    print(f"chi² = {analyza['statistiky']['chi2']['statistika']} (p = {analyza['statistiky']['chi2']['p']})")
-    print(f"Konsenzus: {analyza['predikce']['konsenzus']['cisla']}")
-    print(f"Turnaj (top 3): " + ", ".join(
-        f"{t['strategie']} ({t['prumer']:.4f})" for t in analyza["turnaj"][:3]))
+    print(f"chi² = {analyza_all['statistiky']['chi2']['statistika']} (p = {analyza_all['statistiky']['chi2']['p']})")
+    print(f"Konsenzus (vše): {analyza_all['predikce']['konsenzus']['cisla']}")
+    if analyza_ct:
+        print(f"Konsenzus (čtvrtek): {analyza_ct['predikce']['konsenzus']['cisla']}")
+    if analyza_ne:
+        print(f"Konsenzus (neděle): {analyza_ne['predikce']['konsenzus']['cisla']}")
+    print(f"Turnaj top 3 (vše): " + ", ".join(
+        f"{t['strategie']} ({t['prumer']:.4f})" for t in analyza_all["turnaj"][:3]))
 
     upload_do_supabase(payload_pro, payload_free)
     print("=" * 60)
