@@ -36,7 +36,7 @@
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 12px; padding: 0.7rem 1rem; margin-bottom: 1rem;
     }
-    .den-bar .label { font-size: 0.82rem; color: var(--text-dim); margin-right: 0.4rem; font-weight: 600; }
+    .den-bar .label { font-size: 0.82rem; color: var(--text-dim); margin-right: 0.4rem; font-weight: 600; white-space: nowrap; flex-shrink: 0; }
     .den-btn {
       background: var(--bg); border: 1px solid var(--border); color: var(--text-dim);
       border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.84rem;
@@ -44,7 +44,11 @@
     }
     .den-btn:hover { border-color: var(--accent); color: var(--text); }
     .den-btn.active { background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent); }
-    .den-info { font-size: 0.78rem; color: var(--text-dim); margin-left: auto; }
+    .den-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .den-info { font-size: 0.78rem; color: var(--text-dim); margin-left: auto; white-space: nowrap; }
+
+    /* Široké tabulky mají posuv uvnitř karty, nikdy neroztáhnou mřížku stránky */
+    .cards-grid > .card { min-width: 0; }
 
     .sekce h2 { display: flex; align-items: baseline; gap: 0.6rem; }
     .sekce h2 .cislo {
@@ -72,6 +76,7 @@
     .balls-grid .ball.sm { width: 23px; min-width: 23px; }
 
     @media (max-width: 640px) {
+      .cards-grid { grid-template-columns: minmax(0, 1fr); }
       .den-bar { position: sticky; top: 0; z-index: 20; flex-wrap: nowrap; overflow-x: auto; padding: 0.55rem 0.7rem; margin-bottom: 0.7rem; }
       .den-btn { padding: 0.3rem 0.75rem; font-size: 0.76rem; white-space: nowrap; }
       .den-info { display: none; }
@@ -109,10 +114,10 @@
     </div>
 
     <div class="den-bar" id="denBar" style="display:none;">
-      <span class="label">📅 Den losování:</span>
+      <span class="label">📅 Losování:</span>
       <button class="den-btn active" data-den="vše" type="button">Celá historie</button>
-      <button class="den-btn" data-den="úterý" type="button">Úterý</button>
-      <button class="den-btn" data-den="pátek" type="button">Pátek</button>
+      <button class="den-btn" data-den="úterý" type="button">Pouze úterní losování</button>
+      <button class="den-btn" data-den="pátek" type="button">Pouze páteční losování</button>
       <span class="den-info" id="denInfo"></span>
     </div>
 
@@ -134,12 +139,47 @@
     let cloudData = null;
     let freeData = null;
     let vybranyDen = "vše";
+    let rezimZobrazeni = "FREE";
+
+    const DEN_LABELS = {
+      "vše": "Celá historie",
+      "úterý": "Pouze úterní losování",
+      "pátek": "Pouze páteční losování",
+    };
+    const DEN_META_KLIC = { "vše": "vse", "úterý": "utery", "pátek": "patek" };
+
+    function fmtPocet(n) {
+      return Number(n || 0).toLocaleString("cs-CZ");
+    }
+
+    function syncDenBar(proRezim, nTahu) {
+      const bar = document.getElementById("denBar");
+      bar.style.display = "flex";
+      bar.querySelectorAll(".den-btn").forEach((b) => {
+        const den = b.dataset.den;
+        b.classList.toggle("active", den === vybranyDen);
+        if (proRezim) {
+          const k10 = (cloudData && cloudData.konzensus_10) || {};
+          b.disabled = !k10[den];
+        } else {
+          const rt = freeData && freeData.retezce;
+          b.disabled = den !== "vše" && !(rt && rt[den]);
+        }
+      });
+      const label = DEN_LABELS[vybranyDen] || DEN_LABELS["vše"];
+      document.getElementById("denInfo").textContent = nTahu != null
+        ? `${label} · ${fmtPocet(nTahu)} tahů` : label;
+      const badge = document.getElementById("totalDrawsBadge");
+      if (badge && nTahu != null) badge.textContent = `${fmtPocet(nTahu)} tahů`;
+    }
 
     document.querySelectorAll(".den-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        vybranyDen = btn.dataset.den;
-        document.querySelectorAll(".den-btn").forEach(b => b.classList.toggle("active", b === btn));
-        if (cloudData && cloudData.konzensus_10) renderPRO();
+        const den = btn.dataset.den;
+        if (btn.disabled || !den) return;
+        vybranyDen = den;
+        if (rezimZobrazeni === "PRO" && cloudData && cloudData.konzensus_10) renderPRO();
+        else renderFREE();
       });
     });
 
@@ -336,45 +376,63 @@
     }
 
     function renderFREE() {
-      document.getElementById("denBar").style.display = "none";
-      const h = (freeData.historie_2 || []);
-      const top = freeData.top_nejcastejsi || [];
-      const bot = freeData.nejmene_tazene || [];
-      const gapy = freeData.nejdelsi_gapy || [];
+      rezimZobrazeni = "FREE";
+      const fd = freeData || {};
+      const maRetezce = fd.retezce && typeof fd.retezce === "object";
+      const aktivni = (maRetezce && fd.retezce[vybranyDen]) ? vybranyDen : "vše";
+      vybranyDen = aktivni;
+      const src = (maRetezce && fd.retezce[aktivni]) ? fd.retezce[aktivni] : fd;
+      const view = Object.assign({}, fd, src);
+      syncDenBar(false, view.celkem_tahu);
+      const rozsahTxt = aktivni === "úterý" ? "pouze úterý" : (aktivni === "pátek" ? "pouze pátek" : "celá historie");
+
+      const h = (view.historie_2 || []);
+      const top = view.top_nejcastejsi || [];
+      const bot = view.nejmene_tazene || [];
+      const gapy = view.nejdelsi_gapy || [];
       const grid = document.getElementById("cardsGrid");
       grid.innerHTML = `
         <div class="card span-full">
-          <h2>📅 Poslední tahy</h2>
+          <h2>📅 Poslední tahy <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
           ${h.map(t => `
             <div class="stat-row" style="margin:0.4rem 0;">
-              <b>${t.datum}:</b> ${window.kouleRadek(t.cisla)} ${(t.extra || []).length ? " ⭐ " + window.kouleRadek(t.extra, "extra") : ""}
+              <b>${t.datum}</b>${(t.cas === "úterý" || t.cas === "pátek") ? ` <small style="color:var(--text-dim)">(${t.cas})</small>` : ""}: ${window.kouleRadek(t.cisla)} ${(t.extra || []).length ? " ⭐ " + window.kouleRadek(t.extra, "extra") : ""}
             </div>`).join("")}
         </div>
         <div class="card">
-          <h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
+          <h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
           ${top.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
         </div>
         <div class="card">
-          <h2>❄️ Nejméně tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
+          <h2>❄️ Nejméně tažená <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
           ${bot.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
         </div>
         <div class="card">
-          <h2>⏳ Nejdelší gap</h2>
+          <h2>⏳ Nejdelší gap <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
           ${gapy.length ? gapy.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.mezera} t.</b></span>`).join("") : "—"}
         </div>
         <div class="card span-full">${paywallHTML()}</div>`;
     }
 
     function renderPRO() {
+      rezimZobrazeni = "PRO";
       const k10 = cloudData.konzensus_10 || {};
+      if (!k10[vybranyDen]) vybranyDen = "vše";
       const vl = cloudData.vlna_momentum || {};
       const roz = cloudData.rozbor_posledniho_tahu || {};
       const trn = cloudData.turnaj_strategii || {};
       const den = vybranyDen;
 
-      document.getElementById("denBar").style.display = "flex";
-      const k = k10[den];
-      document.getElementById("denInfo").textContent = k ? `(${k.okno})` : "";
+      let nTahu = null;
+      const meta = cloudData.retezce_meta;
+      if (meta && typeof meta[DEN_META_KLIC[den]] === "number") nTahu = meta[DEN_META_KLIC[den]];
+      if (nTahu == null && den === "vše") nTahu = cloudData.celkem_tahu;
+      if (nTahu == null) {
+        const m = String((k10[den] || {}).okno || "").match(/\((\d[\d\s]*)\s+tahů\)/);
+        if (m) nTahu = parseInt(m[1].replace(/\s/g, ""), 10);
+      }
+      if (nTahu == null) nTahu = cloudData.celkem_tahu;
+      syncDenBar(true, nTahu);
 
       const grid = document.getElementById("cardsGrid");
       grid.innerHTML = `

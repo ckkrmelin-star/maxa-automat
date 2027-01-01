@@ -641,6 +641,51 @@ def sestav_payloady(konfig):
     # Kontrola vlastních čísel — veřejná data (poslední tah je veřejný)
     if "kontrola" in payload_pro:
         payload_free["kontrola"] = payload_pro["kontrola"]
+
+    # Eurojackpot: řetězce pro přepínač (celá historie / úterý / pátek) i ve FREE
+    # (ER a MR zůstávají beze změny — jejich payload se nesahá)
+    if konfig.get("klic_cisla") == "hlavni_poradi" and pocet == 5:
+        DNY_NAZEV = {1: "úterý", 4: "pátek"}
+        tahy_dny = {
+            "vše": tahy,
+            "úterý": [t for t in tahy if _den(t["datum"]) == 1],
+            "pátek": [t for t in tahy if _den(t["datum"]) == 4],
+        }
+
+        def free_balicek_ej(tahy_r):
+            n_r = len(tahy_r)
+            cet = Counter(c for t in tahy_r for c in t["cisla"])
+            ser = sorted(range(1, 51), key=lambda c: (-cet[c], c))
+            posl_v = {}
+            for i, t in enumerate(tahy_r):
+                for c in t["cisla"]:
+                    posl_v[c] = i
+            agap = {c: (n_r - 1 - posl_v[c]) if c in posl_v else n_r
+                    for c in range(1, 51)}
+
+            def tvar_free(t):
+                return {"datum": t["datum"], "cas": DNY_NAZEV.get(_den(t["datum"]), "tah"),
+                        "cisla": t["cisla"], "extra": t["extra"]}
+
+            return {
+                "cas_vypoctu": cas_ted,
+                "celkem_tahu": n_r,
+                "historie_2": [tvar_free(t) for t in reversed(tahy_r[-2:])],
+                "top_nejcastejsi": [{"cislo": c, "pocet": cet[c]} for c in ser[:5]],
+                "nejmene_tazene": [{"cislo": c, "pocet": cet[c]} for c in ser[-5:][::-1]],
+                "nejdelsi_gapy": [{"cislo": c, "mezera": agap[c]}
+                                  for c in sorted(range(1, 51), key=lambda x: (-agap[x], x))[:5]],
+            }
+
+        retezce_meta = {
+            "vse": len(tahy_dny["vše"]),
+            "utery": len(tahy_dny["úterý"]),
+            "patek": len(tahy_dny["pátek"]),
+        }
+        payload_pro["retezce_meta"] = retezce_meta
+        payload_free["retezce_meta"] = retezce_meta
+        payload_free["retezce"] = {k: free_balicek_ej(v) for k, v in tahy_dny.items()}
+
     return payload_pro, payload_free
 
 
