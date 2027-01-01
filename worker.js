@@ -49,6 +49,28 @@ export default {
         }
       }
 
+      // 3) Blokace stažení zdrojových / citlivých souborů, které nesmí být veřejné.
+      //    (Repo může být veřejné, ale web je nemá vydávat jako soubory.)
+      const p = url.pathname.toLowerCase();
+      const blokovano =
+        p.endsWith(".py") ||
+        p.endsWith(".sql") ||
+        p.endsWith(".md") ||
+        p.endsWith(".ts") ||
+        p.endsWith(".toml") ||
+        p.endsWith(".yml") ||
+        p.endsWith(".yaml") ||
+        p.endsWith(".env") ||
+        p.startsWith("/stripe_price_mapa") ||
+        p.includes("/.git") ||
+        p.includes("/edge/");
+      if (blokovano) {
+        return new Response("Not Found", {
+          status: 404,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "X-Robots-Tag": "noindex" },
+        });
+      }
+
       if (!env.ASSETS || typeof env.ASSETS.fetch !== "function") {
         return new Response(
           "ASSETS binding neni dostupny — viz wrangler.jsonc (binding: ASSETS)",

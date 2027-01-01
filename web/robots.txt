@@ -13,49 +13,62 @@ Allow: /
 User-agent: Bingbot
 Allow: /
 
-# AI a LLM crawli — zakazano (robots.txt respektuji pouze slusne boty)
+# AI vyhledavani / uzivatelske agenty — POVOLENO (mohou citovat web ve vysledcich)
+# OpenAI vyhledavaci index (ChatGPT search) — POVOLENO
+User-agent: OAI-SearchBot
+Allow: /
+
+# OpenAI uzivatelsky agent (citace ve chatu) — POVOLENO
+User-agent: ChatGPT-User
+Allow: /
+
+# Anthropic vyhledavani — POVOLENO
+User-agent: Claude-SearchBot
+Allow: /
+
+# Anthropic uzivatelsky agent — POVOLENO
+User-agent: Claude-User
+Allow: /
+
+# Perplexity vyhledavaci index — POVOLENO
+User-agent: PerplexityBot
+Allow: /
+
+# Perplexity uzivatelsky agent — POVOLENO
+User-agent: Perplexity-User
+Allow: /
+
+# DuckDuckGo AI asistent — POVOLENO
+User-agent: DuckAssistBot
+Allow: /
+
+# Mistral uzivatelsky agent — POVOLENO
+User-agent: MistralAI-User
+Allow: /
+
+# You.com vyhledavani — POVOLENO
+User-agent: YouBot
+Allow: /
+
+# AI a LLM trenovaci crawli — ZAKAZANO (robots.txt respektuji pouze slusne boty)
 # OpenAI trenovani modelu
 User-agent: GPTBot
 Disallow: /
 
-# OpenAI vyhledavaci index
-User-agent: OAI-SearchBot
-Disallow: /
-
-# OpenAI uzivatelsky agent
-User-agent: ChatGPT-User
-Disallow: /
-
-# Anthropic Claude
+# Anthropic trenovani modelu
 User-agent: ClaudeBot
 Disallow: /
 
-# Anthropic uzivatelsky agent
-User-agent: Claude-User
-Disallow: /
-
-# Anthropic vyhledavani
-User-agent: Claude-SearchBot
-Disallow: /
-
-# Anthropic
+# Anthropic trenovani
 User-agent: anthropic-ai
 Disallow: /
 
-# Common Crawl (zdroj pro LLM)
+# Common Crawl (zdroj pro LLM trenovani)
 User-agent: CCBot
 Disallow: /
 
 # Google Gemini / Vertex AI trenovani (Googlebot pro vyhledavani zustava povoleny)
 User-agent: Google-Extended
-Disallow: /
-
-# Perplexity AI
-User-agent: PerplexityBot
-Disallow: /
-
-# Perplexity uzivatelsky agent
-User-agent: Perplexity-User
 Disallow: /
 
 # ByteDance / Doubao
@@ -74,7 +87,7 @@ Disallow: /
 User-agent: FacebookBot
 Disallow: /
 
-# Apple Intelligence trenovani
+# Apple Intelligence trenovani (Applebot vyhledavani zustava povoleny)
 User-agent: Applebot-Extended
 Disallow: /
 
@@ -90,19 +103,7 @@ Disallow: /
 User-agent: AI2Bot
 Disallow: /
 
-# Mistral AI
-User-agent: MistralAI-User
-Disallow: /
-
-# DuckDuckGo AI
-User-agent: DuckAssistBot
-Disallow: /
-
-# You.com
-User-agent: YouBot
-Disallow: /
-
-# Diffbot knowledge graph
+# Diffbot knowledge graph / trenovani
 User-agent: Diffbot
 Disallow: /
 
