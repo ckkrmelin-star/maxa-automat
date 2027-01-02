@@ -464,10 +464,38 @@ def run_advanced_sportka(tahy, warmup=1000):
         "freq": freq,
     }
 
+def free_tah_stat(zaznamy, cas_ted):
+    """Krátký FREE přehled JEDNOHO tahu (1. nebo 2. tah) v rámci řetězce:
+    6 nejsilnějších čísel s četností a aktuální mezerou + dodatkové číslo."""
+    n_r = len(zaznamy)
+    cet = Counter(c for t in zaznamy for c in t["cisla"])
+    ser = sorted(range(1, 50), key=lambda c: (-cet[c], c))
+
+    posledni_idx = {}
+    for i, t in enumerate(zaznamy):
+        for c in t["cisla"]:
+            posledni_idx[c] = i
+    gapy = {c: (n_r - 1 - posledni_idx[c]) if c in posledni_idx else n_r
+            for c in range(1, 50)}
+
+    dod_cet = Counter(t["dod"] for t in zaznamy if t.get("dod") is not None)
+    dod_ser = sorted(dod_cet.keys(), key=lambda c: (-dod_cet[c], c))
+    dodatkov = {"cislo": dod_ser[0], "pocet": dod_cet[dod_ser[0]]} if dod_ser else None
+
+    return {
+        "cas_vypoctu": cas_ted,
+        "celkem_tahu": n_r,
+        "top": [{"cislo": c, "pocet": cet[c], "gap": gapy[c]} for c in ser[:6]],
+        "dodatkove": dodatkov,
+        "posledni_datum": zaznamy[-1]["datum"] if zaznamy else None,
+    }
+
+
 def free_balicek_sportka(tahy_r, cas_ted):
     """Jednoduchý FREE balíček pro jeden denní řetězec Sportky
     (středa / pátek / neděle) nebo celou historii. Má stejný tvar jako
-    kořenový payload_free, aby šel front-endem použít jako retezce[den]."""
+    kořenový payload_free, aby šel front-endem použít jako retezce[den].
+    Navíc nese tahové statistiky (1. tah / 2. tah) pro slovní karty."""
     n_r = len(tahy_r)
     cet = Counter(c for t in tahy_r for c in t["cisla"])
     ser = sorted(range(1, 50), key=lambda c: (-cet[c], c))
@@ -485,6 +513,12 @@ def free_balicek_sportka(tahy_r, cas_ted):
     dod_ser = sorted(dod_cet.keys(), key=lambda c: (-dod_cet[c], c))
     dodatkov = {"cislo": dod_ser[0], "pocet": dod_cet[dod_ser[0]]} if dod_ser else None
 
+    tahy = {}
+    for nazev_tahu in ("1. tah", "2. tah"):
+        pod = [t for t in tahy_r if t.get("cas") == nazev_tahu]
+        if pod:
+            tahy[nazev_tahu] = free_tah_stat(pod, cas_ted)
+
     return {
         "cas_vypoctu": cas_ted,
         "celkem_tahu": n_r,
@@ -496,6 +530,7 @@ def free_balicek_sportka(tahy_r, cas_ted):
             for c in sorted(range(1, 50), key=lambda x: (-gapy[x], x))[:6]
         ],
         "dodatkove": dodatkov,
+        "tahy": tahy,
     }
 
 

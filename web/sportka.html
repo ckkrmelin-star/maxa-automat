@@ -92,6 +92,34 @@
       .free-cislo.free-dod { padding: 0.45rem 0.6rem; }
     }
 
+    /* --- karty „Nejsilnější čísla“ s krátkým slovním popisem (1./2. tah) --- */
+    .silna-seznam {
+      list-style: none; margin: 0.55rem 0 0; padding: 0;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 0.45rem 1.1rem;
+    }
+    .silna-polozka {
+      display: flex; align-items: flex-start; gap: 0.6rem;
+      padding: 0.5rem 0.65rem;
+      border: 1px solid var(--border); border-radius: 10px; background: var(--bg);
+    }
+    .silna-polozka .ball { margin: 0; flex: 0 0 auto; }
+    .silna-text { font-size: 0.82rem; line-height: 1.5; color: var(--text); }
+    .silna-text b { color: var(--accent); }
+    .silna-dod {
+      display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+      margin-top: 0.75rem; padding-top: 0.65rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.82rem; color: var(--text-dim);
+    }
+    .silna-dod b { color: var(--text); }
+    @media (max-width: 480px) {
+      .silna-seznam { grid-template-columns: 1fr; gap: 0.35rem; }
+      .silna-polozka { padding: 0.42rem 0.55rem; gap: 0.5rem; }
+      .silna-text { font-size: 0.76rem; line-height: 1.45; }
+      .silna-dod { font-size: 0.75rem; }
+    }
+
     /* --- sekce s číslováním (styl Maxa reportu) --- */
     .sekce h2 { display: flex; align-items: baseline; gap: 0.6rem; }
     .sekce h2 .cislo {
@@ -463,6 +491,42 @@
       return `<div class="free-cisla-grid">${(polozky || []).map(bunka).join("")}${dodRadek}</div>`;
     }
 
+    // Krátký slovní popis „Nejsilnější čísla pro příští losování“ pro jeden tah.
+    // Věty se skládají čistě z historických statistik řetězce (četnost + gap).
+    function tahSlovo(n) {
+      if (n === 1) return "tah";
+      if (n >= 2 && n <= 4) return "tahy";
+      return "tahů";
+    }
+    function silnaKarta(t, tahNazev, denLabel) {
+      if (!t || !(t.top || []).length) return "";
+      const polozky = t.top.map((x, i) => {
+        const gapTxt = x.gap === 0
+          ? "právě v posledním tahu"
+          : (x.gap != null ? `mezera ${x.gap} ${tahSlovo(x.gap)}` : "");
+        const role = i === 0 ? "nejčastější číslo" : `${i + 1}. nejčastější`;
+        return `<li class="silna-polozka" title="Číslo ${x.cislo}: ${x.pocet} výskytů${x.gap != null ? `, gap ${x.gap}` : ""}">
+          ${window.koule(x.cislo, "sm")}
+          <span class="silna-text">${role} · <b>${x.pocet}×</b>${gapTxt ? ` · ${gapTxt}` : ""}.</span>
+        </li>`;
+      }).join("");
+      const dod = t.dodatkove ? `
+        <div class="silna-dod">➕ Dodatkové číslo tohoto tahu:
+          ${window.koule(t.dodatkove.cislo, "extra sm")}
+          <span>${t.dodatkove.pocet}× v řadě</span>
+        </div>` : "";
+      const pocet = (t.celkem_tahu || 0).toLocaleString("cs-CZ");
+      return `
+        <div class="card span-full silna-karta">
+          <h2>🎯 Nejsilnější čísla pro příští losování — ${tahNazev}
+            <small style="color:var(--text-dim)">(${denLabel} · ${pocet} tahů)</small>
+          </h2>
+          <div class="popis">Krátký slovní přehled čísel s největší dlouhodobou podporou v tomto řetězci. Jde o statistiku z minulých tahů, ne o předpověď výhry.</div>
+          <ul class="silna-seznam">${polozky}</ul>
+          ${dod}
+        </div>`;
+    }
+
     function renderFREE() {
       const fd = freeData || {};
       const maRetezce = fd.retezce && typeof fd.retezce === "object";
@@ -483,6 +547,10 @@
         : aktivni === "pátek" ? "pouze pátek"
         : aktivni === "neděle" ? "pouze neděle"
         : "celá historie";
+      const denKratky = aktivni === "středa" ? "středa"
+        : aktivni === "pátek" ? "pátek"
+        : aktivni === "neděle" ? "neděle"
+        : "celá historie";
       const grid = document.getElementById("cardsGrid");
       grid.innerHTML = `
         <div class="card span-full">
@@ -492,6 +560,8 @@
               <b>${t.datum} · ${t.cas}:</b> ${window.kouleRadek(t.cisla)}${t.dod != null ? " " + window.koule(t.dod, "extra") : ""}
             </div>`).join("")}
         </div>
+        ${silnaKarta((view.tahy || {})["1. tah"], "1. tah", denKratky)}
+        ${silnaKarta((view.tahy || {})["2. tah"], "2. tah", denKratky)}
         <div class="card">
           <h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
           ${top.length ? freeCislaGrid(top, "pocet", dod) : '<div class="popis">Data se načítají…</div>'}
