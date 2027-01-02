@@ -1,7 +1,7 @@
 {
-  "count": 20,
-  "total_available": 20,
-  "downloaded": "2027-01-02 00:54",
+  "count": 21,
+  "total_available": 21,
+  "downloaded": "2027-01-02 14:46",
   "order": "chronological_ascending",
   "note": "Poslednich 50 slosovani. draws[0]=nejstarsi v okne, draws[-1]=nejnovejsi.",
   "draws": [
@@ -164,6 +164,14 @@
       14,
       31,
       47
+    ],
+    [
+      7,
+      8,
+      13,
+      23,
+      30,
+      43
     ]
   ],
   "dates": [
@@ -186,7 +194,8 @@
     "2026-12-31",
     "2026-12-31",
     "2027-01-01",
-    "2027-01-01"
+    "2027-01-01",
+    "2027-01-02"
   ],
   "times": [
     "odpoledne",
@@ -208,6 +217,7 @@
     "odpoledne",
     "vecer",
     "odpoledne",
-    "vecer"
+    "vecer",
+    "odpoledne"
   ]
 }
