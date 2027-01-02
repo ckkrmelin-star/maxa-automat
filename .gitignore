@@ -17,3 +17,6 @@ loterie/maxa/2x_denne/maxa_stats.json
 
 # Prostředí / tajemství
 .env
+
+# Lokální SSH klíč (nikdy necommitovat privátní klíč)
+tools/ssh/
