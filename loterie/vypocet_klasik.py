@@ -754,7 +754,7 @@ def sestav_payloady(konfig):
                 tahy, k=pocet, rozsah=rozsah_cislo)
             payload_pro.pop("historie_10", None)
 
-        cetnost_top = statistiky["statistiky"]["nejcastejsi"]
+    cetnost_top = statistiky["statistiky"]["nejcastejsi"]
     cetnost_bottom = statistiky["statistiky"]["nejmene"]
     payload_free = {
         "loteria": konfig["nazev"],
@@ -796,6 +796,18 @@ def sestav_payloady(konfig):
             agap = {c: (n_r - 1 - posl_v[c]) if c in posl_v else n_r
                     for c in range(1, 51)}
 
+            # Euro čísla (2 z 12): četnost a aktuální mezera v rámci řetězce
+            euro_cet = Counter(e for t in tahy_r for e in (t.get("extra") or []))
+            euro_pos = {}
+            for i, t in enumerate(tahy_r):
+                for e in (t.get("extra") or []):
+                    euro_pos[e] = i
+            euro_gap = {c: (n_r - 1 - euro_pos[c]) if c in euro_pos else n_r
+                        for c in range(1, 13)}
+            euro_ser = sorted(range(1, 13), key=lambda c: (-euro_cet[c], c))
+            extra_top = [{"cislo": c, "pocet": euro_cet[c], "gap": euro_gap[c]}
+                         for c in euro_ser[:2]] if euro_cet else []
+
             def tvar_free(t):
                 return {"datum": t["datum"], "cas": DNY_NAZEV.get(_den(t["datum"]), "tah"),
                         "cisla": t["cisla"], "extra": t["extra"]}
@@ -804,10 +816,11 @@ def sestav_payloady(konfig):
                 "cas_vypoctu": cas_ted,
                 "celkem_tahu": n_r,
                 "historie_2": [tvar_free(t) for t in reversed(tahy_r[-2:])],
-                "top_nejcastejsi": [{"cislo": c, "pocet": cet[c]} for c in ser[:5]],
+                "top_nejcastejsi": [{"cislo": c, "pocet": cet[c], "gap": agap[c]} for c in ser[:5]],
                 "nejmene_tazene": [{"cislo": c, "pocet": cet[c]} for c in ser[-5:][::-1]],
                 "nejdelsi_gapy": [{"cislo": c, "mezera": agap[c]}
                                   for c in sorted(range(1, 51), key=lambda x: (-agap[x], x))[:5]],
+                "extra_top": extra_top,
             }
 
         retezce_meta = {
