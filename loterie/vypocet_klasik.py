@@ -589,6 +589,14 @@ def sestav_payloady(konfig):
         # Extra renta / Mini renta: kontrola + rozbor tahu + markov +
         # vlna/momentum + sniper + vítěz turnaje + odchylky přechodů +
         # poziční analýza. Odebírá se JEN karta "Posledních 10 tahů".
+        from datetime import datetime as _dt
+
+        def _den(datum_txt):
+            try:
+                return _dt.strptime(datum_txt, "%d.%m.%Y").weekday()
+            except (ValueError, TypeError):
+                return None
+
         payload_pro["kontrola"] = kontrola_dat(tahy, rozsah_cislo)
 
         # Rozbor posledního tahu (per číslo: frekvence, gap, přechod)
@@ -598,35 +606,155 @@ def sestav_payloady(konfig):
             rozbor["extra"] = tahy[-1]["extra"]
         payload_pro["rozbor_posledniho_tahu"] = rozbor
 
-        # Vlna & Momentum (markov + momentum + hazard + sestavy)
-        payload_pro["vlna_momentum"] = vlna_momentum_loterie(
-            {"vše": cisla_pro_vlnu}, k=pocet, rozsah=rozsah_cislo
-        )
+        # --- Extra renta: řetězce dle dne v týdnu (pondělí/čtvrtek/sobota) ---
+        # ER i MR sdílí klic_cisla=cisla_poradi; denní řetězce dává smysl jen ER (Po/Čt/So + doplňkové číslo).
+        if konfig.get("zkratka") == "ER":
+            DNY_ER = [("vše", None), ("pondělí", 0), ("čtvrtek", 3), ("sobota", 5)]
+            DNY_NAZEV_ER = {0: "pondělí", 3: "čtvrtek", 5: "sobota"}
 
-        # Sniper: k čísel s nejvyšším skóre vlny (EMA+mom+markov+hazard)
-        tab_vlny = (payload_pro["vlna_momentum"].get("vše") or {}).get("tabulka") or []
-        payload_pro["sniper"] = {
-            "cisla": [x["cislo"] for x in tab_vlny[:pocet]],
-            "detail": tab_vlny[:pocet],
-            "popis": (f"{pocet} čísel s nejvyšším skóre vlny "
-                      "(EMA + momentum + Markov + hazard − penalizace)"),
-        }
+            def varianty_er(tahy_list):
+                out = {}
+                for nazev, weekday in DNY_ER:
+                    if weekday is None:
+                        out[nazev] = tahy_list
+                    else:
+                        out[nazev] = [t for t in tahy_list if _den(t["datum"]) == weekday]
+                return out
 
-        # Turnaj strategií T1–T5: vítěz + max 2 sloupce pro tah
-        payload_pro["turnaj_strategii"] = {
-            "vše": turnaj_strategii_t1_t5(
-                cisla_pro_vlnu, k=pocet, rozsah=rozsah_cislo,
-                min_historie=120, krok=15)
-        }
+            var_er = varianty_er(tahy)
 
-        # Vlastní profil: odchylky přechodů + poziční analýza
-        payload_pro["prechody_odchylky"] = prechody_odchylky_rovnomernosti(
-            tahy, k=pocet, rozsah=rozsah_cislo)
-        payload_pro["pozicni_analyza"] = pozicni_analyza(
-            tahy, k=pocet, rozsah=rozsah_cislo)
-        payload_pro.pop("historie_10", None)
+            # Vlna & Momentum jen pro řetězce s dostatkem dat (>=30 tahů)
+            payload_pro["vlna_momentum"] = {}
+            for nazev, vt in var_er.items():
+                cis = [t["cisla"] for t in vt]
+                if len(cis) >= 30:
+                    payload_pro["vlna_momentum"][nazev] = vlna_momentum_riad(cis, k=pocet, rozsah=rozsah_cislo)
+                else:
+                    payload_pro["vlna_momentum"][nazev] = None
 
-    cetnost_top = statistiky["statistiky"]["nejcastejsi"]
+            # Sniper (TOP 7 dle skóre vlny) per řetězec
+            payload_pro["sniper"] = {}
+            for nazev, vm in payload_pro["vlna_momentum"].items():
+                tab_vlny = (vm or {}).get("tabulka") or []
+                if tab_vlny:
+                    payload_pro["sniper"][nazev] = {
+                        "cisla": [x["cislo"] for x in tab_vlny[:pocet]],
+                        "detail": tab_vlny[:pocet],
+                        "popis": (f"{pocet} čísel s nejvyšším skóre vlny "
+                                  "(EMA + momentum + Markov + hazard − penalizace)"),
+                    }
+                else:
+                    payload_pro["sniper"][nazev] = None
+
+            # Turnaj strategií T1–T5 per řetězec (min_historie 120 uvnitř funkce)
+            payload_pro["turnaj_strategii"] = {}
+            for nazev, vt in var_er.items():
+                cis = [t["cisla"] for t in vt]
+                if len(cis) >= 120:
+                    payload_pro["turnaj_strategii"][nazev] = turnaj_strategii_t1_t5(
+                        cis, k=pocet, rozsah=rozsah_cislo, min_historie=120, krok=15)
+                else:
+                    payload_pro["turnaj_strategii"][nazev] = None
+
+            # Zpětná kompatibilita: kořenové klíče odkazují na "vše"
+            payload_pro["sniper_retezce"] = payload_pro["sniper"]
+            payload_pro["sniper"] = payload_pro["sniper"].get("vše")  # starý tvar (objekt s .cisla)
+
+            # Vlastní profil (celá historie) + odchylky/poloha — celá historie
+            payload_pro["prechody_odchylky"] = prechody_odchylky_rovnomernosti(
+                tahy, k=pocet, rozsah=rozsah_cislo)
+            payload_pro["pozicni_analyza"] = pozicni_analyza(
+                tahy, k=pocet, rozsah=rozsah_cislo)
+            payload_pro.pop("historie_10", None)
+
+            # FREE balíčky per řetězec (pro přepínač i ve FREE)
+            def free_balicek_er(tahy_r):
+                n_r = len(tahy_r)
+                cet = Counter(c for t in tahy_r for c in t["cisla"])
+                ser = sorted(range(1, rozsah_cislo + 1), key=lambda c: (-cet[c], c))
+                posl_v = {}
+                for i, t in enumerate(tahy_r):
+                    for c in t["cisla"]:
+                        posl_v[c] = i
+                agap = {c: (n_r - 1 - posl_v[c]) if c in posl_v else n_r
+                        for c in range(1, rozsah_cislo + 1)}
+
+                def tvar_free(t):
+                    return {"datum": t["datum"], "cas": DNY_NAZEV_ER.get(_den(t["datum"]), "tah"),
+                            "cisla": t["cisla"], "extra": t["extra"]}
+
+                # Doplňkové číslo (jen kde existuje)
+                ex_vals = [x for t in tahy_r for x in t["extra"]]
+                extra_top = []
+                if ex_vals:
+                    ex_cnt = Counter(ex_vals)
+                    ex_ser = sorted(ex_cnt.keys(), key=lambda c: (-ex_cnt[c], c))
+                    extra_top = [{"cislo": c, "pocet": ex_cnt[c]} for c in ex_ser[:5]]
+
+                return {
+                    "cas_vypoctu": cas_ted,
+                    "celkem_tahu": n_r,
+                    "historie_2": [tvar_free(t) for t in reversed(tahy_r[-2:])] if tahy_r else [],
+                    "top_nejcastejsi": [{"cislo": c, "pocet": cet[c]} for c in ser[:5]],
+                    "nejmene_tazene": [{"cislo": c, "pocet": cet[c]} for c in ser[-5:][::-1]],
+                    "nejdelsi_gapy": [{"cislo": c, "mezera": agap[c]}
+                                      for c in sorted(range(1, rozsah_cislo + 1), key=lambda x: (-agap[x], x))[:5]],
+                    "extra_top": extra_top,
+                    "rozsah_cisla": rozsah_cislo,
+                }
+
+            retezce_meta = {nazev: len(vt) for nazev, vt in var_er.items()}
+            payload_pro["retezce_meta"] = retezce_meta
+            # Per-řetězec data (kompatibilní se vzorem Mega Maxa: view = merge(d, retezce[den]))
+            payload_pro["retezce"] = {}
+            for nazev, vt in var_er.items():
+                cis = [t["cisla"] for t in vt]
+                rozbor_r = rozbor_posledniho_tahu(cis, k=pocet, rozsah=rozsah_cislo) if cis else None
+                if rozbor_r and vt:
+                    rozbor_r["datum"] = vt[-1]["datum"]
+                    rozbor_r["extra"] = vt[-1]["extra"]
+                payload_pro["retezce"][nazev] = {
+                    "celkem_tahu": len(vt),
+                    "posledni_tah": tvar_historie(vt[-1]) if vt else None,
+                    "rozbor_posledniho_tahu": rozbor_r,
+                    "vlna_momentum": {"vše": payload_pro["vlna_momentum"].get(nazev)},
+                    "sniper": (payload_pro["sniper_retezce"] or {}).get(nazev),
+                    "turnaj_strategii": {"vše": payload_pro["turnaj_strategii"].get(nazev)},
+                }
+            _er_free_retezce = {k: free_balicek_er(v) for k, v in var_er.items()}
+            _er_retezce_meta = retezce_meta
+        else:
+            _er_free_retezce = None
+            _er_retezce_meta = None
+            # Mini renta (a další): bez denních řetězců, jen "vše"
+            payload_pro["vlna_momentum"] = vlna_momentum_loterie(
+                {"vše": cisla_pro_vlnu}, k=pocet, rozsah=rozsah_cislo
+            )
+
+            # Sniper: k čísel s nejvyšším skóre vlny (EMA+mom+markov+hazard)
+            tab_vlny = (payload_pro["vlna_momentum"].get("vše") or {}).get("tabulka") or []
+            payload_pro["sniper"] = {
+                "cisla": [x["cislo"] for x in tab_vlny[:pocet]],
+                "detail": tab_vlny[:pocet],
+                "popis": (f"{pocet} čísel s nejvyšším skóre vlny "
+                          "(EMA + momentum + Markov + hazard − penalizace)"),
+            }
+
+            # Turnaj strategií T1–T5: vítěz + max 2 sloupce pro tah
+            payload_pro["turnaj_strategii"] = {
+                "vše": turnaj_strategii_t1_t5(
+                    cisla_pro_vlnu, k=pocet, rozsah=rozsah_cislo,
+                    min_historie=120, krok=15)
+            }
+
+            # Vlastní profil: odchylky přechodů + poziční analýza
+            payload_pro["prechody_odchylky"] = prechody_odchylky_rovnomernosti(
+                tahy, k=pocet, rozsah=rozsah_cislo)
+            payload_pro["pozicni_analyza"] = pozicni_analyza(
+                tahy, k=pocet, rozsah=rozsah_cislo)
+            payload_pro.pop("historie_10", None)
+
+        cetnost_top = statistiky["statistiky"]["nejcastejsi"]
     cetnost_bottom = statistiky["statistiky"]["nejmene"]
     payload_free = {
         "loteria": konfig["nazev"],
@@ -641,6 +769,11 @@ def sestav_payloady(konfig):
     # Kontrola vlastních čísel — veřejná data (poslední tah je veřejný)
     if "kontrola" in payload_pro:
         payload_free["kontrola"] = payload_pro["kontrola"]
+
+    # Extra renta: řetězce pro přepínač i ve FREE (pondělí/čtvrtek/sobota)
+    if "_er_free_retezce" in locals() and _er_free_retezce:
+        payload_free["retezce_meta"] = _er_retezce_meta
+        payload_free["retezce"] = _er_free_retezce
 
     # Eurojackpot: řetězce pro přepínač (celá historie / úterý / pátek) i ve FREE
     # (ER a MR zůstávají beze změny — jejich payload se nesahá)
