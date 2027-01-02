@@ -161,25 +161,39 @@
       prekresli();
     }
 
-    function syncMmDenBar(zobrazit, d, aktivniRezim, view) {
-      const bar = document.getElementById("denBar");
-      if (!bar) return;
-      if (!zobrazit) { bar.style.display = "none"; return; }
-      bar.style.display = "flex";
-      const labels = {
+    function _mmLabels() {
+      if (window.LOTERIE === "extrarenta") {
+        return {
+          "vše": "Celá historie",
+          "pondělí": "Pouze pondělní losování",
+          "čtvrtek": "Pouze čtvrteční losování",
+          "sobota": "Pouze sobotní losování",
+        };
+      }
+      return {
         "vše": "Celá historie",
         "čtvrtek": "Pouze čtvrteční losování",
         "neděle": "Pouze nedělní losování",
       };
+    }
+
+    function syncMmDenBar(zobrazit, d, aktivniRezim, view) {
+      const bar = document.getElementById("denBar");
+      if (!bar) return;
       const rt = (d && d.retezce && typeof d.retezce === "object") ? d.retezce : null;
+      if (!zobrazit || !rt) { bar.style.display = "none"; return; }
+      bar.style.display = "flex";
+      const labels = _mmLabels();
       bar.querySelectorAll("[data-den]").forEach((btn) => {
         const k = btn.getAttribute("data-den");
         btn.classList.toggle("active", k === aktivniRezim);
         btn.disabled = !(rt && rt[k]) && k !== "vše";
+        const lbl = labels[k];
+        if (lbl) btn.textContent = lbl;
       });
       const info = document.getElementById("denInfo");
       if (info) {
-        info.textContent = `${labels[aktivniRezim] || "Celá historie"} · ${(view.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
+        info.textContent = `${labels[aktivniRezim] || "Celá historie"} • ${(view.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
       }
     }
 
@@ -204,20 +218,21 @@
     function renderFREE(freeData) {
       const grid = document.getElementById("cardsGrid");
       const MM = LOTERIE === "megamaxa";
+      const HAS_RETEZCE = MM || LOTERIE === "extrarenta";
       _mmLastData = freeData;
       _mmZnovu = () => renderFREE(freeData);
 
-      const maRetezce = MM && freeData.retezce && typeof freeData.retezce === "object";
+      const maRetezce = HAS_RETEZCE && freeData.retezce && typeof freeData.retezce === "object";
       const aktivniRezim = (maRetezce && freeData.retezce[_mmRezim]) ? _mmRezim : "vše";
       _mmRezim = aktivniRezim;
       const src = (maRetezce && freeData.retezce[aktivniRezim]) ? freeData.retezce[aktivniRezim] : freeData;
       const view = Object.assign({}, freeData, src);
       wireMmDenBar();
-      syncMmDenBar(MM, freeData, aktivniRezim, view);
+      syncMmDenBar(HAS_RETEZCE, freeData, aktivniRezim, view);
       if (MM && badge) {
         badge.textContent = `${(view.celkem_tahu || 0).toLocaleString("cs-CZ")} tahů`;
       }
-      const rozsahTxt = aktivniRezim === "čtvrtek" ? "pouze čtvrtek" : (aktivniRezim === "neděle" ? "pouze neděle" : "celá historie");
+      const rozsahTxt = aktivniRezim === "čtvrtek" ? "pouze čtvrtek" : (aktivniRezim === "neděle" ? "pouze neděle" : (aktivniRezim === "pondělí" ? "pouze pondělí" : (aktivniRezim === "sobota" ? "pouze sobota" : "celá historie")));
 
       const top = view.top_nejcastejsi || [];
       const bot = view.nejmene_tazene || [];
@@ -249,11 +264,12 @@
       const grid = document.getElementById("cardsGrid");
       const LOTERIE = window.LOTERIE;
       const MM = LOTERIE === "megamaxa"; // Mega Maxa: čistší profil bez kosmetiky
+      const HAS_RETEZCE = MM || LOTERIE === "extrarenta";
       _mmLastData = d;
       _mmZnovu = () => renderPRO(d);
 
       // Mega Maxa: volba řetězce v liště #denBar nad mřížkou (vzor Eurojackpot / Sportka)
-      const maRetezce = MM && d.retezce && typeof d.retezce === "object";
+      const maRetezce = HAS_RETEZCE && d.retezce && typeof d.retezce === "object";
       const aktivniRezim = (maRetezce && d.retezce[_mmRezim]) ? _mmRezim : "vše";
       _mmRezim = aktivniRezim;
       const src = (maRetezce && d.retezce[aktivniRezim]) ? d.retezce[aktivniRezim] : d;

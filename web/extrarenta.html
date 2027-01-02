@@ -65,7 +65,28 @@
     .kball.drawn { box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.5); }
     .kball.vybrano { background: var(--accent); border-color: var(--accent); color: #06121f; }
     .kball.vybrano.drawn { box-shadow: 0 0 0 2px rgba(74, 222, 128, 0.9); }
-    @media (max-width: 640px) { .dva-sloupce { grid-template-columns: 1fr; gap: 0.7rem; } }
+    .den-bar {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 0.7rem 1rem; margin-bottom: 1rem;
+    }
+    .den-bar .label { font-size: 0.82rem; color: var(--text-dim); margin-right: 0.4rem; font-weight: 600; }
+    .den-btn {
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-dim);
+      border-radius: 999px; padding: 0.35rem 1rem; font-size: 0.84rem;
+      font-weight: 600; cursor: pointer; transition: all 0.15s;
+    }
+    .den-btn:hover { border-color: var(--accent); color: var(--text); }
+    .den-btn.active { background: rgba(56, 189, 248, 0.15); border-color: var(--accent); color: var(--accent); }
+    .den-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .den-info { font-size: 0.78rem; color: var(--text-dim); margin-left: auto; }
+    @media (max-width: 640px) {
+      .dva-sloupce { grid-template-columns: 1fr; gap: 0.7rem; }
+      .den-bar { position: sticky; top: 0; z-index: 20; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 0.55rem 0.7rem; margin-bottom: 0.7rem; }
+      .den-bar .label { font-size: 0.75rem; white-space: nowrap; }
+      .den-btn { padding: 0.3rem 0.75rem; font-size: 0.76rem; white-space: nowrap; }
+      .den-info { display: none; }
+    }
   </style>
 <!-- Cloudflare Web Analytics -->
   <script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "963a9c5f2a4f4ae3869b65195c8950cc"}'></script>
@@ -97,6 +118,15 @@
       analýzy historických dat (7 čísel + doplňkové číslo (Allwyn)). Nejde o předpověď budoucích tahů ani sázkové poradenství.
     </div>
 
+    <div class="den-bar" id="denBar" style="display:none;">
+      <span class="label">📅 Losování:</span>
+      <button class="den-btn active" data-den="vše" type="button">Celá historie</button>
+      <button class="den-btn" data-den="pondělí" type="button">Pouze pondělní losování</button>
+      <button class="den-btn" data-den="čtvrtek" type="button">Pouze čtvrteční losování</button>
+      <button class="den-btn" data-den="sobota" type="button">Pouze sobotní losování</button>
+      <span class="den-info" id="denInfo"></span>
+    </div>
+
     <main class="cards-grid" id="cardsGrid"></main>
 
     <footer>
@@ -111,6 +141,6 @@
     window.poOdhlaseni = () => window.nactiDataLoterie();
   </script>
   <script src="/js/sdilene.js"></script>
-  <script src="/js/klasicka.js"></script>
+  <script src="/js/klasicka.js?v=20260102-er1"></script>
 </body>
 </html>
