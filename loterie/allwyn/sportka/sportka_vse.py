@@ -464,6 +464,41 @@ def run_advanced_sportka(tahy, warmup=1000):
         "freq": freq,
     }
 
+def free_balicek_sportka(tahy_r, cas_ted):
+    """Jednoduchý FREE balíček pro jeden denní řetězec Sportky
+    (středa / pátek / neděle) nebo celou historii. Má stejný tvar jako
+    kořenový payload_free, aby šel front-endem použít jako retezce[den]."""
+    n_r = len(tahy_r)
+    cet = Counter(c for t in tahy_r for c in t["cisla"])
+    ser = sorted(range(1, 50), key=lambda c: (-cet[c], c))
+
+    posledni_idx = {}
+    for i, t in enumerate(tahy_r):
+        for c in t["cisla"]:
+            posledni_idx[c] = i
+    # počet tahů od posledního výskytu (stejná definice jako u ER/EJ balíčků)
+    gapy = {c: (n_r - 1 - posledni_idx[c]) if c in posledni_idx else n_r
+            for c in range(1, 50)}
+
+    # dodatkové (7. vylosované) číslo: vybíráme nejčastější v rámci řetězce
+    dod_cet = Counter(t["dod"] for t in tahy_r if t.get("dod") is not None)
+    dod_ser = sorted(dod_cet.keys(), key=lambda c: (-dod_cet[c], c))
+    dodatkov = {"cislo": dod_ser[0], "pocet": dod_cet[dod_ser[0]]} if dod_ser else None
+
+    return {
+        "cas_vypoctu": cas_ted,
+        "celkem_tahu": n_r,
+        "historie_2": list(reversed(tahy_r[-2:])),
+        "top_nejcastejsi": [{"cislo": c, "pocet": cet[c]} for c in ser[:6]],
+        "nejmene_tazene": [{"cislo": c, "pocet": cet[c]} for c in ser[-6:][::-1]],
+        "nejdelsi_gapy": [
+            {"cislo": c, "mezera": gapy[c]}
+            for c in sorted(range(1, 50), key=lambda x: (-gapy[x], x))[:6]
+        ],
+        "dodatkove": dodatkov,
+    }
+
+
 def build_html_and_save(tahy, dod, adv):
     n = len(tahy)
     chi2_s, chi2_p = chi2_test([adv["freq"][c] for c in range(1, 50)], (n * 6) / 49.0)
@@ -578,7 +613,26 @@ def build_html_and_save(tahy, dod, adv):
         "1. tah": {nazev: turnaj_strategii_t1_t5(var1[nazev]) for nazev in var1},
         "2. tah": {nazev: turnaj_strategii_t1_t5(var2[nazev]) for nazev in var2},
     }
-    payload_free = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "historie_2": tahy[-2:][::-1], "top_nejcastejsi": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: -adv["freq"][x])[:5]], "nejmene_tazene": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: adv["freq"][x])[:5]], "nejdelsi_gapy": [{"cislo": g["cislo"], "mezera": g["gap"]} for g in adv["gapy"][:5]]}
+    dod_free_top = Counter(dod).most_common(1)
+    dodatkove_free = (
+        {"cislo": dod_free_top[0][0], "pocet": dod_free_top[0][1]}
+        if dod_free_top else None
+    )
+    payload_free = {"lottery_id": "sportka", "cas_vypoctu": cas_ted, "celkem_tahu": n, "historie_2": tahy[-2:][::-1], "top_nejcastejsi": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: -adv["freq"][x])[:6]], "nejmene_tazene": [{"cislo": c, "pocet": adv["freq"][c]} for c in sorted(range(1, 50), key=lambda x: adv["freq"][x])[:6]], "nejdelsi_gapy": [{"cislo": g["cislo"], "mezera": g["gap"]} for g in adv["gapy"][:6]], "dodatkove": dodatkove_free}
+
+    # FREE přepínač dnů: denní řetězce (středa / pátek / neděle) se stejnými
+    # základními statistikami jako celá historie. Klíče sedí na data-den
+    # tlačítek ve web/sportka.html; front-end je přepíná bez dalších dotazů.
+    free_dny = [("vše", tahy)] + [
+        (nazev, [t for t in tahy if _den(t["datum"]) == weekday])
+        for nazev, weekday in DNY[1:]
+    ]
+    payload_free["retezce"] = {
+        nazev: free_balicek_sportka(tahy_dne, cas_ted)
+        for nazev, tahy_dne in free_dny
+    }
+    payload_free["retezce_meta"] = {nazev: len(tahy_dne) for nazev, tahy_dne in free_dny}
+
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         json.dump({"pro": payload_pro, "free": payload_free}, f, ensure_ascii=False, indent=2)
 

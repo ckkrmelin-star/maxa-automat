@@ -48,7 +48,49 @@
       background: rgba(56, 189, 248, 0.15); border-color: var(--accent);
       color: var(--accent);
     }
+    .den-btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .den-info { font-size: 0.78rem; color: var(--text-dim); margin-left: auto; }
+
+    /* --- FREE mřížka čísel: 6 hlavních + dodatkové, zarovnaná na mobilu --- */
+    .free-cisla-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.5rem;
+      margin-top: 0.55rem;
+    }
+    .free-cislo {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 0.32rem; min-width: 0;
+      padding: 0.5rem 0.25rem 0.45rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      text-align: center;
+    }
+    .free-cislo .ball { margin-right: 0; }
+    .free-cislo .hodnota {
+      font-size: 0.74rem; color: var(--text-dim);
+      white-space: nowrap; line-height: 1.1;
+    }
+    .free-cislo .hodnota b { color: var(--text); font-size: 0.82rem; }
+    .free-cislo.free-dod {
+      grid-column: 1 / -1;
+      flex-direction: row; align-items: center; justify-content: space-between;
+      gap: 0.6rem; padding: 0.5rem 0.8rem;
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+      text-align: left;
+    }
+    .free-cislo.free-dod .dod-popis { font-size: 0.74rem; color: var(--text-dim); line-height: 1.25; }
+    .free-cislo.free-dod .dod-popis b { display: block; color: var(--text); font-size: 0.82rem; margin-bottom: 0.1rem; }
+    .free-cislo.free-dod .dod-vpravo { display: inline-flex; align-items: center; gap: 0.55rem; flex-shrink: 0; }
+    @media (max-width: 480px) {
+      .free-cisla-grid { gap: 0.38rem; }
+      .free-cislo { padding: 0.42rem 0.15rem 0.38rem; gap: 0.26rem; }
+      .free-cislo .hodnota { font-size: 0.68rem; }
+      .free-cislo .hodnota b { font-size: 0.75rem; }
+      .free-cislo.free-dod { padding: 0.45rem 0.6rem; }
+    }
 
     /* --- sekce s číslováním (styl Maxa reportu) --- */
     .sekce h2 { display: flex; align-items: baseline; gap: 0.6rem; }
@@ -166,9 +208,14 @@
     // =================================================================
     document.querySelectorAll(".den-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        vybranyDen = btn.dataset.den;
+        const den = btn.dataset.den;
+        if (btn.disabled || !den || den === vybranyDen) return;
+        vybranyDen = den;
         document.querySelectorAll(".den-btn").forEach(b => b.classList.toggle("active", b === btn));
-        if (cloudData && cloudData.konzensus_10) renderPRO();
+        // Ve FREE se přepínají denní řetězce z freeData.retezce, v PRO z cloud payloadu
+        const vPRO = window.isSubscribed && cloudData && cloudData.konzensus_10;
+        if (vPRO) renderPRO();
+        else renderFREE();
       });
     });
 
@@ -365,12 +412,77 @@
         text || "Rozbor posledního tahu, křížový konsenzus 10 metod, vlnu & momentum i žebříček 30 teorií odemkne předplatné.");
     }
 
+    const FREE_DEN_LABELS = {
+      "vše": "Celá historie",
+      "středa": "Pouze středeční losování",
+      "pátek": "Pouze páteční losování",
+      "neděle": "Pouze nedělní losování",
+    };
+
+    function syncFreeDenBar(fd, aktivni, nTahu) {
+      const bar = document.getElementById("denBar");
+      if (!bar) return;
+      bar.style.display = "flex";
+      const rt = (fd && fd.retezce && typeof fd.retezce === "object") ? fd.retezce : null;
+      bar.querySelectorAll(".den-btn").forEach((b) => {
+        const den = b.dataset.den;
+        b.classList.toggle("active", den === aktivni);
+        // dokud payload nemá denní řetězce (stará data v Supabase), dny disable
+        b.disabled = den !== "vše" && !(rt && rt[den]);
+      });
+      const info = document.getElementById("denInfo");
+      if (info) {
+        const label = FREE_DEN_LABELS[aktivni] || FREE_DEN_LABELS["vše"];
+        info.textContent = nTahu != null
+          ? `${label} · ${Number(nTahu || 0).toLocaleString("cs-CZ")} tahů`
+          : label;
+      }
+      const badge = document.getElementById("totalDrawsBadge");
+      if (badge && nTahu != null) badge.textContent = `${Number(nTahu || 0).toLocaleString("cs-CZ")} tahů`;
+    }
+
+    // Jednotná mřížka FREE čísel: 3 sloupce (na mobilu zarovnané buňky),
+    // rezim "pocet" zobrazuje × výskytů, "gap" počet tahů bez výskytu.
+    // dodatkove = nejčastější dodatkové číslo aktuálního řetězce (celá šířka).
+    function freeCislaGrid(polozky, rezim, dodatkove) {
+      const bunka = (x) => {
+        const jeGap = rezim === "gap";
+        const title = jeGap
+          ? `${x.mezera} tahů bez výskytu`
+          : `${x.pocet} výskytů v aktuálním řetězci`;
+        const hodnota = jeGap
+          ? `<b>${x.mezera}</b>&nbsp;t.`
+          : `<b>${x.pocet}</b>&nbsp;×`;
+        return `<div class="free-cislo" title="${title}">${window.koule(x.cislo, "sm")}<span class="hodnota">${hodnota}</span></div>`;
+      };
+      const dodRadek = (dodatkove && dodatkove.cislo != null) ? `
+        <div class="free-cislo free-dod" title="Nejčastější dodatkové číslo ve vybraném řetězci">
+          <span class="dod-popis"><b>Dodatkové číslo</b>nejčastější v tomto řetězci</span>
+          <span class="dod-vpravo">${window.koule(dodatkove.cislo, "extra sm")}<span class="hodnota"><b>${dodatkove.pocet}</b>&nbsp;×</span></span>
+        </div>` : "";
+      return `<div class="free-cisla-grid">${(polozky || []).map(bunka).join("")}${dodRadek}</div>`;
+    }
+
     function renderFREE() {
-      document.getElementById("denBar").style.display = "none";
-      const h = (freeData.historie_2 || []);
-      const top = freeData.top_nejcastejsi || [];
-      const bot = freeData.nejmene_tazene || [];
-      const gapy = freeData.nejdelsi_gapy || [];
+      const fd = freeData || {};
+      const maRetezce = fd.retezce && typeof fd.retezce === "object";
+      const aktivni = (maRetezce && fd.retezce[vybranyDen]) ? vybranyDen : "vše";
+      vybranyDen = aktivni;
+      const src = (maRetezce && fd.retezce[aktivni]) ? fd.retezce[aktivni] : fd;
+      const view = Object.assign({}, fd, src);
+
+      // přepínač dnů zůstává ve FREE viditelný; přepínají se freeData.retezce[den]
+      syncFreeDenBar(fd, aktivni, view.celkem_tahu);
+
+      const h = (view.historie_2 || []);
+      const top = view.top_nejcastejsi || [];
+      const bot = view.nejmene_tazene || [];
+      const gapy = view.nejdelsi_gapy || [];
+      const dod = view.dodatkove || null;
+      const rozsahTxt = aktivni === "středa" ? "pouze středa"
+        : aktivni === "pátek" ? "pouze pátek"
+        : aktivni === "neděle" ? "pouze neděle"
+        : "celá historie";
       const grid = document.getElementById("cardsGrid");
       grid.innerHTML = `
         <div class="card span-full">
@@ -381,16 +493,16 @@
             </div>`).join("")}
         </div>
         <div class="card">
-          <h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
-          ${top.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
+          <h2>🔥 Nejčastěji tažená <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
+          ${top.length ? freeCislaGrid(top, "pocet", dod) : '<div class="popis">Data se načítají…</div>'}
         </div>
         <div class="card">
-          <h2>❄️ Nejméně tažená <small style="color:var(--text-dim)">(celá historie)</small></h2>
-          ${bot.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.pocet}×</b></span>`).join("")}
+          <h2>❄️ Nejméně tažená <small style="color:var(--text-dim)">(${rozsahTxt})</small></h2>
+          ${bot.length ? freeCislaGrid(bot, "pocet") : '<div class="popis">Data se načítají…</div>'}
         </div>
         <div class="card">
           <h2>⏳ Nejdelší gap <small style="color:var(--text-dim)">(nejdéle nepadlá)</small></h2>
-          ${gapy.length ? gapy.map((x) => `<span class="pill">${window.koule(x.cislo, "sm")}<b>${x.mezera} t.</b></span>`).join("") : "—"}
+          ${gapy.length ? freeCislaGrid(gapy, "gap") : '<div class="popis">Data se načítají…</div>'}
         </div>
         <div class="card span-full">${paywallHTML()}</div>`;
     }
@@ -404,6 +516,11 @@
       const den = vybranyDen;
 
       document.getElementById("denBar").style.display = "flex";
+      // PRO payload má denní řetězce vždy – zrušíme případné disabled z FREE
+      document.getElementById("denBar").querySelectorAll(".den-btn").forEach((b) => {
+        b.disabled = false;
+        b.classList.toggle("active", b.dataset.den === den);
+      });
       const pocet = k10["1. tah"] && k10["1. tah"][den] ? k10["1. tah"][den].okno : "";
       document.getElementById("denInfo").textContent = pocet ? `(${pocet})` : "";
 
